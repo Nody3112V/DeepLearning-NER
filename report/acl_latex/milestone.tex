@@ -1,0 +1,36 @@
+% milestone.tex -- Báo cáo giữa kỳ (Milestone, Tuần 3, tối đa 4 trang nội dung). Thành viên 3 ghép.
+%
+%     cd report/acl_latex
+%     latexmk -xelatex milestone.tex
+%     cp milestone.pdf milestones/NhomXX_DeTai07_Milestone.pdf   # bản nộp lưu trong milestones/
+%
+% Dùng chung các tệp sections/ với main.tex: sửa nội dung ở sections/, không sửa ở đây.
+% Nếu vượt 4 trang: rút gọn 01_intro (phần Baseline Nhánh 1 trùng với 03_method) trước.
+
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{Nhận dạng thực thể có tên tiếng Việt: \\
+       So sánh BiLSTM-CRF, mô hình tiền huấn luyện và học trong ngữ cảnh với LLM \\
+       \large Báo cáo giữa kỳ (Milestone)}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_intro}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_experiments}
+
+\section{Kế hoạch các tuần còn lại}
+\label{sec:plan}
+\begin{itemize}
+    \item \textbf{Tuần 4.} Nhánh 1: tìm kiếm siêu tham số (tốc độ học, dropout, kích thước ẩn) và thí nghiệm cắt bỏ tầng CRF / biểu diễn ký tự. Nhánh 2: khảo sát lịch trình tốc độ học, weight decay và cách ghép tầng ẩn, ghi thời gian huấn luyện và bộ nhớ. Nhánh 3: thay đổi số mẫu $k \in \{0, 1, 3, 5, 10\}$, so sánh chọn ngẫu nhiên với chọn theo độ tương đồng, thống kê tỷ lệ sinh sai định dạng và độ trễ suy luận. Cả ba nhánh xuất dự đoán trên tập kiểm thử theo định dạng chung vào \texttt{outputs/predictions/}.
+    \item \textbf{Tuần 5.} So sánh mức từ và mức âm tiết trên cùng danh sách câu kiểm thử; trực quan hóa bản đồ chú ý; công cụ đối chiếu dự đoán ba nhánh, ma trận nhầm lẫn và phân loại lỗi biên thực thể / nhập nhằng nhãn; bản nháp đầy đủ gồm mục Phân tích và Giới hạn.
+    \item \textbf{Tuần 6.} Ứng dụng trình diễn so sánh ba mô hình trên câu nhập tay; kịch bản tái tạo bảng kết quả chính; tóm tắt, kết luận, mục đóng góp thành viên và báo cáo cuối.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}
