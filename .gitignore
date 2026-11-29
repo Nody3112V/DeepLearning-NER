@@ -59,6 +59,3 @@ resources/
 Thumbs.db
 .vscode/
 .agent/
-
-# Nhánh LLM: kết quả chạy thử bằng mô hình giả (--mock), không phải kết quả thật
-outputs/predictions/*.mock-*
