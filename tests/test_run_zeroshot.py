@@ -14,9 +14,9 @@ from src.models.llm_ner.run_zeroshot import run
 
 TEMPLATES = [
     (["Bệnh_nhân", "669", "là", "bác_sĩ", "tại", "Bệnh_viện", "Đồng_Nai"],
-     ["O", "B-PATIENT_ID", "O", "B-OCCUPATION", "O", "B-LOCATION", "I-LOCATION"]),
+     ["O", "B-PATIENT_ID", "O", "B-JOB", "O", "B-LOCATION", "I-LOCATION"]),
     (["BN91", "(", "nam", ",", "28", "tuổi", ")", "ngày", "12/3"],
-     ["B-PATIENT_ID", "O", "B-GENDER", "O", "B-AGE", "I-AGE", "O", "O", "B-DATE"]),
+     ["B-PATIENT_ID", "O", "B-GENDER", "O", "B-AGE", "O", "O", "O", "B-DATE"]),
     (["Chuyến_bay", "VN0054", "hạ_cánh", "Nội_Bài"],
      ["O", "B-TRANSPORTATION", "O", "B-LOCATION"]),
 ]

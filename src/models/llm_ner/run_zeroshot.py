@@ -1,9 +1,16 @@
-"""Zero-shot LLM NER smoke run on a frozen subset (resumable).
+"""Zero-shot / few-shot LLM NER run on a frozen subset (resumable).
 
     python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml
     python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml --mock oracle
+    python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml --n-shot 5 --selection random
 
-Flow per sentence: tokens -> prompt -> GeminiClient (disk cache, rpm, retries live
+Few-shot (prompt.n_shot > 0): for every test sentence, retriever.py picks n_shot
+demonstrations from `data.train_path` (random / bm25 / tfidf, see `prompt.selection`);
+their ids are written to the diagnostics file ("shots"). Output paths may contain
+"{tag}" (e.g. "zs", "5shot-bm25") so runs with different settings do not overwrite
+each other.
+
+Flow per sentence: tokens -> [retriever] -> prompt -> GeminiClient (disk cache, rpm, retries live
 in api_client.py) -> postprocess -> BIO tags -> predictions JSONL.
 
 Resume: answered sentences come from the client's cache, so re-running costs no
@@ -36,6 +43,7 @@ from src.common.metrics import compute_metrics, format_report
 from .api_client import DailyQuotaExceeded, GeminiClient, LLMError
 from .postprocess import PostprocessStats, bio_to_entities, postprocess
 from .prompt_templates import PROMPT_VERSION, TYPE_SETS, build_messages
+from .retriever import ExampleRetriever
 
 log = logging.getLogger("llm.zeroshot")
 MAX_CONSECUTIVE_ERRORS = 3
@@ -74,6 +82,24 @@ def make_client(cfg: dict) -> GeminiClient:
         max_output_tokens=m["max_output_tokens"],
         rpm=cfg["rate_limit"]["rpm"],
     )
+
+
+def run_tag(n_shot: int, selection: str | None) -> str:
+    return "zs" if n_shot <= 0 else f"{n_shot}shot-{selection}"
+
+
+def make_retriever(cfg: dict) -> ExampleRetriever | None:
+    pcfg, dcfg = cfg["prompt"], cfg["data"]
+    n_shot = int(pcfg.get("n_shot") or 0)
+    if n_shot <= 0:
+        return None
+    if not dcfg.get("train_path"):
+        raise ValueError("prompt.n_shot > 0 needs data.train_path (pool of demonstrations)")
+    seed = pcfg.get("selection_seed")
+    return ExampleRetriever(
+        load_rows(dcfg["train_path"]), pcfg.get("selection", "bm25"),
+        seed=seed if seed is not None else (cfg["model"].get("seed") or 42),
+        max_len=pcfg.get("max_example_len"), order=pcfg.get("example_order", "ascending"))
 
 
 def mock_response(row: dict, mode: str, rng: random.Random) -> str:
@@ -115,9 +141,17 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
         subset = subset[:limit]
     log.info("subset: %d sentences (dataset=%s)", len(subset), dcfg["dataset"])
 
-    pred_path = Path(out_override or ocfg["predictions_path"])
-    diag_path = Path(ocfg["diagnostics_path"])
-    stats_path = Path(ocfg["stats_path"])
+    n_shot = int(pcfg.get("n_shot") or 0)
+    selection = pcfg.get("selection", "bm25") if n_shot > 0 else None
+    tag = run_tag(n_shot, selection)
+    retriever = make_retriever(cfg)
+    if retriever is not None:
+        log.info("few-shot: %d examples per sentence, selection=%s, pool=%d sentences",
+                 n_shot, selection, len(retriever))
+
+    pred_path = Path((out_override or ocfg["predictions_path"]).format(tag=tag))
+    diag_path = Path(ocfg["diagnostics_path"].format(tag=tag))
+    stats_path = Path(ocfg["stats_path"].format(tag=tag))
     if mock:
         pred_path = pred_path.with_suffix(f".mock-{mock}.jsonl")
         diag_path = diag_path.with_suffix(f".mock-{mock}.jsonl")
@@ -142,8 +176,11 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
     with open(pred_path, "w", encoding="utf-8") as fp, open(diag_path, "w", encoding="utf-8") as fd:
         for i, row in enumerate(subset):
             rid = str(row.get("id", i))
+            examples = (retriever.select(row["tokens"], n_shot, exclude_ids=[rid])
+                        if retriever is not None else None)
             system, prompt = build_messages(
-                row["tokens"], include_guidelines=pcfg["include_guidelines"], entity_types=types)
+                row["tokens"], include_guidelines=pcfg["include_guidelines"], entity_types=types,
+                examples=examples)
             meta: dict = {}
             failure = None
             if mock:
@@ -177,8 +214,9 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
             total.merge(res.stats)
             pred = {**row, "tags": res.tags}
             fp.write(json.dumps(pred, ensure_ascii=False) + "\n")
+            shots = [str(e.get("id")) for e in examples] if examples else []
             fd.write(json.dumps({"id": rid, "status": res.status, "issues": res.issues,
-                                 **meta, "raw": raw}, ensure_ascii=False) + "\n")
+                                 "shots": shots, **meta, "raw": raw}, ensure_ascii=False) + "\n")
             gold_ok.append(row)
             pred_ok.append(pred)
             if (i + 1) % 20 == 0:
@@ -188,7 +226,7 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
                if gold_ok else None)
     summary = {
         "model": mcfg["name"], "thinking": mcfg.get("thinking"), "prompt_version": PROMPT_VERSION,
-        "mock": mock, "n_requested": len(subset), "n_scored": len(gold_ok),
+        "n_shot": n_shot, "selection": selection, "tag": tag, "mock": mock, "n_requested": len(subset), "n_scored": len(gold_ok),
         "api_errors": api_errors, "stopped_early": stop_reason,
         "finish_reasons": dict(finish_counts), "seconds": round(time.time() - t0, 1),
         "client_stats": client.stats() if client is not None else None,
@@ -216,10 +254,17 @@ def main() -> None:
     ap.add_argument("--mock", choices=["oracle", "noisy"], help="offline pipeline test, no API")
     ap.add_argument("--limit", type=int, help="only the first N sentences of the subset")
     ap.add_argument("--out", help="override predictions path")
+    ap.add_argument("--n-shot", type=int, help="override prompt.n_shot (0 = zero-shot)")
+    ap.add_argument("--selection", choices=["random", "bm25", "tfidf"],
+                    help="override prompt.selection")
     args = ap.parse_args()
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.n_shot is not None:
+        cfg["prompt"]["n_shot"] = args.n_shot
+    if args.selection is not None:
+        cfg["prompt"]["selection"] = args.selection
     run(cfg, mock=args.mock, limit=args.limit, out_override=args.out)
 
 
