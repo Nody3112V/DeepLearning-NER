@@ -19,28 +19,26 @@ try:  # package layout (python -m src.models.llm_ner.run_zeroshot)
 except ImportError:  # flat layout
     from postprocess import bio_to_entities, sentence_text
 
-PROMPT_VERSION = "v2"  # v2: gold tag names NAME/JOB, AGE/DATE span fixes, few-shot
+PROMPT_VERSION = "zs-v1"
 
-# Keys MUST equal src.common.schema.PHONER_ENTITY_TYPES (the gold tag names):
-# postprocess.py writes "B-<key>", and metrics.py compares it with the gold tag.
-# Span conventions checked on the train split (syllable level, 2026-11-29):
-# AGE never includes "tuổi" (0/682), DATE never includes "ngày" (0/2549).
+# TODO(verify on the train split before trusting the examples below): span
+# conventions that the paper does not state, e.g. whether AGE includes "tuổi"
+# ("28" vs "28 tuổi") and whether DATE includes "ngày".
 PHONER_ENTITY_TYPES: dict[str, str] = {
     "PATIENT_ID": (
         "Identifier of a COVID-19 patient in Vietnam. Tag only the patient number/code "
         "(e.g. \"669\" in \"bệnh nhân 669\"), not the words \"bệnh nhân\"."
     ),
-    "NAME": "Name of a patient or of a person who came into contact with a patient.",
+    "PERSON_NAME": "Name of a patient or of a person who came into contact with a patient.",
     "AGE": (
-        "Age of a patient or contact person. Tag the number only, without the word "
-        "\"tuổi\" (e.g. \"28\" in \"28 tuổi\"). Tag it only when the sentence links it to a "
-        "specific named person or patient ID."
+        "Age of a patient or contact person. Tag it only when the sentence links it to a "
+        "specific named person or patient ID (e.g. \"28 tuổi\")."
     ),
     "GENDER": (
         "Gender of a patient or contact person. Tag it only when linked to a specific named "
         "person or patient ID (e.g. \"nam\", \"nữ\")."
     ),
-    "JOB": (
+    "OCCUPATION": (
         "Job of a specific named person or patient ID in the same sentence (e.g. \"bác sĩ\" in "
         "\"bệnh nhân 669 là bác sĩ\"). Do not tag a generic group (e.g. \"điều dưỡng\") that is "
         "not linked to a specific person."
@@ -64,26 +62,10 @@ PHONER_ENTITY_TYPES: dict[str, str] = {
         "Specific vehicle identifiers only: flight numbers and bus/car plates. Do not tag "
         "generic words such as \"máy bay\" or \"xe khách\"."
     ),
-    "DATE": (
-        "Any date that appears in the sentence. Tag the date itself, without the word "
-        "\"ngày\" (e.g. \"12/3\" in \"ngày 12/3\")."
-    ),
+    "DATE": "Any date that appears in the sentence (e.g. \"12/3\").",
 }
 
-# VLSP 2016 (keys = src.common.schema.VLSP_ENTITY_TYPES). Short CoNLL-style definitions;
-# NOTE: SYSTEM_INSTRUCTION below mentions COVID-19 news - write a VLSP variant before
-# running the LLM on VLSP.
-VLSP_ENTITY_TYPES: dict[str, str] = {
-    "PER": "Names of people (e.g. \"Nguyễn Văn An\").",
-    "LOC": "Names of locations: countries, provinces, cities, rivers, mountains, streets.",
-    "ORG": "Names of organizations: companies, agencies, ministries, schools, parties, teams.",
-    "MISC": "Other named entities that are not PER, LOC or ORG (e.g. nationalities, events).",
-}
-
-TYPE_SETS: dict[str, Mapping[str, str]] = {
-    "phoner": PHONER_ENTITY_TYPES,
-    "vlsp": VLSP_ENTITY_TYPES,
-}
+TYPE_SETS: dict[str, Mapping[str, str]] = {"phoner": PHONER_ENTITY_TYPES}
 
 SYSTEM_INSTRUCTION = (
     "You are an expert annotator of Vietnamese named entities in COVID-19 news sentences. "
