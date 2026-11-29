@@ -1,5 +1,6 @@
 # LLM branch (TV3) - zero-shot / few-shot NER with Gemini.
 # Run:  python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml
+# Few-shot sweep (Week 4): add  --n-shot 5 --selection random|bm25|tfidf  (outputs get a {tag}).
 # Pipeline check without the API:  ... --mock oracle   (or --mock noisy)
 # Score the subset:  python -m src.common.metrics --gold <data.subset.gold_path> --pred <output.predictions_path>
 # The disk cache (outputs/llm_cache/gemini_<model>.jsonl) is handled by api_client.py.
@@ -24,13 +25,18 @@ rate_limit:
 data:
   dataset: phoner                                          # key of TYPE_SETS in prompt_templates.py
   test_path: data/processed/phoner_covid19/word/test.jsonl # rows: id, tokens, tags
+  train_path: data/processed/phoner_covid19/word/train.jsonl # pool of few-shot examples (same granularity!)
   subset:
     n: 100                                                 # fixed subset; the free tier has a small quota
     seed: 42
     gold_path: outputs/subsets/phoner_test_n100_seed42.gold.jsonl  # written once, then reused (frozen)
 
 prompt:
-  n_shot: 0                               # zero-shot; few-shot examples are a Week 3 step
+  n_shot: 0                               # 0 = zero-shot; k > 0 = k demonstrations per sentence
+  selection: bm25                         # random | bm25 | tfidf  (src/models/llm_ner/retriever.py)
+  selection_seed: 42                      # for "random"; same sentence -> same examples on every run
+  max_example_len: 60                     # skip train sentences longer than this (shorter prompts)
+  example_order: ascending                # most similar example last, right before the query
   include_guidelines: true                # false = type names only (ablation)
 
 postprocess:
@@ -38,6 +44,8 @@ postprocess:
   case_fallback: true
 
 output:
-  predictions_path: outputs/predictions/llm_test.jsonl
-  diagnostics_path: outputs/predictions/llm_test.diagnostics.jsonl   # id, status, issues, finish_reason, raw
-  stats_path: outputs/predictions/llm_test.postprocess_stats.json
+  # {tag} = "zs" or e.g. "5shot-bm25". Copy the best run to outputs/predictions/llm_test.jsonl
+  # for the cross-branch error analysis (Week 5).
+  predictions_path: outputs/predictions/llm_{tag}_test.jsonl
+  diagnostics_path: outputs/predictions/llm_{tag}_test.diagnostics.jsonl   # id, status, issues, shots, finish_reason, raw
+  stats_path: outputs/predictions/llm_{tag}_test.postprocess_stats.json

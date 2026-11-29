@@ -1,0 +1,24 @@
+% preamble.tex -- phần khai báo dùng chung cho main.tex (báo cáo cuối) và milestone.tex.
+% Biên dịch bằng XeLaTeX/LuaLaTeX (fontspec). Cần acl.sty và acl_natbib.bst đặt cạnh tệp này
+% (https://github.com/acl-org/acl-style-files).
+
+% "final": bản nộp có tên tác giả. Đổi thành [review] nếu cần bản ẩn danh.
+\usepackage[final]{acl}
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}            % họ Times, đủ dấu tiếng Việt
+\setmonofont{TeX Gyre Cursor}[Scale=0.9]
+\usepackage[english]{babel}
+\babelprovide[import, main]{vietnamese}  % "Bảng", "Hình", ngắt dòng tiếng Việt
+\usepackage{microtype}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+
+\author{Nguyễn Quang Vinh \ 24022490 \And
+        Tạ Duy Khánh \ 24022364 \And
+        Nguyễn Thế Hiển \ 24022323}
