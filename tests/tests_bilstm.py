@@ -82,6 +82,30 @@ class TestBiLSTMBaseline(unittest.TestCase):
         self.assertEqual(loaded.tag2idx, self.vocab.tag2idx)
         self.assertEqual(loaded.idx2tag, self.vocab.idx2tag)
 
+    def test_vocabulary_vlsp_canonical_tag_order(self) -> None:
+        from src.common.schema import VLSP_BIO_TAGS
+
+        vlsp_path = str(Path(self.tmpdir.name) / "vlsp_sample.jsonl")
+        with open(vlsp_path, "w", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "id": "vlsp_word_train_00001",
+                        "dataset": "vlsp",
+                        "granularity": "word",
+                        "tokens": ["Nguyễn_Văn_A", "tại", "Hà_Nội"],
+                        "tags": ["B-PER", "O", "B-LOC"],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+        vlsp_vocab = Vocabulary()
+        vlsp_vocab.build_from_jsonl(vlsp_path, min_word_freq=1)
+        # Giữ nguyên thứ tự chuẩn VLSP_BIO_TAGS ("O": 0) kể cả khi tập nhỏ không chứa hết 9 nhãn
+        self.assertEqual(vlsp_vocab.tag2idx["O"], 0)
+        self.assertEqual(list(vlsp_vocab.tag2idx.keys()), list(VLSP_BIO_TAGS))
+
     def test_dataloader_dynamic_padding_and_mask(self) -> None:
         loader = create_dataloader(
             self.jsonl_path, self.vocab, batch_size=2, shuffle=False, max_seq_len=32, max_word_len=15
@@ -205,6 +229,56 @@ class TestCharEncoderAndCRF(unittest.TestCase):
             loss.backward()
             self.assertIsNotNone(enc.char_embedding.weight.grad)
             self.assertEqual(enc.char_embedding.weight.grad[PAD_IDX].abs().sum().item(), 0.0)
+
+    def test_char_cnn_invariant_to_char_padding(self) -> None:
+        torch.manual_seed(0)
+        enc = CharCNN(char_vocab_size=20, char_emb_dim=8, num_filters=12, kernel_size=3, dropout=0.0)
+        # Đặt bias dương lớn để lộ lỗi nếu <PAD> chưa bị che trước max-pooling
+        with torch.no_grad():
+            enc.conv.bias.fill_(5.0)
+        enc.eval()
+
+        short_ids = torch.tensor([[[2, 3, 4, 0], [0, 0, 0, 0]]])  # (1, 2, 4)
+        padded_ids = torch.zeros((1, 2, 16), dtype=torch.long)     # (1, 2, 16)
+        padded_ids[:, :, :4] = short_ids
+
+        out_short = enc(short_ids)
+        out_padded = enc(padded_ids)
+        self.assertTrue(torch.allclose(out_short, out_padded, atol=1e-6))
+        self.assertEqual(out_padded[0, 1].abs().sum().item(), 0.0)
+        self.assertFalse(torch.isnan(out_padded).any().item())
+
+    def test_crf_bio_constrained_decode_prevents_invalid_transitions(self) -> None:
+        idx2tag = {0: "O", 1: "B-PER", 2: "I-PER", 3: "B-LOC", 4: "I-LOC"}
+        crf = CRF(num_tags=5, idx2tag=idx2tag, constrain_bio=True)
+        with torch.no_grad():
+            crf.start_transitions.zero_()
+            crf.end_transitions.zero_()
+            crf.transitions.zero_()
+
+        # Cố tình đẩy emission cực lớn vào các nhãn I-* tại vị trí bất hợp lệ:
+        # t=0: I-PER (cấm sau START), t=1: O, t=2: I-LOC (cấm sau O), t=3: B-PER, t=4: I-LOC (cấm sau B-PER)
+        emissions = torch.zeros(1, 5, 5)
+        emissions[0, 0, 2] = 50.0  # I-PER ở đầu câu
+        emissions[0, 1, 0] = 50.0  # O
+        emissions[0, 2, 4] = 50.0  # I-LOC sau O
+        emissions[0, 3, 1] = 50.0  # B-PER
+        emissions[0, 4, 4] = 50.0  # I-LOC sau B-PER
+        mask = torch.ones(1, 5, dtype=torch.bool)
+
+        # Giải mã có ràng buộc BIO phải loại bỏ 100% chuyển tiếp bất hợp lệ
+        constrained_ids = crf.decode(emissions, mask, constrain_bio=True)[0]
+        constrained_tags = [idx2tag[i] for i in constrained_ids]
+        prev = "O"
+        for tag in constrained_tags:
+            if tag.startswith("I-"):
+                self.assertNotEqual(prev, "O")
+                self.assertEqual(prev[2:], tag[2:])
+            prev = tag
+
+        # Kiểm tra buffer non-persistent không làm thay đổi state_dict của checkpoint cũ
+        self.assertNotIn("start_allowed", crf.state_dict())
+        self.assertNotIn("trans_allowed", crf.state_dict())
 
     def test_crf_forward_and_viterbi_match_brute_force(self) -> None:
         torch.manual_seed(7)

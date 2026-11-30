@@ -1,16 +1,53 @@
-from typing import List
+from typing import Dict, List, Optional, Tuple
 import torch
 import torch.nn as nn
+
+
+def build_bio_transition_constraints(
+    idx2tag: Dict[int, str],
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Tạo mặt nạ chuyển tiếp BIO hợp lệ cho giải mã Viterbi.
+
+    Các chuyển tiếp bị cấm (False):
+      - <START> -> I-X (không được bắt đầu câu bằng nhãn I-)
+      - O -> I-X       (I-X không được đi ngay sau O)
+      - B-X/I-X -> I-Y với X != Y (I-Y phải cùng loại với thực thể liền trước)
+
+    Returns:
+        start_allowed: (num_tags,) kiểu bool
+        trans_allowed: (num_tags, num_tags) kiểu bool, [i, j] = cho phép từ i -> j
+    """
+    num_tags = len(idx2tag)
+    start_allowed = torch.ones(num_tags, dtype=torch.bool)
+    trans_allowed = torch.ones((num_tags, num_tags), dtype=torch.bool)
+
+    for j in range(num_tags):
+        tag_j = idx2tag[j]
+        if tag_j.startswith("I-"):
+            start_allowed[j] = False
+            type_j = tag_j[2:]
+            for i in range(num_tags):
+                tag_i = idx2tag[i]
+                if tag_i == "O" or tag_i[2:] != type_j:
+                    trans_allowed[i, j] = False
+
+    return start_allowed, trans_allowed
 
 
 class CRF(nn.Module):
     """Linear-chain CRF tự cài đặt từ đầu (Forward log-sum-exp & Viterbi decoding)."""
 
-    def __init__(self, num_tags: int) -> None:
+    def __init__(
+        self,
+        num_tags: int,
+        idx2tag: Optional[Dict[int, str]] = None,
+        constrain_bio: bool = False,
+    ) -> None:
         super().__init__()
         if num_tags <= 0:
             raise ValueError(f"num_tags phải > 0, nhận được: {num_tags}")
         self.num_tags = num_tags
+        self.constrain_bio = constrain_bio
 
         # start_transitions[j]: điểm chuyển từ <START> sang nhãn j
         self.start_transitions = nn.Parameter(torch.empty(num_tags))
@@ -18,6 +55,15 @@ class CRF(nn.Module):
         self.end_transitions = nn.Parameter(torch.empty(num_tags))
         # transitions[i, j]: điểm chuyển từ nhãn i (bước t-1) sang nhãn j (bước t)
         self.transitions = nn.Parameter(torch.empty(num_tags, num_tags))
+
+        # Buffer không lưu vào state_dict (persistent=False) để tương thích 100% checkpoint cũ
+        if idx2tag is not None:
+            start_allowed, trans_allowed = build_bio_transition_constraints(idx2tag)
+            self.register_buffer("start_allowed", start_allowed, persistent=False)
+            self.register_buffer("trans_allowed", trans_allowed, persistent=False)
+        else:
+            self.register_buffer("start_allowed", None, persistent=False)
+            self.register_buffer("trans_allowed", None, persistent=False)
 
         self.reset_parameters()
 
@@ -125,8 +171,13 @@ class CRF(nn.Module):
         self,
         emissions: torch.Tensor,
         mask: torch.Tensor,
+        constrain_bio: Optional[bool] = None,
     ) -> List[List[int]]:
         """Thuật toán quy hoạch động Viterbi tìm chuỗi nhãn tối ưu cho từng câu.
+
+        Nếu `constrain_bio` được bật và CRF có bảng `idx2tag`, các chuyển tiếp BIO
+        bất hợp lệ (<START>->I-*, O->I-*, *-X->I-Y với X!=Y) bị phạt -1e4 để đảm bảo
+        đầu ra luôn hợp lệ 100% theo chuẩn BIO.
 
         Returns:
             List[List[int]]: B chuỗi nhãn, mỗi chuỗi có độ dài đúng bằng độ dài thật của câu.
@@ -135,13 +186,20 @@ class CRF(nn.Module):
         batch_size, seq_len, _ = emissions.shape
         lengths = mask_bool.long().sum(dim=1)  # (B,)
 
+        use_constraints = self.constrain_bio if constrain_bio is None else constrain_bio
+        start_t = self.start_transitions
+        trans_t = self.transitions
+        if use_constraints and self.start_allowed is not None and self.trans_allowed is not None:
+            start_t = start_t.masked_fill(~self.start_allowed, -1e4)
+            trans_t = trans_t.masked_fill(~self.trans_allowed, -1e4)
+
         # Bước t = 0: viterbi_0(j) = A[START, j] + P[0, j], shape (B, C)
-        viterbi = self.start_transitions.unsqueeze(0) + emissions[:, 0]
+        viterbi = start_t.unsqueeze(0) + emissions[:, 0]
         backpointers: List[torch.Tensor] = []
 
         for t in range(1, seq_len):
             # scores[b, i, j] = viterbi[b, i] + A[i, j]
-            scores = viterbi.unsqueeze(2) + self.transitions.unsqueeze(0)  # (B, C, C)
+            scores = viterbi.unsqueeze(2) + trans_t.unsqueeze(0)           # (B, C, C)
             best_prev_scores, best_prev_tags = scores.max(dim=1)           # (B, C), (B, C)
             next_viterbi = best_prev_scores + emissions[:, t]
 
