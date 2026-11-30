@@ -113,13 +113,29 @@ def main():
             del stats["sample_ids"]
             all_stats[granularity][split] = stats
 
-    # Lưu danh sách chỉ số câu test cố định
+    # Lưu danh sách chỉ số câu test cố định (giữ tương thích ngược trường top-level và hỗ trợ đa tập dữ liệu)
+    existing_splits: Dict = {}
+    if SPLIT_FILE.exists():
+        try:
+            loaded = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("datasets"), dict):
+                existing_splits = loaded["datasets"]
+        except Exception:
+            existing_splits = {}
+
+    existing_splits["phoner_covid19"] = {
+        "num_test_sentences": len(test_indices["word"]),
+        "id_indexing": "0-based",
+        "indices": test_indices["word"],
+    }
+
     with SPLIT_FILE.open("w", encoding="utf-8") as f:
         json.dump(
             {
                 "dataset": "phoner_covid19",
                 "num_test_sentences": len(test_indices["word"]),
                 "indices": test_indices["word"],
+                "datasets": existing_splits,
             },
             f,
             indent=2,
