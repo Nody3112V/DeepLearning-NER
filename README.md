@@ -96,4 +96,29 @@ PYTHONUTF8=1 python -m src.common.metrics \
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Baseline BiLSTM (Tuần 2) | 89.05% | 86.61% | 89.71% | 88.13% | 83.00% |
 | **BiLSTM-CNN-CRF tự cài đặt (Tuần 3)** | **93.54%** | **93.23%** | **92.09%** | **92.66%** | **89.16%** |
+- **Nhánh 3 — LLM Zero-shot / Few-shot (Tuần 2–3):** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
+```bash
+# 0. Kiểm tra khóa API / tên mô hình
+PYTHONUTF8=1 python -m src.models.llm_ner.api_client --list-models
+
+# 1. Kiểm tra toàn bộ quy trình KHÔNG gọi API (mô hình giả trả lời đúng nhãn vàng -> F1 = 100%)
+PYTHONUTF8=1 python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml --mock oracle
+
+# 2. Zero-shot trên tập con cố định 100 câu test PhoNER (mức từ)
+PYTHONUTF8=1 python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml
+
+# 3. Few-shot: k mẫu chọn từ tập train theo random | bm25 | tfidf (Tuần 3)
+PYTHONUTF8=1 python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml --n-shot 5 --selection bm25
+
+# Xem thử các mẫu được chọn cho vài câu test
+PYTHONUTF8=1 python -m src.models.llm_ner.retriever \
+  --pool data/processed/phoner_covid19/word/train.jsonl \
+  --query data/processed/phoner_covid19/word/test.jsonl --k 3 --method bm25 --n 2
+
+# Chấm điểm bằng hàm chung (tập con 100 câu)
+PYTHONUTF8=1 python -m src.common.metrics \
+  --gold outputs/subsets/phoner_test_n100_seed42.gold.jsonl \
+  --pred outputs/predictions/llm_5shot-bm25_test.jsonl
+```
+- **Báo cáo LaTeX (ACL):** `report/acl_latex/milestone.tex` (giữa kỳ) và `main.tex` (cuối kỳ) dùng chung `preamble.tex`, `sections/` và `references.bib`. Biên dịch bằng XeLaTeX (`latexmk -xelatex milestone.tex`), cần `acl.sty` và `acl_natbib.bst` từ https://github.com/acl-org/acl-style-files đặt trong `report/acl_latex/`.
 - **Tái tạo kết quả toàn dự án:** Kịch bản tái tạo bảng kết quả chính (`scripts/reproduce_main_table.sh`) sẽ được hoàn thiện sau khi các nhánh hoàn tất thực nghiệm.
