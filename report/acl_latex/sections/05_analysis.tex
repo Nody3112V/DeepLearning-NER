@@ -1,0 +1,70 @@
+\section{Phân tích và Thảo luận}
+\label{sec:analysis}
+
+\subsection{Phân tích Cắt bỏ và Độ nhạy Siêu tham số (Nhánh 1: BiLSTM-CRF)}
+\label{sec:analysis-ablation}
+
+Để đánh giá định lượng mức độ đóng góp của từng thành phần tự cài đặt trong Nhánh 1, nhóm tiến hành thí nghiệm cắt bỏ (\textit{ablation study}) có kiểm soát trên tập PhoNER\_COVID19 mức từ với cùng hạt giống ngẫu nhiên (\texttt{seed=42}) và bộ siêu tham số chuẩn ($\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$). Kết quả tổng hợp được trình bày tại Bảng~\ref{tab:bilstm-ablation}.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Cấu hình mô hình (PhoNER\_COVID19, Word)} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{$\Delta$ Micro-F1} \\
+\midrule
+BiLSTM thuần (Softmax, không Char, không CRF) & 89,05 & 86,61 & 89,71 & 88,13 & 83,00 & --- \\
+BiLSTM + Char-CNN (bỏ CRF)                    & 91,64 & 90,23 & 91,13 & 90,68 & 86,30 & +2,55 \\
+BiLSTM + CRF (bỏ CharEncoder)                 & 91,70 & 91,22 & 89,96 & 90,59 & 85,23 & +2,46 \\
+BiLSTM + Char-CNN + CRF (đầy đủ)              & 93,66 & 93,09 & 92,48 & 92,79 & 88,92 & +4,66 \\
+\textbf{BiLSTM + Char-LSTM + CRF (đầy đủ)}    & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả thí nghiệm cắt bỏ từng thành phần (\%) của Nhánh 1 trên tập kiểm thử PhoNER\_COVID19 mức từ (\texttt{seed=42}).}
+\label{tab:bilstm-ablation}
+\end{table*}
+
+Từ Bảng~\ref{tab:bilstm-ablation}, có thể rút ra ba nhận xét kỹ thuật chính:
+\begin{enumerate}
+    \item \textbf{Đóng góp bổ trợ của biểu diễn ký tự và tầng CRF:} So với mô hình cơ sở BiLSTM thuần (88,13\% Micro-F1), việc bổ sung riêng tầng \textbf{Char-CNN} giúp tăng \textbf{+2,55\%} Micro-F1 và \textbf{+3,30\%} Macro-F1; đặc biệt trên lớp tên riêng \texttt{NAME} (nhiều từ ngoài từ điển), F1 nhảy vọt từ 67,58\% lên 89,22\% (+21,64\%) nhờ khai thác quy luật viết hoa và cấu trúc âm tiết. Ngược lại, bổ sung riêng tầng \textbf{CRF} giúp tăng \textbf{+2,46\%} Micro-F1, tập trung cải thiện mạnh các thực thể dài đa token như \texttt{ORGANIZATION} (75,02\% $\to$ 83,23\%, +8,21\%) và \texttt{LOCATION} (88,18\% $\to$ 91,08\%), đồng thời khi kết hợp giải mã Viterbi có ràng buộc BIO hợp lệ đã giảm số chuyển tiếp BIO bất hợp lệ trên tập kiểm thử từ \textbf{380 lỗi} (Softmax) xuống tuyệt đối \textbf{0 lỗi}.
+    \item \textbf{So sánh Char-LSTM và Char-CNN:} Khi kết hợp đầy đủ với CRF, kiến trúc \textbf{BiLSTM-CharLSTM-CRF} \citep{lample-etal-2016-neural} đạt đỉnh \textbf{93,07\% Micro-F1} và \textbf{89,70\% Macro-F1}, nhỉnh hơn \textbf{BiLSTM-CharCNN-CRF} \citep{ma-hovy-2016-end} (+0,28\% Micro-F1 và +0,78\% Macro-F1). Điều này cho thấy BiLSTM cấp ký tự ($d_c=100$) nắm bắt tốt hơn cấu trúc tuần tự tiền tố--hậu tố của tên riêng tiếng Việt nhiều âm tiết nối gạch dưới và các mã định danh dịch tễ (\texttt{PATIENT\_ID}, \texttt{TRANSPORTATION}) so với cửa sổ tích chập cục bộ $k=3$.
+    \item \textbf{Cộng hưởng toàn kiến trúc:} Kết hợp đồng thời cả hai thành phần đem lại mức tăng \textbf{+4,94\% Micro-F1} và \textbf{+6,70\% Macro-F1} so với BiLSTM thuần, xấp xỉ tổng đóng góp độc lập của từng thành phần, khẳng định đặc trưng hình thái cấp ký tự và ràng buộc cấu trúc chuỗi nhãn mang thông tin trực giao nhau.
+\end{enumerate}
+
+\paragraph{Khảo sát độ nhạy siêu tham số.}
+Trên kiến trúc tốt nhất \textbf{BiLSTM-CharLSTM-CRF}, nhóm khảo sát độ nhạy của ba siêu tham số cốt lõi theo phương pháp thay đổi từng yếu tố một (\textit{one-factor-at-a-time}) và lựa chọn cấu hình tối ưu hoàn toàn dựa trên tập thẩm định (Dev) nhằm tránh rò rỉ thông tin tập kiểm thử (Bảng~\ref{tab:bilstm-hparam}).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Dev F1} & \textbf{Loss} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\midrule
+\multirow{3}{*}{LR ($\eta$)}
+  & $5\times 10^{-4}$          & 92,82 & 2,65 & 92,17 & 87,98 \\
+  & \textbf{$1\times 10^{-3}$*} & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $2\times 10^{-3}$          & 93,63 & 2,56 & 92,84 & 89,67 \\
+\midrule
+\multirow{3}{*}{Dropout}
+  & $0{,}3$                    & 93,22 & 3,42 & 92,46 & 88,92 \\
+  & \textbf{$0{,}5$*}          & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $0{,}6$                    & 93,26 & 2,17 & 92,58 & 89,09 \\
+\midrule
+\multirow{3}{*}{$2d_h$}
+  & $128$                      & 93,17 & 2,27 & 92,28 & 88,09 \\
+  & \textbf{$256$*}            & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $512$                      & 93,65 & 2,86 & 92,87 & 89,62 \\
+\bottomrule
+\end{tabular}
+\caption{Khảo sát độ nhạy siêu tham số của BiLSTM-CharLSTM-CRF trên PhoNER\_COVID19 mức từ (\texttt{seed=42}). Dấu * đánh dấu cấu hình mốc tối ưu chọn theo tập Dev.}
+\label{tab:bilstm-hparam}
+\end{table}
+
+Cả ba trục đều cho đường cong hiệu năng dạng hình chuông rõ rệt: tốc độ học nhỏ ($\eta=5\times 10^{-4}$) làm mô hình hội tụ chưa đủ trong 30 epoch (Dev giảm $-0{,}85\%$); tỷ lệ dropout thấp ($0{,}3$) gây quá khớp rõ rệt (Test Loss tăng từ $2{,}42$ lên $3{,}42$), trong khi dropout cao ($0{,}6$) điều chuẩn quá mức làm giảm F1; chiều ẩn $2d_h=128$ thiếu dung lượng biểu diễn còn $2d_h=512$ tăng mạnh số tham số nhưng bắt đầu quá khớp nhẹ trên 5.027 câu huấn luyện (Test Loss $2{,}86$). Cấu hình tối ưu được chốt cho Nhánh 1 là $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$ với \texttt{Char-LSTM + CRF} ràng buộc BIO.
+
+% --- Tuần 5: Thành viên 2 bổ sung mục Trực quan hóa Bản đồ Chú ý (Attention Map) tại đây ---
+% \subsection{Trực quan hóa Bản đồ Chú ý (Nhánh 2: PhoBERT và XLM-RoBERTa)}
+
+% --- Tuần 5: Thành viên 3 bổ sung mục Phân tích Lỗi Chéo Ba Nhánh và Ma trận Nhầm lẫn tại đây ---
+% \subsection{Phân tích Lỗi Chéo giữa Ba Nhánh Mô hình}
