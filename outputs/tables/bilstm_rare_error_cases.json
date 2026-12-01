@@ -1,0 +1,546 @@
+{
+  "phoner_word": {
+    "name": "PhoNER_COVID19 (Word)",
+    "num_sentences": 3000,
+    "total_error_events": 1166,
+    "taxonomy": {
+      "missed": 417,
+      "type_confusion": 169,
+      "boundary": 283,
+      "spurious": 297
+    },
+    "taxonomy_pct": {
+      "missed": 35.76,
+      "type_confusion": 14.49,
+      "boundary": 24.27,
+      "spurious": 25.47
+    },
+    "top_confusions": [
+      [
+        "ORGANIZATION -> LOCATION",
+        86
+      ],
+      [
+        "LOCATION -> ORGANIZATION",
+        36
+      ],
+      [
+        "NAME -> LOCATION",
+        12
+      ],
+      [
+        "PATIENT_ID -> DATE",
+        5
+      ],
+      [
+        "LOCATION -> NAME",
+        5
+      ],
+      [
+        "TRANSPORTATION -> PATIENT_ID",
+        3
+      ],
+      [
+        "TRANSPORTATION -> LOCATION",
+        3
+      ],
+      [
+        "DATE -> LOCATION",
+        3
+      ]
+    ],
+    "per_type_errors": {
+      "AGE": {
+        "spurious": 21,
+        "missed": 21,
+        "type_confusion": 2,
+        "boundary": 1
+      },
+      "DATE": {
+        "missed": 8,
+        "spurious": 17,
+        "boundary": 4,
+        "type_confusion": 4
+      },
+      "GENDER": {
+        "missed": 25,
+        "spurious": 20,
+        "type_confusion": 1
+      },
+      "JOB": {
+        "missed": 71,
+        "boundary": 8,
+        "spurious": 20,
+        "type_confusion": 3
+      },
+      "LOCATION": {
+        "boundary": 151,
+        "missed": 74,
+        "spurious": 103,
+        "type_confusion": 45
+      },
+      "NAME": {
+        "spurious": 6,
+        "missed": 28,
+        "type_confusion": 12
+      },
+      "ORGANIZATION": {
+        "type_confusion": 88,
+        "spurious": 22,
+        "missed": 26,
+        "boundary": 20
+      },
+      "PATIENT_ID": {
+        "boundary": 21,
+        "spurious": 34,
+        "missed": 5,
+        "type_confusion": 5
+      },
+      "SYMPTOM_AND_DISEASE": {
+        "missed": 156,
+        "boundary": 75,
+        "spurious": 50,
+        "type_confusion": 2
+      },
+      "TRANSPORTATION": {
+        "missed": 3,
+        "boundary": 3,
+        "spurious": 4,
+        "type_confusion": 7
+      }
+    },
+    "rare_examples": {
+      "ORGANIZATION": [
+        {
+          "id": "phoner_word_test_00001",
+          "sentence": "Bác_sĩ Trần_Thanh_Linh , từ Bệnh_viện Chợ_Rẫy chi_viện phụ_trách đơn_nguyên hồi_sức tích_cực , cho biết \" bệnh_nhân 416 \" vẫn đang duy_trì ECMO , thở máy , hiện xơ phổi rất nhiều .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORGANIZATION",
+            "gold_text": "Bệnh_viện Chợ_Rẫy",
+            "pred_type": "LOCATION",
+            "pred_text": "Bệnh_viện Chợ_Rẫy"
+          }
+        },
+        {
+          "id": "phoner_word_test_00060",
+          "sentence": "Khoa_Chấn thương chỉnh_hình bệnh_viện Xanh_Pôn tối 30/3 hoạt_động sau gần hai ngày cách_ly và 11 người liên_quan \" bệnh_nhân 175 \" xét_nghiệm âm_tính .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORGANIZATION",
+            "gold_text": "Khoa_Chấn thương chỉnh_hình bệnh_viện Xanh_Pôn",
+            "pred_type": "LOCATION",
+            "pred_text": "bệnh_viện Xanh_Pôn"
+          }
+        },
+        {
+          "id": "phoner_word_test_00068",
+          "sentence": "Phòng Cảnh_sát giao_thông Công_an tỉnh Thanh_Hoá đã phối_hợp Công_an huyện Bá_Thước rà_soát , đưa 15 người có_mặt trên xe_khách đến Bệnh_viện Đa_khoa Bá_Thước để cách_ly , theo_dõi .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORGANIZATION",
+            "gold_text": "Công_an huyện Bá_Thước",
+            "pred_type": "LOCATION",
+            "pred_text": "Công_an huyện Bá_Thước"
+          }
+        },
+        {
+          "id": "phoner_word_test_00072",
+          "sentence": "Ngày 28 - 8 , Trung_tâm CDC xét_nghiệm ( lần 3 ) dương_tính với SARS - CoV - 2 , bệnh_nhân được chuyển tới Bệnh_viện Nhiệt_đới trung_ương 2 .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORGANIZATION",
+            "gold_text": "Bệnh_viện Nhiệt_đới trung_ương 2",
+            "pred_type": "LOCATION",
+            "pred_text": "Bệnh_viện Nhiệt_đới trung_ương 2"
+          }
+        },
+        {
+          "id": "phoner_word_test_00073",
+          "sentence": "Ngày 27/7 , bệnh_nhân xét_nghiệm dương_tính với nCoV , được chuyển sang Khoa_Y học Nhiệt_đới của Bệnh_viện Đà_Nẵng lúc 23h30 cùng ngày .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORGANIZATION",
+            "gold_text": "Khoa_Y học Nhiệt_đới",
+            "pred_type": "LOCATION",
+            "pred_text": "Khoa_Y học Nhiệt_đới của Bệnh_viện Đà_Nẵng"
+          }
+        }
+      ],
+      "SYMPTOM_AND_DISEASE": [
+        {
+          "id": "phoner_word_test_00001",
+          "sentence": "Bác_sĩ Trần_Thanh_Linh , từ Bệnh_viện Chợ_Rẫy chi_viện phụ_trách đơn_nguyên hồi_sức tích_cực , cho biết \" bệnh_nhân 416 \" vẫn đang duy_trì ECMO , thở máy , hiện xơ phổi rất nhiều .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "SYMPTOM_AND_DISEASE",
+            "gold_text": "xơ phổi rất nhiều",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00006",
+          "sentence": "Khi vào khoa , các bác_sĩ nhận_định tình_trạng viêm phổi trên bệnh_nhân 64 tuổi tuổi , sức_khoẻ suy_kiệt .",
+          "error": {
+            "kind": "boundary",
+            "gold_type": "SYMPTOM_AND_DISEASE",
+            "gold_text": "sức_khoẻ suy_kiệt",
+            "pred_type": "SYMPTOM_AND_DISEASE",
+            "pred_text": "suy_kiệt"
+          }
+        },
+        {
+          "id": "phoner_word_test_00016",
+          "sentence": "Trước đó , khi điều_trị tại hai bệnh_viện ở Đà_Nẵng , bệnh_nhân viêm phổi nặng trên 10 năm , tràn khí màng phổi đã dẫn_lưu .",
+          "error": {
+            "kind": "boundary",
+            "gold_type": "SYMPTOM_AND_DISEASE",
+            "gold_text": "tràn khí màng phổi đã dẫn_lưu",
+            "pred_type": "SYMPTOM_AND_DISEASE",
+            "pred_text": "tràn khí màng phổi"
+          }
+        },
+        {
+          "id": "phoner_word_test_00023",
+          "sentence": "Các ca tiên_lượng nặng gồm bà_cụ 88 tuổi bị tai_biến mạch_máu não , bệnh_nhân người Thuỵ_Điển 64 tuổi ung_thư máu , và bệnh_nhân 71 tuổi người Vĩnh_Phúc ung_thư gan .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "SYMPTOM_AND_DISEASE",
+            "gold_text": "ung_thư gan",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00039",
+          "sentence": "Ông có tiền_sử bị phổi tắc_nghẽn mạn_tính ( COPD ) và u ác niệu_quản đã phẫu_thuật cách đây hai năm .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "SYMPTOM_AND_DISEASE",
+            "gold_text": "COPD",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        }
+      ],
+      "TRANSPORTATION": [
+        {
+          "id": "phoner_word_test_00022",
+          "sentence": "3 . Những người đi chuyến tàu 23h ngày 21 - 7 , số_hiệu SE7 từ thành_phố Đà_Nẵng đến thành_phố Quảng_Ngãi .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "TRANSPORTATION",
+            "gold_text": "SE7",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00139",
+          "sentence": "Cụ_thể , chuyến xe bus mang biển số 43B 011.65 từ Đà_Nẵng về Quế_Sơn , xuất bến lúc 16h ngày 25 - 7 .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "TRANSPORTATION",
+            "gold_text": "43B 011.65",
+            "pred_type": "PATIENT_ID",
+            "pred_text": "43B"
+          }
+        },
+        {
+          "id": "phoner_word_test_00205",
+          "sentence": "Tại đây , ông T. đi xe_khách giường_nằm Hoà_Hiệp ( biển số 72 LD - 005 . 40 ) về TP Vị_Thanh .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "TRANSPORTATION",
+            "gold_text": "72 LD - 005 . 40",
+            "pred_type": "PATIENT_ID",
+            "pred_text": "005"
+          }
+        },
+        {
+          "id": "phoner_word_test_00286",
+          "sentence": "Ngày 30/8 , anh đi tàu Nippon_Maru từ Nhật_Bản nhập cảng Nha_Trang , được cách_ly ngay sau nhập_cảnh , lấy mẫu tại Khánh_Hoà gửi Viện Pasteur_Nha_Trang xét_nghiệm .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "TRANSPORTATION",
+            "gold_text": "tàu Nippon_Maru",
+            "pred_type": "LOCATION",
+            "pred_text": "tàu Nippon_Maru"
+          }
+        },
+        {
+          "id": "phoner_word_test_00381",
+          "sentence": "Theo Bộ Y_tế , bệnh_nhân mới nhất_là nam_giới 40 tuổi , quốc_tịch Myanmar , thuỷ_thủ tàu IPANEMA .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "TRANSPORTATION",
+            "gold_text": "tàu IPANEMA",
+            "pred_type": "ORGANIZATION",
+            "pred_text": "tàu IPANEMA"
+          }
+        }
+      ],
+      "NAME": [
+        {
+          "id": "phoner_word_test_00064",
+          "sentence": "Oanh là nhân_viên quán rượu tại Bangkok ( Thái_Lan ) , tiếp_xúc với nhiều người không đeo khẩu_trang .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "NAME",
+            "gold_text": "Oanh",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00155",
+          "sentence": "Khoảng 8h30 ngày 6/8 , tổ công_tác phòng , chống Covid - 19 xã Thạch_Đài đi kiểm_tra , đến nhà Khánh ở thôn Kỳ_Phong song nam_sinh không ở nhà .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "NAME",
+            "gold_text": "Khánh",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00300",
+          "sentence": "Theo Trung_tâm kiểm_soát bệnh_tật ( CDC ) Hà_Tĩnh , 5 người ở huyện Kỳ_Anh và thành_phố Hà_Tĩnh đi chung xe_khách với Cường cũng được lấy mẫu xét_nghiệm nCoV .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "NAME",
+            "gold_text": "Cường",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00310",
+          "sentence": "Ông Kim_Ju_Deok , 35 tuổi , từ Việt_Nam trở về Hàn_Quốc bị giữ lại ở sân_bay do sốt nhẹ , kết_quả xét_nghiệm lần một dương_tính với nCoV .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "NAME",
+            "gold_text": "Kim_Ju_Deok",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00339",
+          "sentence": "Tối 6/2 , Duyên trở_thành bệnh_nhân thứ 12 nhiễm nCoV ở Việt_Nam .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "NAME",
+            "gold_text": "Duyên",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        }
+      ],
+      "JOB": [
+        {
+          "id": "phoner_word_test_00064",
+          "sentence": "Oanh là nhân_viên quán rượu tại Bangkok ( Thái_Lan ) , tiếp_xúc với nhiều người không đeo khẩu_trang .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "JOB",
+            "gold_text": "nhân_viên quán rượu",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00078",
+          "sentence": "Ca bệnh 157 ( bệnh_nhân 157 ) : Bệnh_nhân nữ , quốc_tịch Anh , 31 tuổi , giáo_viên Eschool - Eclass , hiện ngụ tại đường Tôn_Đản , phường 13 , quận 4 , TP.HCM.",
+          "error": {
+            "kind": "boundary",
+            "gold_type": "JOB",
+            "gold_text": "giáo_viên",
+            "pred_type": "JOB",
+            "pred_text": "giáo_viên Eschool"
+          }
+        },
+        {
+          "id": "phoner_word_test_00132",
+          "sentence": "Trường_hợp 2 ( bệnh_nhân số 440 ) : nữ 40 tuổi , ở thôn Hoà_Hữu_Tây , xã Đại_Hồng , huyện Đại_Lộc , tỉnh Quảng_Nam , là nội_trợ .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "JOB",
+            "gold_text": "nội_trợ",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00195",
+          "sentence": "Những người ra viện chủ_yếu là du_học_sinh về nước , cách_ly tập_trung ngay tại các đơn_vị quân_đội , gồm bệnh_nhân số 164 , 165 , 180 , 181,182 , 230 , 240 .",
+          "error": {
+            "kind": "missed",
+            "gold_type": "JOB",
+            "gold_text": "du_học_sinh",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        },
+        {
+          "id": "phoner_word_test_00238",
+          "sentence": "5 . Nữ bệnh_nhân số 455 , sinh_viên ngành Điều_dưỡng - khoa Y trường Đại_Học Đông Á.",
+          "error": {
+            "kind": "missed",
+            "gold_type": "JOB",
+            "gold_text": "sinh_viên",
+            "pred_type": "O",
+            "pred_text": ""
+          }
+        }
+      ]
+    }
+  },
+  "vlsp_word": {
+    "name": "VLSP 2016 (Word)",
+    "num_sentences": 1872,
+    "total_error_events": 191,
+    "taxonomy": {
+      "type_confusion": 53,
+      "spurious": 48,
+      "boundary": 52,
+      "missed": 38
+    },
+    "taxonomy_pct": {
+      "type_confusion": 27.75,
+      "spurious": 25.13,
+      "boundary": 27.23,
+      "missed": 19.9
+    },
+    "top_confusions": [
+      [
+        "ORG -> LOC",
+        19
+      ],
+      [
+        "LOC -> ORG",
+        16
+      ],
+      [
+        "LOC -> PER",
+        7
+      ],
+      [
+        "PER -> LOC",
+        5
+      ],
+      [
+        "LOC -> MISC",
+        3
+      ],
+      [
+        "PER -> MISC",
+        1
+      ],
+      [
+        "ORG -> PER",
+        1
+      ],
+      [
+        "PER -> ORG",
+        1
+      ]
+    ],
+    "per_type_errors": {
+      "LOC": {
+        "type_confusion": 26,
+        "boundary": 30,
+        "spurious": 18,
+        "missed": 18
+      },
+      "MISC": {
+        "boundary": 1
+      },
+      "ORG": {
+        "type_confusion": 20,
+        "spurious": 14,
+        "missed": 14,
+        "boundary": 11
+      },
+      "PER": {
+        "boundary": 10,
+        "spurious": 16,
+        "type_confusion": 7,
+        "missed": 6
+      }
+    },
+    "rare_examples": {
+      "ORG": [
+        {
+          "id": "vlsp_word_test_00018",
+          "sentence": "800 triệu đồng là số tiền quyên_góp được ngay trong buổi ra_mắt chi_hội bảo_trợ bệnh_nhân nghèo Thiện_Nhân vào sáng 21-3 , tại khách_sạn Majestic , TP. HCM .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORG",
+            "gold_text": "chi_hội bảo_trợ bệnh_nhân nghèo Thiện_Nhân",
+            "pred_type": "LOC",
+            "pred_text": "Thiện_Nhân"
+          }
+        },
+        {
+          "id": "vlsp_word_test_00031",
+          "sentence": "Không cần lật sổ_tay , chị Nguyễn Thị Huệ , Chủ_tịch Hội Phụ_nữ xã thuộc nằm lòng từng ấp , từng gia_đình … có người lấy chồng Đài_Loan .",
+          "error": {
+            "kind": "spurious",
+            "gold_type": "O",
+            "gold_text": "",
+            "pred_type": "ORG",
+            "pred_text": "Hội Phụ_nữ xã"
+          }
+        },
+        {
+          "id": "vlsp_word_test_00069",
+          "sentence": "Cùng các đồng_đẳng_viên ( ĐĐV ) quận 1 , chúng_tôi đến khu công_viên 30-4 ( TP. HCM ) .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORG",
+            "gold_text": "quận 1",
+            "pred_type": "LOC",
+            "pred_text": "quận 1"
+          }
+        },
+        {
+          "id": "vlsp_word_test_00184",
+          "sentence": "Anh được du_học Nhật với sự trợ_giúp của Đông_Du ...",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORG",
+            "gold_text": "Đông_Du",
+            "pred_type": "LOC",
+            "pred_text": "Đông_Du"
+          }
+        },
+        {
+          "id": "vlsp_word_test_00350",
+          "sentence": "VKSND tỉnh Bến_Tre kháng_nghị .",
+          "error": {
+            "kind": "type_confusion",
+            "gold_type": "ORG",
+            "gold_text": "VKSND tỉnh Bến_Tre",
+            "pred_type": "LOC",
+            "pred_text": "tỉnh Bến_Tre"
+          }
+        }
+      ],
+      "MISC": [
+        {
+          "id": "vlsp_word_test_00741",
+          "sentence": "\" Nhật_Bản đã phát_triển , người Nhật bắt_đầu chê những công_việc dơ_bẩn , nguy_hiểm và nặng_nhọc \" .",
+          "error": {
+            "kind": "boundary",
+            "gold_type": "MISC",
+            "gold_text": "Nhật",
+            "pred_type": "MISC",
+            "pred_text": "người Nhật"
+          }
+        }
+      ]
+    }
+  }
+}

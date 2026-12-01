@@ -63,6 +63,59 @@ Trên kiến trúc tốt nhất \textbf{BiLSTM-CharLSTM-CRF}, nhóm khảo sát 
 
 Cả ba trục đều cho đường cong hiệu năng dạng hình chuông rõ rệt: tốc độ học nhỏ ($\eta=5\times 10^{-4}$) làm mô hình hội tụ chưa đủ trong 30 epoch (Dev giảm $-0{,}85\%$); tỷ lệ dropout thấp ($0{,}3$) gây quá khớp rõ rệt (Test Loss tăng từ $2{,}42$ lên $3{,}42$), trong khi dropout cao ($0{,}6$) điều chuẩn quá mức làm giảm F1; chiều ẩn $2d_h=128$ thiếu dung lượng biểu diễn còn $2d_h=512$ tăng mạnh số tham số nhưng bắt đầu quá khớp nhẹ trên 5.027 câu huấn luyện (Test Loss $2{,}86$). Cấu hình tối ưu được chốt cho Nhánh 1 là $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$ với \texttt{Char-LSTM + CRF} ràng buộc BIO.
 
+\paragraph{So sánh mức từ (Word) và mức âm tiết (Syllable) trên hai tập dữ liệu.}
+Để thực hiện phần mở rộng đánh giá ảnh hưởng của đơn vị biểu diễn tiếng Việt lên mô hình truyền thống, nhóm huấn luyện cấu hình tối ưu BiLSTM-CharLSTM-CRF trên cả hai mức từ và mức âm tiết của PhoNER\_COVID19 (3.000 câu test) và VLSP 2016 (1.872 câu test) với cùng \texttt{seed=42} (Bảng~\ref{tab:bilstm-granularity} và Hình~\ref{fig:bilstm-granularity}).
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Cấp độ} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\midrule
+\multirow{2}{*}{\textbf{PhoNER\_COVID19}}
+  & \textbf{Word}     & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} \\
+  & Syllable          & 93,64          & 92,91          & 92,56          & 92,73          & 89,12 \\
+\midrule
+\multirow{2}{*}{\textbf{VLSP 2016}}
+  & \textbf{Word}     & \textbf{91,97} & \textbf{91,57} & \textbf{92,07} & \textbf{91,82} & \textbf{87,54} \\
+  & Syllable          & 91,54          & 89,98          & 89,63          & 89,81          & 85,95 \\
+\bottomrule
+\end{tabular}
+\caption{So sánh hiệu năng (\%) của BiLSTM-CharLSTM-CRF giữa mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}) trên hai bộ dữ liệu (\texttt{seed=42}).}
+\label{tab:bilstm-granularity}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{../../outputs/figures/bilstm_word_vs_syllable_f1.png}
+\caption{Đối chiếu F1 tổng thể và F1 theo từng loại thực thể giữa mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}) của mô hình BiLSTM-CharLSTM-CRF trên PhoNER\_COVID19 và VLSP 2016.}
+\label{fig:bilstm-granularity}
+\end{figure*}
+
+Kết quả cho thấy \textbf{mức từ vượt trội nhất quán mức âm tiết trên cả hai tập dữ liệu}: +0,34\% Micro-F1 (+0,58\% Macro-F1) trên PhoNER\_COVID19 và đặc biệt \textbf{+2,01\% Micro-F1} (+1,59\% Macro-F1) trên VLSP 2016. Hai nguyên nhân chính là: (i) tách từ giúp rút ngắn độ dài chuỗi trung bình (từ 36,12 xuống 28,56 token trên PhoNER và 27,04 xuống 22,79 token trên VLSP), giảm gánh nặng lưu giữ ngữ cảnh xa của BiLSTM; và (ii) ranh giới từ ghép (\texttt{Bệnh\_viện}, \texttt{Bộ\_Y\_tế}, tên riêng nối gạch dưới) cung cấp tín hiệu biên mạnh mẽ cho tầng CRF, giúp cải thiện rõ rệt các lớp thực thể dài nhiều âm tiết như \texttt{ORG} trên VLSP (66,67\% $\to$ 72,38\%, +5,71\%), \texttt{PER} (+2,42\%), \texttt{TRANSPORTATION} (+2,90\%) và \texttt{ORGANIZATION} (+1,55\%) trên PhoNER.
+
+\paragraph{Phân tích lỗi đặc trưng trên nhóm thực thể hiếm và khó.}
+Phân loại tự động toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF (mức từ) cho thấy: trên PhoNER\_COVID19 (1.166 lỗi), \textbf{bỏ sót} chiếm cao nhất (35,8\%), tiếp đến là dự đoán thừa (25,5\%), sai biên (24,3\%) và nhầm loại (14,5\%); trên VLSP 2016 (191 lỗi), nhầm loại (27,8\%) và sai biên (27,2\%) là hai nguồn lỗi lớn nhất. Đáng chú ý, cặp nhập nhằng theo vai trò ngữ cảnh \texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION} chiếm tới \textbf{72,2\%} tổng lỗi nhầm loại trên PhoNER (122/169 ca) và \texttt{ORG}$\leftrightarrow$\texttt{LOC} chiếm \textbf{66,0\%} trên VLSP (35/53 ca). Bảng~\ref{tab:bilstm-rare-errors} minh họa các ví dụ lỗi tiêu biểu ở nhóm thực thể hiếm và khó của mô hình truyền thống.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lp{5.8cm}llp{3.6cm}}
+\toprule
+\textbf{Lớp} & \textbf{Trích đoạn câu kiểm thử} & \textbf{Nhãn vàng} & \textbf{Dự đoán} & \textbf{Nguyên nhân chính} \\
+\midrule
+\texttt{ORG} (PhoNER) & ``Bác\_sĩ Trần\_Thanh\_Linh, từ \underline{Bệnh\_viện Chợ\_Rẫy} chi\_viện...'' & \texttt{ORGANIZATION} & \texttt{LOCATION} & Nhập nhằng ngữ cảnh (bệnh viện làm chủ thể hành động) \\
+\texttt{JOB} (PhoNER) & ``Oanh là \underline{nhân\_viên quán rượu} tại Bangkok...'' & \texttt{JOB} & \texttt{O} (bỏ sót) & Thực thể hiếm, thiếu ngữ nghĩa tiền huấn luyện \\
+\texttt{TRANSP.} & ``...xe bus mang biển số \underline{43B 011.65} từ Đà\_Nẵng...'' & \texttt{TRANSPORTATION} & \texttt{PATIENT\_ID} (\texttt{43B}) & Trùng mẫu hình thái chữ+số với mã bệnh nhân \\
+\texttt{NAME} & ``Ông \underline{Kim\_Ju\_Deok}, 35 tuổi, từ Việt\_Nam...'' & \texttt{NAME} & \texttt{O} (bỏ sót) & Tên riêng nước ngoài ngoài từ điển (OOV) \\
+\texttt{ORG} (VLSP) & ``\underline{VKSND tỉnh Bến\_Tre} kháng\_nghị.'' & \texttt{ORG} & \texttt{LOC} (\texttt{tỉnh Bến\_Tre}) & Thiếu nhận biết từ viết tắt cơ quan đầu chuỗi \\
+\bottomrule
+\end{tabular}
+\caption{Một số trường hợp dự đoán sai tiêu biểu của BiLSTM-CharLSTM-CRF trên nhóm thực thể hiếm và nhập nhằng ngữ cảnh.}
+\label{tab:bilstm-rare-errors}
+\end{table*}
+
 % --- Tuần 5: Thành viên 2 bổ sung mục Trực quan hóa Bản đồ Chú ý (Attention Map) tại đây ---
 % \subsection{Trực quan hóa Bản đồ Chú ý (Nhánh 2: PhoBERT và XLM-RoBERTa)}
 

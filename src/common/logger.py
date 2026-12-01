@@ -84,7 +84,8 @@ def _wandb_logged_in() -> bool:
         path = home / name
         if path.exists():
             try:
-                if netrc.netrc(str(path)).authenticators("api.wandb.ai"):
+                nrc = netrc.netrc(str(path))
+                if any(nrc.authenticators(host) for host in ("api.wandb.ai", "api.forge.coreweave.com")):
                     return True
             except Exception:
                 pass
