@@ -39,4 +39,26 @@ else
     echo "-> Dữ liệu VLSP 2016 đã tồn tại tại $VLSP_RAW_DIR."
 fi
 
-echo "=== HOÀN TẤT TẢI TOÀN BỘ DỮ LIỆU (PhoNER_COVID19 & VLSP 2016) ==="
+# 3. Tải trọng số (Checkpoints) Nhánh 1 - BiLSTM-CharLSTM-CRF từ Google Drive
+BILSTM_CKPT_DIR="outputs/checkpoints/bilstm_crf"
+BILSTM_GDRIVE_ID="14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8"
+BILSTM_GDRIVE_URL="https://drive.google.com/file/d/${BILSTM_GDRIVE_ID}/view?usp=sharing"
+mkdir -p "$BILSTM_CKPT_DIR"
+
+if [ ! -f "$BILSTM_CKPT_DIR/ablation_bilstm_char_lstm_crf/best_model.pt" ]; then
+    echo "=== [3/3] Đang tải trọng số BiLSTM-CharLSTM-CRF (Nhánh 1) từ Google Drive... ==="
+    if command -v gdown >/dev/null 2>&1; then
+        gdown --id "$BILSTM_GDRIVE_ID" -O "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
+        python -m zipfile -e "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip" "$BILSTM_CKPT_DIR"
+        rm -f "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
+        echo "-> Đã giải nén trọng số Nhánh 1 vào $BILSTM_CKPT_DIR!"
+    else
+        echo "-> Chưa cài 'gdown' (pip install gdown). Vui lòng tải thủ công tại:"
+        echo "   $BILSTM_GDRIVE_URL"
+        echo "   sau đó giải nén vào: $BILSTM_CKPT_DIR/"
+    fi
+else
+    echo "-> Trọng số BiLSTM-CharLSTM-CRF đã tồn tại tại $BILSTM_CKPT_DIR."
+fi
+
+echo "=== HOÀN TẤT TẢI DỮ LIỆU & TRỌNG SỐ DỰ ÁN ==="
