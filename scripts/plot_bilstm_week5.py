@@ -137,15 +137,21 @@ def main() -> None:
         + [data["vlsp_syl"]["per_type"][t]["f1"] * 100 for t in vlsp_types]
     )
 
-    y2 = np.arange(len(ent_labels))
+    n_phoner = len(phoner_types)
+    gap = 1.1  # Tạo khoảng trống sạch giữa nhóm PhoNER và nhóm VLSP
+    y2 = np.concatenate([
+        np.arange(n_phoner, dtype=float),
+        np.arange(n_phoner, len(ent_labels), dtype=float) + gap,
+    ])
     h2 = 0.38
     ax2.barh(y2 - h2 / 2, ent_word, h2, label="Mức từ (Word)", color=color_word, edgecolor="black", linewidth=0.4)
     ax2.barh(y2 + h2 / 2, ent_syl, h2, label="Mức âm tiết (Syllable)", color=color_syl, edgecolor="black", linewidth=0.4)
 
-    # Đường phân tách giữa PhoNER (10 lớp) và VLSP (4 lớp)
-    ax2.axhline(len(phoner_types) - 0.5, color="#555555", linestyle=":", linewidth=1.2)
-    ax2.text(56, len(phoner_types) - 0.65, "PhoNER_COVID19", fontsize=8, color="#444444", style="italic")
-    ax2.text(56, len(phoner_types) + 0.15, "VLSP 2016", fontsize=8, color="#444444", style="italic")
+    # Đường phân tách và nhãn nhóm nằm gọn trong khoảng trống giữa 2 bộ dữ liệu
+    sep_y = n_phoner - 0.5 + gap / 2
+    ax2.axhline(sep_y, color="#555555", linestyle=":", linewidth=1.2)
+    ax2.text(56, sep_y - 0.15, "PhoNER_COVID19", fontsize=8.2, color="#444444", style="italic", va="bottom")
+    ax2.text(56, sep_y + 0.15, "VLSP 2016", fontsize=8.2, color="#444444", style="italic", va="top")
 
     ax2.set_yticks(y2)
     ax2.set_yticklabels(ent_labels, fontsize=8.5)

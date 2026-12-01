@@ -99,10 +99,10 @@ def main() -> None:
         8.60,
         0.72,
         "Tầng Linear-chain CRF tự cài đặt (crf.py)\n"
-        "Ma trận chuyển tiếp A (|Y|x|Y|)  |  Huấn luyện: Forward Log-Sum-Exp NLL  |  Suy luận: BIO-Constrained Viterbi",
+        r"Ma trận chuyển tiếp $\mathbf{A} \in \mathbb{R}^{|\mathcal{Y}|\times|\mathcal{Y}|}$  |  Huấn luyện: Forward Log-Sum-Exp NLL  |  Suy luận: BIO-Constrained Viterbi",
         facecolor="#fdebd0",
         edgecolor="#ca6f1e",
-        fontsize=8.8,
+        fontsize=8.6,
     )
     for x in xs:
         draw_arrow(ax, x + bw / 2, 5.23, x + bw / 2, 5.52)
@@ -114,7 +114,7 @@ def main() -> None:
         3.52,
         7.40,
         0.56,
-        "Dropout (p = 0.5)  →  Chiếu tuyến tính (256 → |Y|)  →  Điểm phát xạ P ∈ ℝ^(B × T × |Y|)",
+        r"Dropout ($p = 0.5$)  →  Chiếu tuyến tính ($256 \to |\mathcal{Y}|$)  →  Điểm phát xạ $\mathbf{P} \in \mathbb{R}^{B \times T \times |\mathcal{Y}|}$",
         facecolor="#ebdef0",
         edgecolor="#7d3c98",
         fontsize=8.8,
@@ -129,7 +129,7 @@ def main() -> None:
         8.60,
         0.74,
         "Tầng mã hóa ngữ cảnh BiLSTM 2 chiều (model.py — pack_padded_sequence)\n"
-        "Forward LSTM (128d)  ⊕  Backward LSTM (128d)  →  Ngữ cảnh trái-phải h_t ∈ ℝ^256",
+        r"Forward LSTM (128d)  $\oplus$  Backward LSTM (128d)  →  Ngữ cảnh trái-phải $\mathbf{h}_t \in \mathbb{R}^{256}$",
         facecolor="#d6eaf8",
         edgecolor="#2471a3",
         fontsize=8.9,
@@ -145,7 +145,7 @@ def main() -> None:
         0.82,
         "Word Embedding (vocab.py)\n"
         "Học từ đầu, giữ hoa/thường\n"
-        "e_word ∈ ℝ^100  (padding_idx = 0)",
+        r"$\mathbf{e}_{\mathrm{word}} \in \mathbb{R}^{100}$  (padding_idx = 0)",
         facecolor="#e8f8f5",
         edgecolor="#148f77",
         fontsize=8.5,
@@ -157,8 +157,8 @@ def main() -> None:
         3.85,
         0.82,
         "Char-BiLSTM / Char-CNN (char_encoder.py)\n"
-        "Char Emb (30d) → BiLSTM 2 chiều (50d × 2)\n"
-        "e_char ∈ ℝ^100  (che mặt nạ <PAD>)",
+        r"Char Emb (30d) → BiLSTM 2 chiều ($50\mathrm{d} \times 2$)" + "\n"
+        r"$\mathbf{e}_{\mathrm{char}} \in \mathbb{R}^{100}$  (che mặt nạ <PAD>)",
         facecolor="#fef9e7",
         edgecolor="#b7950b",
         fontsize=8.5,
