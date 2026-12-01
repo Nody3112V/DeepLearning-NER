@@ -417,5 +417,100 @@ class TestCharEncoderAndCRF(unittest.TestCase):
             self.assertEqual([len(p) for p in preds], [4, 8])
 
 
+class TestBiLSTMCRFPredictor(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.tmp_path = Path(self.tmpdir.name)
+        self.jsonl_path = str(self.tmp_path / "sample.jsonl")
+        with open(self.jsonl_path, "w", encoding="utf-8") as f:
+            for rec in SAMPLE_RECORDS:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+        self.vocab = Vocabulary()
+        self.vocab.build_from_jsonl(self.jsonl_path, min_word_freq=1)
+        self.vocab.save(str(self.tmp_path / "vocab.json"))
+
+        import yaml
+
+        cfg = {
+            "data": {"max_word_len": 25},
+            "model": {
+                "word_emb_dim": 16,
+                "use_char_encoder": True,
+                "char_encoder_type": "lstm",
+                "char_emb_dim": 8,
+                "char_hidden_dim": 10,
+                "bilstm_hidden_dim": 32,
+                "bilstm_num_layers": 1,
+                "dropout": 0.1,
+                "use_crf": True,
+                "constrain_bio_decode": True,
+            },
+        }
+        self.cfg_path = str(self.tmp_path / "cfg.yaml")
+        with open(self.cfg_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(cfg, f)
+
+        char_enc, char_dim = build_char_encoder(cfg["model"], len(self.vocab.char2idx))
+        crf = CRF(
+            num_tags=len(self.vocab.tag2idx),
+            idx2tag=self.vocab.idx2tag,
+            constrain_bio=True,
+        )
+        model = BiLSTMCRF(
+            vocab_size=len(self.vocab.word2idx),
+            num_tags=len(self.vocab.tag2idx),
+            word_emb_dim=16,
+            bilstm_hidden_dim=32,
+            bilstm_num_layers=1,
+            dropout=0.1,
+            char_encoder=char_enc,
+            char_out_dim=char_dim,
+            crf=crf,
+        )
+        torch.save(model.state_dict(), self.tmp_path / "best_model.pt")
+
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_align_tokens_to_offsets_with_underscores(self) -> None:
+        from src.models.bilstm_crf.predictor import _align_tokens_to_offsets
+
+        sent = "Bệnh nhân 18 điều trị tại Hà Nội ngày 24/7."
+        tokens = ["Bệnh_nhân", "18", "điều_trị", "tại", "Hà_Nội", "ngày", "24/7", "."]
+        offsets = _align_tokens_to_offsets(sent, tokens)
+        self.assertEqual(len(offsets), len(tokens))
+        self.assertEqual(sent[offsets[0][0] : offsets[0][1]], "Bệnh nhân")
+        self.assertEqual(sent[offsets[4][0] : offsets[4][1]], "Hà Nội")
+        self.assertEqual(sent[offsets[6][0] : offsets[6][1]], "24/7")
+
+    def test_predictor_interface_and_empty_inputs(self) -> None:
+        from src.models.bilstm_crf.predictor import BiLSTMCRFPredictor
+
+        predictor = BiLSTMCRFPredictor(
+            checkpoint_dir=str(self.tmp_path),
+            config_path=self.cfg_path,
+            granularity="word",
+            device="cpu",
+            use_segmenter=False,
+        )
+
+        # Đầu vào rỗng không làm sập demo
+        self.assertEqual(predictor.predict(""), [])
+        self.assertEqual(predictor.predict("   "), [])
+
+        # Suy luận câu có từ OOV và đối chiếu tọa độ ký tự
+        sent = "Bệnh nhân 18 điều trị tại Hà Nội (Việt Nam)."
+        detail = predictor.predict_detailed(sent)
+        self.assertEqual(len(detail["tokens"]), len(detail["tags"]))
+        for ent in detail["entities"]:
+            self.assertEqual(set(ent.keys()), {"text", "type", "start", "end"})
+            self.assertEqual(sent[ent["start"] : ent["end"]], ent["text"])
+
+        # Kiểm tra predict_tokens
+        tags = predictor.predict_tokens(["Bệnh_nhân", "18", "tại", "Hà_Nội"])
+        self.assertEqual(len(tags), 4)
+
+
 if __name__ == "__main__":
     unittest.main()
