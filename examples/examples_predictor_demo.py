@@ -7,7 +7,7 @@ Thành viên 3 KHÔNG cần hiểu chi tiết huấn luyện hay subword alignme
        [{"text": ..., "type": ..., "start": ..., "end": ...}, ...]
 
 Chạy thử:
-    PYTHONUTF8=1 python examples_predictor_demo.py
+    PYTHONUTF8=1 PYTHONPATH=. python examples/examples_predictor_demo.py
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from src.common.word_segmenter import get_segmenter
-from src.models.pretrained.predictor import PRESET_CHECKPOINTS, load_predictor
+from src.models.pretrained.predictor import PRESET_CHECKPOINTS, load_predictor, predict
 
 
 def run_demo() -> None:
@@ -61,13 +61,12 @@ def run_demo() -> None:
             print(f"  Output ({dt_ms:.1f} ms): {json.dumps(entities, ensure_ascii=False)}")
         print()
 
-    # 4. Ví dụ PhoNER_COVID19 (10 loại thực thể dịch tễ)
+    # 4. Ví dụ PhoNER_COVID19 (10 loại thực thể dịch tễ) bằng hàm predict() cấp module (tự cache)
     if Path(PRESET_CHECKPOINTS["xlmr_phoner_syllable"]).exists():
-        phoner_xlmr = load_predictor("xlmr_phoner_syllable")
         covid_sent = '"Bệnh nhân 448", thực tập sinh tại Bệnh viện Đà Nẵng từ ngày 22/6 đến 17/7.'
-        entities = phoner_xlmr.predict(covid_sent)
-        print(f"[XLM-R PhoNER_COVID19] Input : {covid_sent}")
-        print(f"[XLM-R PhoNER_COVID19] Output: {json.dumps(entities, ensure_ascii=False)}")
+        entities = predict(covid_sent, model_key_or_path="xlmr_phoner_syllable")
+        print(f"[XLM-R PhoNER_COVID19 - module predict()] Input : {covid_sent}")
+        print(f"[XLM-R PhoNER_COVID19 - module predict()] Output: {json.dumps(entities, ensure_ascii=False)}")
 
 
 if __name__ == "__main__":

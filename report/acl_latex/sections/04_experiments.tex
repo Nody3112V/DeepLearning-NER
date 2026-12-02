@@ -35,12 +35,12 @@ Do tập kiểm thử gốc của VLSP 2016 không công khai rộng rãi, nhóm
 \label{sec:exp-setup}
 
 \paragraph{Giao thức đánh giá thống nhất.}
-Toàn bộ các nhánh mô hình đều sử dụng chung mô-đun chấm điểm \texttt{src/common/metrics.py} đã đóng băng từ cuối Tuần 1. Một thực thể dự đoán chỉ được tính là đúng (\textit{True Positive}) khi khớp tuyệt đối cả ranh giới bắt đầu, ranh giới kết thúc và loại thực thể (\textit{Exact Entity-level Match}). Chỉ số chính là \textbf{Micro-F1} và chỉ số phụ là \textbf{Macro-F1} nhằm phản ánh hiệu năng trên các lớp thực thể hiếm (như \texttt{JOB}, \texttt{TRANSPORTATION} trong PhoNER hoặc \texttt{MISC}, \texttt{ORG} trong VLSP).
+Toàn bộ các nhánh mô hình đều sử dụng chung mô-đun chấm điểm \texttt{src/common/metrics.py} đã đóng băng từ cuối Tuần 1. Một thực thể dự đoán chỉ được tính là đúng (\textit{True Positive}) khi khớp tuyệt đối cả ranh giới bắt đầu, ranh giới kết thúc và loại thực thể (\textit{Exact Entity-level Match}). Chỉ số chính là \textbf{Micro-F1} và chỉ số phụ là \textbf{Macro-F1} nhằm phản ánh hiệu năng trên các lớp thực thể hiếm (như \texttt{JOB}, \texttt{TRANSPORTATION} trong PhoNER hoặc \texttt{MISC}, \texttt{ORG} trong VLSP), kèm báo cáo F1 chi tiết theo từng loại thực thể và kiểm định ý nghĩa thống kê bằng lấy mẫu lại cặp (\textit{Paired Bootstrap Resampling}, $1.000$ lần lặp, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical}.
 
 \paragraph{Cấu hình siêu tham số và phần cứng.}
 \begin{itemize}
     \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-CNN-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, Char-CNN ($d_{\text{char}} = 30$, 50 bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0.5$, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0.5$, patience $2$), cắt gradient $5.0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (seed $= 42$).
-    \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Độ dài chuỗi tối đa $L_{\max} = 256$, batch size $16$, tối đa $10$ epoch (early stopping patience $3$), \texttt{AdamW} với $\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, weight decay $0.01$, linear warmup $10\%$, classifier dropout $0.2$, grad clip $1.0$ và Mixed Precision (AMP) trên GPU. PhoBERT tiêu thụ khoảng $4.48$--$6.77$ GB VRAM (4,8--7,4 phút/lượt), trong khi XLM-R tiêu thụ $7.25$--$10.56$ GB VRAM (24,7--59,6 phút/lượt) do bộ từ điển đa ngữ lớn hơn (250K so với 64K).
+    \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Toàn bộ 12 lượt thực nghiệm của Nhánh 2 được huấn luyện trên cùng một GPU NVIDIA GeForce RTX 4060 Laptop (8 GB VRAM chuyên dụng, PyTorch CUDA kèm \textit{Mixed Precision} AMP) với hạt giống cố định \texttt{seed=42}, độ dài chuỗi tối đa $L_{\max} = 256$, \texttt{batch\_size = 32}, tối ưu bằng \texttt{AdamW} ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, \textit{weight decay} $= 0{,}01$, không suy giảm trên \texttt{bias}/\texttt{LayerNorm}), ấm dần (\textit{warmup}) $10\%$, \textit{classifier dropout} $= 0{,}2$ và cắt gradient $1{,}0$. Trên VLSP 2016, các thí nghiệm chạy trong 4 epoch (\textit{early stopping patience} $= 2$); trên PhoNER\_COVID19, các thí nghiệm chạy trong 6 epoch (\textit{patience} $= 3$). Ghi nhận đỉnh bộ nhớ GPU (\texttt{torch.cuda.max\_memory\_allocated}): PhoBERT tinh chỉnh toàn phần tiêu thụ $4.482,4$--$6.765,5$\,MB ($286,1$--$610,4$\,s/lượt), còn XLM-R tiêu thụ $7.249,5$--$10.563,2$\,MB ($1.479,8$--$3.577,1$\,s/lượt; mức vượt 8 GB xảy ra do cơ chế tràn sang bộ nhớ GPU chia sẻ của trình điều khiển Windows khi bộ từ điển 250K và độ dài chuỗi từ phụ tăng cao).
 \end{itemize}
 
 \subsection{Kết quả Cơ sở (Baseline) và Mốc Tiến độ (Milestone)}
@@ -63,7 +63,7 @@ Bảng~\ref{tab:milestone-results} tổng hợp kết quả trên tập kiểm t
   & XLM-RoBERTa-base (\texttt{last}, Syllable) & 93,16 & 95,07 & \textbf{94,11} & \textbf{91,45} \\
   & XLM-RoBERTa-base (\texttt{last}, Word) & 93,05 & 94,69 & 93,86 & 91,04 \\
 \hline
-\multirow{7}{*}{\textbf{VLSP 2016}}
+\multirow{8}{*}{\textbf{VLSP 2016}}
   & Baseline BiLSTM (Word) & 86,65 & 85,98 & 86,31 & 80,82 \\
   & BiLSTM-CNN-CRF tự cài đặt (Word) & 90,84 & 90,69 & 90,76 & 85,43 \\
   & PhoBERT-base-v2 (Đóng băng thân, Word, Tuần 2) & 55,38 & 11,97 & 19,69 & 8,78 \\
@@ -71,6 +71,7 @@ Bảng~\ref{tab:milestone-results} tổng hợp kết quả trên tập kiểm t
   & PhoBERT-base-v2 (\texttt{concat\_4}, Word) & 94,14 & 95,34 & \textbf{94,74} & \textbf{91,14} \\
   & PhoBERT-base-v2 (\texttt{last}, Syllable) & 91,56 & 93,79 & 92,66 & 86,78 \\
   & XLM-RoBERTa-base (\texttt{last}, Syllable) & 92,98 & 93,96 & 93,47 & 89,25 \\
+  & XLM-RoBERTa-base (\texttt{last}, Word) & 92,02 & 93,90 & 92,95 & 88,53 \\
 \hline
 \end{tabular}
 \caption{Kết quả đánh giá Entity-level (\%) trên tập kiểm thử của Nhánh 1 (BiLSTM-CRF tự cài đặt) và Nhánh 2 (PhoBERT \& XLM-R) trên cả hai bộ dữ liệu.}
@@ -83,6 +84,83 @@ Bảng~\ref{tab:milestone-results} tổng hợp kết quả trên tập kiểm t
     \item \textbf{Tầm quan trọng của tinh chỉnh toàn phần và ghép tầng ẩn (Nhánh 2):} Đóng băng toàn bộ thân PhoBERT chỉ đạt 19,69\% F1 do biểu diễn tiền huấn luyện tổng quát chưa phân tách tốt ranh giới nhãn BIO; mở khóa toàn bộ tham số đưa F1 lên 94,21\% và ghép 4 tầng ẩn cuối (\texttt{concat\_4}) nâng đỉnh lên \textbf{94,74\%} trên VLSP 2016. Trên PhoNER\_COVID19, XLM-RoBERTa mức âm tiết đạt cao nhất (\textbf{94,11\%} Micro-F1, \textbf{91,45\%} Macro-F1) nhờ khả năng biểu diễn linh hoạt các mã bệnh nhân, số hiệu chuyến bay và từ mượn y tế.
     \item \textbf{Khó khăn kỹ thuật đã giải quyết:} (i) Xử lý sự không tương thích giữa Slow Tokenizer của PhoBERT và Fast Tokenizer của XLM-R trong căn chỉnh từ phụ; (ii) hiện tượng phình số lượng từ phụ (\textit{fertility}) của XLM-R khi đưa đầu vào có dấu gạch dưới \texttt{\_} (trung bình 2,04 subword/từ trên PhoNER word-level, đẩy VRAM lên 10,56 GB); và (iii) kiểm soát đồng nhất tập kiểm thử cùng giao thức tính F1 giữa các nhánh.
 \end{enumerate}
+
+\subsection{Thí nghiệm Cắt bỏ, Đối chứng Biểu diễn và Tài nguyên (Nhánh 2: Pretrained PLM)}
+\label{sec:exp-plm-ablation}
+
+Để đánh giá có hệ thống tác động của chiến lược đóng băng tham số, lịch trình tốc độ học và gộp đa tầng ẩn, Nhánh 2 tiến hành chuỗi thí nghiệm cắt bỏ trên VLSP 2016 (1.872 câu kiểm thử, 1.804 thực thể vàng) với cùng \texttt{seed=42}, \texttt{batch\_size=32} và 4 epoch. Kết quả chi tiết về độ chính xác, số tham số huấn luyện, bộ nhớ GPU và thời gian chạy được tổng hợp tại Bảng~\ref{tab:plm-ablation} và quá trình hội tụ minh họa tại Hình~\ref{fig:plm-convergence}.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Cấu hình thí nghiệm (VLSP 2016)} & \textbf{Tham số HL} & \textbf{VRAM} & \textbf{T.gian} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+ & \textbf{(Tỷ lệ)} & \textbf{(MB)} & \textbf{(s)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} \\
+\midrule
+PhoBERT -- Đóng băng thân (\texttt{exp03}) & 6.921 (0,005\%) & 1.349,2 & 172,0 & 20,40 & 55,38 & 11,97 & 19,69 & 8,78 \\
+PhoBERT -- Đóng băng Emb (\texttt{exp05}) & 85,65M (63,44\%) & 4.089,8 & 222,3 & \textbf{94,89} & 93,47 & 94,46 & 93,96 & 88,26 \\
+PhoBERT -- Baseline \texttt{last} (\texttt{exp01}) & 135,01M (100\%) & 4.482,4 & 419,5 & 94,56 & 93,74 & 94,68 & 94,21 & 89,76 \\
+PhoBERT -- Lịch \texttt{cosine} (\texttt{exp08}) & 135,01M (100\%) & 4.482,4 & 902,9 & 94,55 & 93,93 & 94,40 & 94,17 & 89,55 \\
+\textbf{PhoBERT -- \texttt{concat\_4} (\texttt{exp10})} & 135,03M (100\%) & 4.559,8 & 610,4 & 94,63 & \textbf{94,14} & \textbf{95,34} & \textbf{94,74} & \textbf{91,14} \\
+\midrule
+XLM-R -- Baseline Syl (\texttt{exp02}) & 278,05M (100\%) & 7.249,5 & 1.479,8 & 93,57 & 92,98 & 93,96 & 93,47 & 89,25 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Thí nghiệm cắt bỏ chiến lược đóng băng, lịch trình học và gộp tầng ẩn của Nhánh 2 trên tập kiểm thử VLSP 2016 (1.872 câu, 1.804 thực thể, \texttt{seed=42}, 4 epoch). Thời gian (\textit{T.gian}) là tổng thời gian huấn luyện ghi nhận từ nhật ký chạy (\texttt{summary.json}) trên GPU RTX 4060 Laptop; in đậm đánh dấu giá trị tốt nhất trên từng cột.}
+\label{tab:plm-ablation}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/training_convergence.png}
+\caption{Đường cong mất mát huấn luyện và Dev Micro-F1 qua các epoch của 6 cấu hình cắt bỏ Nhánh 2 trên tập VLSP 2016.}
+\label{fig:plm-convergence}
+\end{figure*}
+
+Từ Bảng~\ref{tab:plm-ablation} và Hình~\ref{fig:plm-convergence}, ba xu hướng chính được ghi nhận:
+\begin{itemize}
+    \item \textbf{Đóng băng thân và đóng băng tầng nhúng:} Giữ nguyên toàn bộ trọng số encoder (\texttt{exp03}) tuy giảm mạnh bộ nhớ xuống 1.349,2\,MB nhưng làm mô hình mất khả năng thích nghi với ranh giới BIO (19,69\% Micro-F1; lớp \texttt{ORG} và \texttt{MISC} đạt 0,00\%). Ngược lại, chỉ đóng băng bảng nhúng từ (\texttt{exp05}, giữ lại 63,44\% tham số) đạt Dev F1 cao nhất (94,89\%) và tiết kiệm 47\% thời gian huấn luyện (222,3\,s so với 419,5\,s), tuy nhiên trên tập kiểm thử giảm nhẹ $-0{,}25\%$ Micro-F1 (93,96\%) và $-1{,}50\%$ Macro-F1 (88,26\%) do giảm khả năng hiệu chỉnh lớp hiếm (\texttt{MISC}: 83,58\% so với 86,57\%; \texttt{ORG}: 78,05\% so với 81,35\%).
+    \item \textbf{Lịch trình tốc độ học:} Chuyển từ \texttt{linear} (\texttt{exp01}: 94,21\%) sang \texttt{cosine} (\texttt{exp08}: 94,17\%) cho hiệu năng gần tương đương ($-0{,}04\%$ Micro-F1) và tiêu thụ đúng cùng đỉnh VRAM (4.482,4\,MB).
+    \item \textbf{Ghép 4 tầng ẩn cuối (\texttt{concat\_4}):} Cấu hình \texttt{exp10} đạt hiệu năng cao nhất trên VLSP 2016 với \textbf{94,74\% Micro-F1} (+0,53\% so với \texttt{last}) và \textbf{91,14\% Macro-F1} (+1,38\%), trong đó riêng lớp hiếm \texttt{MISC} tăng từ 86,57\% lên 90,62\% (+4,05\%) và \texttt{LOC} tăng từ 93,47\% lên 94,22\%, trong khi chỉ tăng thêm 20.736 tham số và 77,4\,MB VRAM (4.559,8\,MB).
+\end{itemize}
+
+\paragraph{Thiết kế đối chứng ma trận $2\times 2$ (Mức từ và Mức âm tiết).}
+Để trả lời câu hỏi mở rộng về ảnh hưởng của đơn vị biểu diễn tiếng Việt, Nhánh 2 triển khai đầy đủ ma trận đối chứng $2\times 2$ gồm hai kiến trúc (\textbf{PhoBERT-base-v2} và \textbf{XLM-RoBERTa-base}, cố định chiến lược \texttt{last} để kiểm soát công bằng) trên hai cấp độ đầu vào (\textbf{Word} và \textbf{Syllable}) và trên cả hai bộ dữ liệu (\textbf{VLSP 2016} và \textbf{PhoNER\_COVID19}). Toàn bộ dự đoán đều được phục hồi về mức token gốc và chấm trên cùng danh sách ID câu kiểm thử bằng \texttt{src/common/metrics.py}. Bảng~\ref{tab:plm-granularity} tổng hợp kết quả hiệu năng, tài nguyên và thống kê độ dài chuỗi từ phụ của cả 8 tổ hợp.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccrrr}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Mô hình (Cấp độ, Mã)} & \textbf{P} & \textbf{R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{T.gian} & \textbf{VRAM} & \textbf{TB Tok $\to$ SW} \\
+ &  & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(s)} & \textbf{(MB)} & \textbf{(Fertility)} \\
+\midrule
+\multirow{4}{*}{\textbf{VLSP 2016}}
+  & \textbf{PhoBERT (Word, \texttt{exp01})}      & \textbf{93,74} & \textbf{94,68} & \textbf{94,21} & \textbf{89,76} & 419,5 & 4.482,4 & 22,79 $\to$ 25,59 (1,04$\times$) \\
+  & PhoBERT (Syllable, \texttt{exp13})           & 91,56 & 93,79 & 92,66 & 86,78 & 443,0 & 4.877,2 & 27,04 $\to$ 29,46 (1,02$\times$) \\
+  & XLM-R (Syllable, \texttt{exp02})             & 92,98 & 93,96 & 93,47 & 89,25 & 1.479,8 & 7.249,5 & 27,04 $\to$ 33,85 (1,18$\times$) \\
+  & XLM-R (Word, \texttt{exp14})                 & 92,02 & 93,90 & 92,95 & 88,53 & 2.664,5 & 9.380,3 & 22,79 $\to$ 42,41 (1,77$\times$) \\
+\midrule
+\multirow{4}{*}{\textbf{PhoNER}}
+  & PhoBERT (Word, \texttt{exp15})               & 92,75 & 94,90 & 93,81 & 89,05 & 327,1 & 5.910,6 & 28,56 $\to$ 32,20 (1,06$\times$) \\
+  & PhoBERT (Syllable, \texttt{exp16})           & 91,61 & 93,93 & 92,76 & 86,14 & 286,1 & 6.765,5 & 36,12 $\to$ 39,52 (1,04$\times$) \\
+  & \textbf{XLM-R (Syllable, \texttt{exp17})}    & \textbf{93,16} & \textbf{95,07} & \textbf{94,11} & \textbf{91,45} & 1.599,0 & 10.372,8 & 36,12 $\to$ 45,06 (1,19$\times$) \\
+  & XLM-R (Word, \texttt{exp18})                 & 93,05 & 94,69 & 93,86 & 91,04 & 3.577,1 & 10.563,2 & 28,56 $\to$ 60,19 (2,04$\times$) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Kết quả ma trận đối chứng $2\times 2$ (PhoBERT vs XLM-RoBERTa $\times$ Word vs Syllable, cố định \texttt{last}, \texttt{seed=42}) trên VLSP 2016 (4 epoch) và PhoNER\_COVID19 (6 epoch). Cột cuối hiển thị độ dài trung bình câu kiểm thử (token gốc $\to$ từ phụ bao gồm \texttt{<s>}/\texttt{</s>}) và hệ số tách từ phụ trung bình trên mỗi token gốc (\textit{Fertility}). In đậm đánh dấu cấu hình tốt nhất ở từng tập dữ liệu trong khung đối chứng \texttt{last}.}
+\label{tab:plm-granularity}
+\end{table*}
+
+\paragraph{Đánh đổi thời gian huấn luyện và bộ nhớ (Runtime \& Memory).}
+Bảng~\ref{tab:plm-granularity} cho thấy sự chênh lệch chi phí tính toán rất lớn giữa hai mô hình dù đều cùng cấu hình 12 tầng encoder ($H=768$): ở cấp độ chuẩn của từng mô hình, PhoBERT (Word) nhanh hơn XLM-R (Syllable) \textbf{3,53 lần} trên VLSP 2016 (419,5\,s so với 1.479,8\,s) và \textbf{4,89 lần} trên PhoNER\_COVID19 (327,1\,s so với 1.599,0\,s), đồng thời tiết kiệm \textbf{38--43\% VRAM} (4.482,4 so với 7.249,5\,MB trên VLSP; 5.910,6 so với 10.372,8\,MB trên PhoNER). Nguyên nhân trực tiếp gồm hai yếu tố: (i) bảng nhúng của XLM-R lớn gấp $3{,}9$ lần PhoBERT (250.002 so với 64.000 mục, chiếm 192,0 triệu tham số riêng tầng nhúng) và (ii) khi nhận đầu vào mức từ có dấu gạch dưới \texttt{\_}, bộ tách SentencePiece của XLM-R đẩy hệ số \textit{fertility} lên $1{,}77\times$ trên VLSP và $2{,}04\times$ trên PhoNER, làm tăng độ dài trung bình chuỗi từ phụ lên 60,19 (gây cắt cụt 2 câu / 18 token kiểm thử tại $L_{\max}=256$) và kéo dài thời gian chạy \texttt{exp18} lên tới 3.577,1\,s (gần 60 phút). Phân tích chuyên sâu về kiểm định thống kê và cơ chế ngôn ngữ của các kết quả này được trình bày ở Mục~\ref{sec:analysis}.
 
 \paragraph{Tiến độ Nhánh 3 (LLM) đến mốc Tuần 3.}
 Quy trình không mẫu (Tuần 2) và bộ chọn mẫu ngữ cảnh ngẫu nhiên / BM25 / TF-IDF (Tuần 3) đã hoàn thiện và được kiểm thử đầu-cuối bằng một ``mô hình giả'' trả lời đúng nhãn vàng: trên tập con 100 câu (360 thực thể), chuỗi xử lý tái tạo đúng 100\% nhãn vàng ở cả chế độ không mẫu và 5 mẫu, xác nhận khâu căn chỉnh chuỗi thực thể về token không làm mất điểm. Quá trình kiểm thử này cũng phát hiện và sửa một lỗi tên nhãn trong câu lệnh (\texttt{PERSON\_NAME}/\texttt{OCCUPATION} thay vì \texttt{NAME}/\texttt{JOB}) vốn khiến hai loại thực thể này luôn bị chấm 0 điểm. Bộ chọn mẫu xử lý một câu kiểm thử trong khoảng 5\,ms trên tập mẫu 4.931 câu huấn luyện.

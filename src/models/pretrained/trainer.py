@@ -12,16 +12,13 @@ Tuân thủ nghiêm ngặt các quy tắc kỹ thuật trong .agent/skills/dl-en
   * Hỗ trợ Early Stopping và lưu Checkpoint toàn diện (model, optimizer, scheduler, metadata, tokenizer).
   * Xử lý ngoại lệ GPU OutOfMemory (OOM) an toàn.
 """
+from contextlib import nullcontext
 from typing import Dict, List, Optional, Tuple, Any, Union
-import os
-import sys
 import time
 import random
-import json
 from pathlib import Path
 import numpy as np
 import torch
-import torch.nn as nn
 from torch.utils.data import DataLoader
 from transformers import (
     get_linear_schedule_with_warmup,
@@ -30,7 +27,7 @@ from transformers import (
     PreTrainedTokenizerBase,
 )
 
-from src.common.metrics import compute_metrics, format_report
+from src.common.metrics import compute_metrics
 from src.common.logger import ExperimentLogger
 from src.models.pretrained.model import PretrainedNERModel
 from src.models.pretrained.subword_align import recover_word_predictions
@@ -250,13 +247,15 @@ class PLMTrainer:
                 token_type_ids = token_type_ids.to(self.device)
 
             try:
-                # Forward pass với mixed precision
-                with torch.amp.autocast("cuda", enabled=self.use_amp):
+                # Forward pass với mixed precision (tắt output_attentions để tiết kiệm VRAM)
+                amp_ctx = torch.amp.autocast("cuda") if self.use_amp else nullcontext()
+                with amp_ctx:
                     outputs = self.model(
                         input_ids=input_ids,
                         attention_mask=attention_mask,
                         token_type_ids=token_type_ids,
                         labels=labels,
+                        output_attentions=False,
                     )
                     loss = outputs["loss"]
                     if self.gradient_accumulation_steps > 1:
@@ -278,11 +277,13 @@ class PLMTrainer:
                 if self.grad_clip > 0:
                     torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
 
+                scale_before = self.scaler.get_scale() if self.use_amp else 1.0
                 self.scaler.step(self.optimizer)
                 self.scaler.update()
                 self.optimizer.zero_grad()
 
-                if self.scheduler is not None:
+                # Chỉ bước LR scheduler khi optimizer thực sự cập nhật (tránh lệch bước khi FP16 overflow)
+                if self.scheduler is not None and (not self.use_amp or self.scaler.get_scale() >= scale_before):
                     self.scheduler.step()
 
             loss_val = loss.item() * (self.gradient_accumulation_steps if self.gradient_accumulation_steps > 1 else 1.0)
@@ -335,12 +336,14 @@ class PLMTrainer:
             if token_type_ids is not None:
                 token_type_ids = token_type_ids.to(self.device)
 
-            with torch.amp.autocast("cuda", enabled=self.use_amp):
+            amp_ctx = torch.amp.autocast("cuda") if self.use_amp else nullcontext()
+            with amp_ctx:
                 outputs = self.model(
                     input_ids=input_ids,
                     attention_mask=attention_mask,
                     token_type_ids=token_type_ids,
                     labels=labels,
+                    output_attentions=False,
                 )
                 loss = outputs["loss"]
                 logits = outputs["logits"]                           # [B, L, num_labels]

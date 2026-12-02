@@ -9,8 +9,10 @@ from src.models.pretrained.attention_viz import extract_attention_weights, plot_
 from src.models.pretrained.predictor import (
     PLMPredictor,
     PRESET_CHECKPOINTS,
+    clear_predictor_cache,
     create_predictor,
     load_predictor,
+    predict,
 )
 
 __all__ = [
@@ -23,6 +25,8 @@ __all__ = [
     "plot_attention_heatmap",
     "PLMPredictor",
     "PRESET_CHECKPOINTS",
+    "clear_predictor_cache",
     "create_predictor",
     "load_predictor",
+    "predict",
 ]

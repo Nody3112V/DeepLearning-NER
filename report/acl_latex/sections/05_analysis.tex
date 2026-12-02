@@ -116,8 +116,119 @@ Phân loại tự động toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF
 \label{tab:bilstm-rare-errors}
 \end{table*}
 
-% --- Tuần 5: Thành viên 2 bổ sung mục Trực quan hóa Bản đồ Chú ý (Attention Map) tại đây ---
-% \subsection{Trực quan hóa Bản đồ Chú ý (Nhánh 2: PhoBERT và XLM-RoBERTa)}
+\subsection{So sánh PhoBERT và XLM-RoBERTa theo Mức Biểu diễn và Miền Dữ liệu (Nhánh 2)}
+\label{sec:analysis-plm-granularity}
+
+Từ ma trận đối chứng $2\times 2$ tại Bảng~\ref{tab:plm-granularity}, nhóm thực hiện kiểm định lấy mẫu lại cặp (\textit{Paired Bootstrap Resampling}, $1.000$ lần lặp, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical} trên cùng danh sách câu kiểm thử của từng tập dữ liệu (Bảng~\ref{tab:plm-bootstrap}) và trực quan hóa độ nhạy hiệu năng cùng phân bố chiều dài chuỗi từ phụ tại Hình~\ref{fig:plm-granularity-f1} và Hình~\ref{fig:plm-seq-len}.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Cặp đối chứng (A so với B)} & \textbf{$\Delta$ Micro-F1} & \textbf{CI 95\%} & \textbf{$p$-value} & \textbf{Thắng / Thua / Hòa} & \textbf{Ý nghĩa ($\alpha=0{,}05$)} \\
+\midrule
+\multirow{3}{*}{\textbf{VLSP 2016}}
+  & PhoBERT (Word) vs PhoBERT (Syl)      & \textbf{+1,55\%} & $[+0{,}68\%, +2{,}43\%]$ & \textbf{0,0000} & 56 / 24 / 1.792 & Có \\
+  & XLM-R (Syl) vs XLM-R (Word)          & +0,52\%          & $[-0{,}35\%, +1{,}37\%]$ & 0,2340          & 50 / 39 / 1.783 & Không \\
+  & PhoBERT (Word) vs XLM-R (Syl)        & +0,74\%          & $[-0{,}31\%, +1{,}78\%]$ & 0,1400          & 54 / 45 / 1.773 & Không \\
+\midrule
+\multirow{3}{*}{\textbf{PhoNER}}
+  & PhoBERT (Word) vs PhoBERT (Syl)      & \textbf{+1,05\%} & $[+0{,}64\%, +1{,}48\%]$ & \textbf{0,0000} & 313 / 202 / 2.485 & Có \\
+  & XLM-R (Syl) vs XLM-R (Word)          & +0,24\%          & $[-0{,}08\%, +0{,}61\%]$ & 0,1500          & 191 / 168 / 2.641 & Không \\
+  & PhoBERT (Word) vs XLM-R (Syl)        & $-$0,30\%        & $[-0{,}69\%, +0{,}07\%]$ & 0,1160          & 224 / 240 / 2.536 & Không \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Kết quả kiểm định Paired Bootstrap hai phía ($1.000$ lần lặp, \texttt{seed=42}) trên tập kiểm thử VLSP 2016 (1.872 câu) và PhoNER\_COVID19 (3.000 câu) cho các cặp đối chứng Nhánh 2 (cố định \texttt{last}).}
+\label{tab:plm-bootstrap}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/granularity_f1_comparison.png}
+\caption{Đối chiếu Micro-F1 và Macro-F1 (\%) của ma trận $2\times 2$ (PhoBERT vs XLM-RoBERTa $\times$ Word vs Syllable) trên VLSP 2016 và PhoNER\_COVID19.}
+\label{fig:plm-granularity-f1}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/granularity_sequence_length.png}
+\caption{Phân bố độ dài chuỗi từ phụ và hệ số tách từ phụ (\textit{Subword Fertility}) giữa mức từ và mức âm tiết của PhoBERT (BPE) và XLM-RoBERTa (SentencePiece) trên tập kiểm thử.}
+\label{fig:plm-seq-len}
+\end{figure*}
+
+Ba kết luận định lượng chính có thể rút ra một cách thận trọng từ Bảng~\ref{tab:plm-bootstrap}, Hình~\ref{fig:plm-granularity-f1} và Hình~\ref{fig:plm-seq-len}:
+\begin{enumerate}
+    \item \textbf{PhoBERT phụ thuộc mạnh vào bước tách từ tiếng Việt (có ý nghĩa thống kê $p < 0{,}001$):} Trên cả hai bộ dữ liệu, chuyển đầu vào của PhoBERT từ mức từ sang mức âm tiết làm Micro-F1 giảm có ý nghĩa thống kê: \textbf{$-1{,}55\%$} trên VLSP 2016 ($p=0{,}0000$) và \textbf{$-1{,}05\%$} trên PhoNER\_COVID19 ($p=0{,}0000$), đồng thời Macro-F1 giảm gần 3 điểm phần trăm ($89{,}76\% \to 86{,}78\%$ trên VLSP; $89{,}05\% \to 86{,}14\%$ trên PhoNER). Do PhoBERT được tiền huấn luyện hoàn toàn trên ngữ liệu đã tách từ bằng RDRSegmenter, việc bỏ dấu gạch dưới phá vỡ phân bố từ ghép trong từ điển BPE 64K và làm suy giảm nghiêm trọng các thực thể chuyên biệt như \texttt{TRANSPORTATION} ($92{,}86\% \to 68{,}69\%$, $-24{,}17\%$) và \texttt{NAME} ($89{,}43\% \to 77{,}96\%$, $-11{,}47\%$) trên PhoNER.
+    \item \textbf{XLM-RoBERTa giữ ổn định F1 giữa hai cấp độ nhưng hưởng lợi rõ rệt về tài nguyên ở mức âm tiết:} Trên cả hai tập dữ liệu, XLM-R mức âm tiết cao hơn nhẹ so với mức từ ($+0{,}52\%$ trên VLSP, $p=0{,}2340$; $+0{,}24\%$ trên PhoNER, $p=0{,}1500$), nhưng cả hai chênh lệch F1 này \textit{không đạt ý nghĩa thống kê ở ngưỡng $\alpha=0{,}05$}. Trái lại, về mặt biểu diễn và chi phí tính toán (Hình~\ref{fig:plm-seq-len}), việc đưa văn bản có dấu gạch dưới \texttt{\_} vào SentencePiece khiến từ ghép bị băm vụn thành nhiều mảnh (\textit{fertility} vọt từ $1{,}18\times$ lên $1{,}77\times$ trên VLSP và từ $1{,}19\times$ lên $2{,}04\times$ trên PhoNER), làm xuất hiện 2 câu kiểm thử bị cắt cụt (18 token) trên PhoNER và kéo thời gian huấn luyện tăng gấp $1{,}80$--$2{,}24$ lần. Vì vậy, mức âm tiết vẫn là lựa chọn phù hợp nhất cho XLM-R.
+    \item \textbf{Khác biệt theo miền ngữ liệu giữa PhoBERT (Word) và XLM-R (Syllable):} Ở đối chứng chuẩn \texttt{last}, chênh lệch Micro-F1 giữa PhoBERT (Word) và XLM-R (Syllable) chưa đạt ý nghĩa thống kê ở cả VLSP ($+0{,}74\%$, $p=0{,}1400$) lẫn PhoNER ($-0{,}30\%$, $p=0{,}1160$). Tuy nhiên, xu hướng theo miền và theo nhóm lớp hiếm rất rõ rệt: trên miền tin tức tổng quát VLSP 2016, PhoBERT (Word) tận dụng tốt cấu trúc từ ghép báo chí và đạt đỉnh \textbf{94,74\% Micro-F1} khi ghép 4 tầng ẩn (\texttt{concat\_4}); ngược lại, trên miền dịch tễ PhoNER\_COVID19 chứa nhiều mã hiệu, tên riêng viết tắt, số hiệu chuyến bay/biển số và nghề nghiệp đa dạng, XLM-R (Syllable) dẫn đầu cả Micro-F1 (\textbf{94,11\%}) lẫn \textbf{Macro-F1 (91,45\% so với 89,05\%, +2,40\%)}, vượt trội ở các lớp khó \texttt{JOB} ($67{,}56\%$ vs $50{,}27\%$), \texttt{NAME} ($94{,}21\%$ vs $89{,}43\%$) và \texttt{TRANSPORTATION} ($95{,}09\%$ vs $92{,}86\%$). Cần lưu ý rằng vì hai mô hình khác nhau đồng thời về kiến trúc từ điển, dữ liệu tiền huấn luyện và đơn vị biểu diễn, ưu thế trên từng miền phản ánh tác động tổng hợp của cả hệ thống chứ không riêng lẻ yếu tố tách từ.
+\end{enumerate}
+
+\paragraph{Các ví dụ dự đoán đúng và sai tiêu biểu của Nhánh 2.}
+Bảng~\ref{tab:plm-case-studies} trích xuất trực tiếp các câu kiểm thử thực tế từ tệp dự đoán của PhoBERT và XLM-RoBERTa nhằm minh họa cụ thể cơ chế đúng/sai trên từng miền dữ liệu.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lp{4.9cm}p{2.6cm}p{2.9cm}p{3.0cm}}
+\toprule
+\textbf{Mã câu} & \textbf{Trích đoạn câu kiểm thử} & \textbf{Nhãn vàng} & \textbf{PhoBERT (Word)} & \textbf{XLM-R (Syl)} \\
+\midrule
+\texttt{vlsp\_00018} & ``...buổi ra\_mắt \textbf{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân} vào sáng 21-3...'' & \texttt{ORG} (cả cụm 6 từ) & \textbf{Đúng} trọn vẹn cả cụm \texttt{ORG} & Cắt thiếu biên: chỉ bắt \texttt{Thiện Nhân} (\texttt{ORG}) \\
+\texttt{vlsp\_00020} & ``...cái bệnh\_viện nhỏ mà đơn\_vị \textbf{Fred} càn vào.'' & \texttt{Fred} (\texttt{PER}) & \texttt{last}: sai \texttt{ORG}; \texttt{concat\_4}: \textbf{đúng} \texttt{PER} & Đúng \texttt{Fred} (\texttt{PER}), thừa \texttt{Việt} (\texttt{LOC}) \\
+\texttt{vlsp\_00627} & ``Ban \textbf{biên\_tập} \textbf{Tuổi\_Trẻ} quyết\_định cử nữ phóng\_viên Uyên Ly sang Mỹ.'' & \texttt{Tuổi\_Trẻ} (\texttt{ORG}) & \texttt{concat\_4}: thừa \texttt{biên\_tập} (\texttt{ORG}) & \textbf{Đúng} 100\% cả 3 thực thể \\
+\midrule
+\texttt{phoner\_00009} & ``...tên N.M.C., là \textbf{nhân\_viên ngân\_hàng} tại 38 Hàng Da...'' & \texttt{JOB} & Bỏ sót (\texttt{O}) & \textbf{Đúng} \texttt{JOB} \\
+\texttt{phoner\_00406} & ``...biển kiểm\_soát \textbf{47B - 023.15}, chạy tuyến Đăk\_Lăk - Thanh\_Hoá...'' & \texttt{TRANSPORT.} (1 cụm) & Tách sai thành 2 cụm \texttt{47B} và \texttt{023.15} & \textbf{Đúng} trọn vẹn \texttt{47B - 023.15} \\
+\texttt{phoner\_00279} & ``...đi ăn với 2 đồng\_nghiệp tại \textbf{nhà\_hàng Chân\_trời\_góc\_bể}.'' & \texttt{LOCATION} (cả cụm) & \textbf{Đúng} trọn vẹn nhờ token ghép sẵn & Cắt thiếu biên: \texttt{nhà hàng Chân} (\texttt{LOC}) \\
+\texttt{phoner\_00073} & ``...chuyển sang \textbf{Khoa\_Y học Nhiệt\_đới} của \textbf{Bệnh\_viện Đà\_Nẵng}...'' & Cả 2 là \texttt{ORGANIZATION} & Nhầm cả 2 thành \texttt{LOCATION} & Nhầm cả 2 thành \texttt{LOCATION} \\
+\bottomrule
+\end{tabular}
+\caption{Các ví dụ dự đoán đúng và sai thực tế từ tập kiểm thử VLSP 2016 và PhoNER\_COVID19 của PhoBERT (Word) và XLM-RoBERTa (Syllable). Cụm in đậm đánh dấu vùng thực thể trọng tâm; mọi nhãn được trích nguyên bản từ tệp dự đoán JSONL của Nhánh 2.}
+\label{tab:plm-case-studies}
+\end{table*}
+
+Các ví dụ tại Bảng~\ref{tab:plm-case-studies} phản ánh trực tiếp số liệu tổng hợp: PhoBERT (Word) bám sát biên thực thể dài có đơn vị từ ghép ổn định (\texttt{vlsp\_00018}, \texttt{phoner\_00279}), đồng thời chiến lược \texttt{concat\_4} giúp phân giải đúng tên riêng nước ngoài \texttt{Fred} (\texttt{vlsp\_00020}) mà cấu hình \texttt{last} gán nhầm sang \texttt{ORG}. Ngược lại, XLM-R (Syllable) xử lý tốt hơn chuỗi biển số chứa ký hiệu gạch ngang (\texttt{phoner\_00406}) và nghề nghiệp chuyên biệt (\texttt{phoner\_00009}). Đáng chú ý, trên ca \texttt{phoner\_00073}, cả hai mô hình tiền huấn luyện đều gán \texttt{LOCATION} cho hai đơn vị bệnh viện đi sau động từ chỉ hướng ``chuyển sang'', cho thấy nhập nhằng vai trò ngữ cảnh giữa \texttt{ORGANIZATION} và \texttt{LOCATION} vẫn là giới hạn cố hữu của dữ liệu ngay cả với Transformer tiền huấn luyện.
+
+\subsection{Trực quan hóa Bản đồ Chú ý (Attention Map) — Nhánh 2}
+\label{sec:analysis-attention}
+
+Nhằm quan sát cách hai mô hình Transformer tổ chức trọng số tự chú ý (\textit{self-attention}) qua các tầng và các đầu chú ý trên câu tiếng Việt, nhóm sử dụng mô-đun \texttt{src/models/pretrained/attention\_viz.py} để trích xuất và quy đổi bản đồ chú ý về mức từ gốc theo quy tắc \texttt{Key=sum, Query=mean} đã trình bày ở Mục~\ref{sec:method-plm}.
+
+\paragraph{Ranh giới diễn giải học thuật.}
+Các quan sát dưới đây mô tả \textit{mẫu hình phân bố trọng số chú ý đo được} trên mô hình đã tinh chỉnh; trọng số chú ý \textbf{không} được diễn giải như bằng chứng nhân quả hay lời giải thích đầy đủ cho quyết định gán nhãn BIO, bởi biểu diễn cuối cùng còn chịu tác động của kết nối dư (\textit{residual connections}), mạng truyền thẳng MLP phi tuyến, lớp chuẩn hóa \texttt{LayerNorm} và phép ghép 4 tầng ẩn (\texttt{concat\_4}) \citep{jain-wallace-2019-attention, wiegreffe-pinter-2019-attention}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
+\caption{Tiến hóa bản đồ chú ý trung bình 12 heads (quy đổi về mức từ) qua các tầng $L1, L4, L8, L12$ của PhoBERT (\texttt{concat\_4}) trên câu kiểm thử VLSP 2016 \texttt{vlsp\_word\_test\_00627}.}
+\label{fig:attn-layers}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/attention/phobert_vlsp_word_test_00627_L12_Hheads_0_2_4_6_8_11_word.png}
+\caption{Phân hóa chức năng giữa 6 đầu chú ý (Heads 0, 2, 4, 6, 8, 11) tại cùng tầng $L12$ của PhoBERT (\texttt{concat\_4}) trên câu \texttt{vlsp\_word\_test\_00627}.}
+\label{fig:attn-heads}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../../outputs/figures/attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+\caption{Đối chiếu bản đồ chú ý tầng $L12$ (trung bình 12 heads, mức từ) giữa PhoBERT (Word) và XLM-RoBERTa (Syllable) trên câu kiểm thử PhoNER\_COVID19 \texttt{phoner\_word\_test\_00277} (cả hai mô hình dự đoán khớp vàng 100\% cả 5 thực thể).}
+\label{fig:attn-phoner-compare}
+\end{figure*}
+
+Phân tích định lượng và trực quan từ Hình~\ref{fig:attn-layers}, Hình~\ref{fig:attn-heads} và Hình~\ref{fig:attn-phoner-compare} ghi nhận ba hiện tượng nổi bật:
+\begin{enumerate}
+    \item \textbf{Phân hóa theo chiều sâu tầng ($L1 \to L4 \to L8 \to L12$):} Trên câu VLSP \texttt{vlsp\_word\_test\_00627} (Hình~\ref{fig:attn-layers}), tầng đầu $L1$ có độ hỗn loạn cao nhất (entropy $2{,}42$\,nats, \textit{sink} ở \texttt{<s>}/\texttt{</s>} chỉ $19{,}87\%$) với phân bố trải rộng cục bộ quanh đường chéo; tầng giữa $L4$ và $L8$ thu hẹp entropy xuống $1{,}76$ và $1{,}45$\,nats, hình thành dải cận chéo trái ($i \to i-1$) gắn kết cụm danh từ liền kề (\texttt{biên\_tập}$\to$\texttt{Ban}, \texttt{Tuổi\_Trẻ}$\to$\texttt{biên\_tập}, \texttt{Ly}$\to$\texttt{Uyên}); đến tầng cuối $L12$, trọng số tự chú ý trên đường chéo tăng mạnh gấp đôi (từ $0{,}19$ ở $L8$ lên $0{,}39$ ở $L12$). Xu hướng tương tự xuất hiện ở XLM-R trên \texttt{phoner\_syllable\_test\_00277} (entropy giảm từ $3{,}14$\,nats ở $L1$ xuống $1{,}46$\,nats ở $L8$, đường chéo đạt $0{,}49$ ở $L12$).
+    \item \textbf{Phân hóa chuyên biệt giữa các đầu chú ý trong cùng tầng $L12$:} Quan sát 6 heads của PhoBERT trên \texttt{vlsp\_word\_test\_00627} (Hình~\ref{fig:attn-heads}) cho thấy tính chuyên biệt rõ rệt thay vì đồng nhất: \textbf{Head 0} (\textit{sink} $17{,}8\%$) và \textbf{Head 11} tập trung mạnh dọc đường chéo tại các token thực thể; \textbf{Head 2} và \textbf{Head 6} tạo dải cột dọc (\textit{vertical stripe}) hướng nhiều token về các thực thể trung tâm (\texttt{Uyên}, \texttt{Mỹ}); còn \textbf{Head 4} gắn kết ranh giới nội bộ tên người (\texttt{Ly [I-PER]} $\to$ \texttt{Uyên [B-PER]}) và nối \texttt{Uyên} với danh từ nghề nghiệp đứng trước (\texttt{phóng\_viên}). Trên ca này, PhoBERT (\texttt{concat\_4}) gắn thừa \texttt{biên\_tập [B-ORG]} bên cạnh \texttt{Tuổi\_Trẻ [B-ORG]} (trọng số chú ý trung bình tầng $L12$ cho thấy tương tác hai chiều khá cao giữa \texttt{biên\_tập} và \texttt{Tuổi\_Trẻ}: $0{,}20$ và $0{,}26$), trong khi XLM-R (Syllable) dự đoán đúng 100\% và hình thành khối chú ý tách biệt chỉ gồm hai âm tiết \texttt{Tuổi}--\texttt{Trẻ} ($0{,}75$/$0{,}25$).
+    \item \textbf{Hiện tượng ``hố chú ý'' (\textit{Attention Sink}) ở token ranh giới và dấu câu -- minh chứng phản bác diễn giải nhân quả giản đơn:} Trên cả hai mô hình, từ tầng $L4$ đến $L12$, $41\%$--$73\%$ khối lượng chú ý thô đổ vào \texttt{<s>}/\texttt{</s>}. Đáng chú ý nhất, trên câu PhoNER \texttt{phoner\_word\_test\_00277} (Hình~\ref{fig:attn-phoner-compare}), mặc dù \textbf{cả PhoBERT và XLM-R đều dự đoán đúng 100\% cả 5 thực thể} (\texttt{448}, \texttt{thực\_tập\_sinh}, \texttt{Bệnh\_viện Đà\_Nẵng}, \texttt{22/6}, \texttt{17/7}), bản đồ tầng $L12$ của PhoBERT sau khi loại \texttt{<s>}/\texttt{</s>} ($43{,}01\%$) vẫn dồn tới $56\%$--$74\%$ trọng số còn lại của các thực thể vào dấu chấm cuối câu ``.'' (\texttt{thực\_tập\_sinh}$\to$``.'': $0{,}74$; \texttt{448}$\to$``.'': $0{,}60$; \texttt{22/6}$\to$``.'': $0{,}59$). Hiện tượng này trùng khớp với cơ chế \textit{no-op delimiter sink} được \citet{clark-etal-2019-bert} chỉ ra: đầu chú ý sử dụng dấu câu như vị trí nghỉ khi không cần cập nhật thêm ngữ cảnh ở tầng cuối, qua đó khẳng định không thể suy diễn trực tiếp trọng số chú ý cao là nguyên nhân gán nhãn. Trái lại, ở cùng tầng $L12$, XLM-R (Syllable) phân bổ trọng số thành các khối nội bộ rất rõ cho thực thể đa âm tiết (\texttt{thực}--\texttt{tập}--\texttt{sinh}, \texttt{viện}--\texttt{Đà}--\texttt{Nẵng}) và tạo liên kết khoảng cách xa giữa hai mốc ngày \texttt{22/6} $\leftrightarrow$ \texttt{17/7} ($0{,}38$ và $0{,}48$).
+\end{enumerate}
 
 % --- Tuần 5: Thành viên 3 bổ sung mục Phân tích Lỗi Chéo Ba Nhánh và Ma trận Nhầm lẫn tại đây ---
 % \subsection{Phân tích Lỗi Chéo giữa Ba Nhánh Mô hình}
