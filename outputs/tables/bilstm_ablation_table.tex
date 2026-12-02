@@ -1,0 +1,18 @@
+% Bảng kết quả Thí nghiệm Cắt bỏ (Ablation Study) - Nhánh 1 (Thành viên 1, Tuần 4)
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Cấu hình mô hình (PhoNER\_COVID19, Word)} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{$\Delta$ Micro-F1} \\
+\midrule
+BiLSTM thuần (Softmax, không Char, không CRF) & 89,05 & 86,61 & 89,71 & 88,13 & 83,00 & --- \\
+BiLSTM + Char-CNN (bỏ CRF)                    & 91,64 & 90,23 & 91,13 & 90,68 & 86,30 & +2,55 \\
+BiLSTM + CRF (bỏ CharEncoder)                 & 91,70 & 91,22 & 89,96 & 90,59 & 85,23 & +2,46 \\
+BiLSTM + Char-CNN + CRF (đầy đủ)              & 93,66 & 93,09 & 92,48 & 92,79 & 88,92 & +4,66 \\
+\textbf{BiLSTM + Char-LSTM + CRF (đầy đủ)}    & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả thí nghiệm cắt bỏ từng thành phần (\%) của Nhánh 1 trên tập PhoNER\_COVID19 mức từ (\texttt{seed=42}, cố định $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$).}
+\label{tab:bilstm-ablation}
+\end{table*}

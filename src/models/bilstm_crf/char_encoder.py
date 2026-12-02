@@ -35,17 +35,22 @@ class CharCNN(nn.Module):
     def forward(self, char_ids: torch.Tensor) -> torch.Tensor:
         # char_ids: (B, T, W)
         batch_size, seq_len, word_len = char_ids.shape
-        word_mask = (char_ids != PAD_IDX).any(dim=-1, keepdim=True)  # (B, T, 1)
+        word_mask = (char_ids != PAD_IDX).any(dim=-1, keepdim=True)    # (B, T, 1)
 
         flat_chars = char_ids.reshape(batch_size * seq_len, word_len)  # (N, W)
+        char_mask = (flat_chars != PAD_IDX).unsqueeze(1)               # (N, 1, W)
+
         emb = self.dropout(self.char_embedding(flat_chars))            # (N, W, C_emb)
         emb = emb.transpose(1, 2)                                      # (N, C_emb, W) cho Conv1d
 
         conv_out = torch.relu(self.conv(emb))                          # (N, num_filters, W)
+        # Che toàn bộ vị trí ký tự <PAD> trước max-pooling để bias dương của Conv1d không rò rỉ
+        conv_out = conv_out.masked_fill(~char_mask, -1e9)
         pooled = conv_out.max(dim=-1).values                           # (N, num_filters)
 
         out = pooled.reshape(batch_size, seq_len, self.out_dim)        # (B, T, num_filters)
-        return out * word_mask.to(out.dtype)
+        # Dùng torch.where thay vì nhân 0 để tránh NaN và đảm bảo gradient tại token <PAD> bằng 0
+        return torch.where(word_mask, out, torch.zeros_like(out))
 
 
 class CharLSTM(nn.Module):

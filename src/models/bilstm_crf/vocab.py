@@ -2,7 +2,7 @@ import json
 from collections import Counter
 from pathlib import Path
 from typing import Dict, List
-from src.common.schema import PHONER_BIO_TAGS
+from src.common.schema import PHONER_BIO_TAGS, VLSP_BIO_TAGS
 
 PAD_TOKEN = "<PAD>"
 UNK_TOKEN = "<UNK>"
@@ -45,8 +45,13 @@ class Vocabulary:
             if ch not in self.char2idx:
                 self.char2idx[ch] = len(self.char2idx)
 
-        # 3. Xây từ điển nhãn BIO (ưu tiên thứ tự chuẩn PHONER_BIO_TAGS nếu khớp)
-        ordered_tags = list(PHONER_BIO_TAGS) if tag_set.issubset(PHONER_BIO_TAGS) else []
+        # 3. Xây từ điển nhãn BIO (ưu tiên thứ tự chuẩn PHONER_BIO_TAGS / VLSP_BIO_TAGS nếu khớp)
+        if tag_set.issubset(PHONER_BIO_TAGS):
+            ordered_tags = list(PHONER_BIO_TAGS)
+        elif tag_set.issubset(VLSP_BIO_TAGS):
+            ordered_tags = list(VLSP_BIO_TAGS)
+        else:
+            ordered_tags = []
         for t in sorted(tag_set):
             if t not in ordered_tags:
                 ordered_tags.append(t)

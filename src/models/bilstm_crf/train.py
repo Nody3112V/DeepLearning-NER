@@ -178,7 +178,11 @@ def main() -> None:
     if use_crf:
         try:
             from src.models.bilstm_crf.crf import CRF
-            crf_layer = CRF(num_tags=len(vocab.tag2idx))
+            crf_layer = CRF(
+                num_tags=len(vocab.tag2idx),
+                idx2tag=vocab.idx2tag,
+                constrain_bio=cfg["model"].get("constrain_bio_decode", True),
+            )
         except ImportError:
             print("[Thông báo Tuần 2] Chưa có crf.py -> Chạy Baseline với Masked CrossEntropyLoss.")
 

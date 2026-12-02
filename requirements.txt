@@ -1,24 +1,28 @@
 # Core & Deep Learning
-torch==2.5.1
-numpy>=1.26.0,<2.3.0
-PyYAML==6.0.3
-tqdm==4.70.1
+torch>=2.5.0
+numpy>=1.26.0
+PyYAML>=6.0.1
+tqdm>=4.66.0
 
 # Pretrained Language Models & Datasets (TV2)
 transformers>=4.40.0
 datasets>=2.19.0
 sentencepiece>=0.2.0
+protobuf>=4.25.0
 
 # Vietnamese NLP & Evaluation (TV1, TV2, TV3)
 py_vncorenlp>=0.1.4
-seqeval==1.2.2
-scikit-learn==1.9.1
+seqeval>=1.2.2
+scikit-learn>=1.4.0
 
 # LLM branch (TV3): Gemini API
 google-genai>=1.0.0
 
-# Experiment Tracking & Visualization (TV2, TV3)
+# Experiment Tracking & Visualization (TV1, TV2, TV3)
 wandb>=0.17.0
 tensorboard>=2.16.0
 matplotlib>=3.8.0
 seaborn>=0.13.0
+
+# Testing
+pytest>=8.0.0

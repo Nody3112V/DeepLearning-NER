@@ -6,7 +6,7 @@ Nhận dạng thực thể có tên (\textit{Named Entity Recognition} -- NER) l
 
 Trong dự án này, nhóm thực hiện nghiên cứu đối chiếu toàn diện ba hướng tiếp cận tiêu biểu cho bài toán NER tiếng Việt trên hai bộ dữ liệu chuẩn là PhoNER\_COVID19 \citep{truong-etal-2021-covid} và VLSP 2016/2018:
 \begin{enumerate}
-    \item \textbf{Nhánh 1 (Mô hình gán nhãn chuỗi truyền thống):} Tự cài đặt từ đầu kiến trúc \textbf{BiLSTM-CNN-CRF} kết hợp biểu diễn ký tự và quy hoạch động \citep{lample-etal-2016-neural, ma-hovy-2016-end}.
+    \item \textbf{Nhánh 1 (Mô hình gán nhãn chuỗi truyền thống):} Tự cài đặt từ đầu kiến trúc \textbf{BiLSTM-CRF} kết hợp biểu diễn ký tự (Char-CNN / Char-LSTM) và quy hoạch động \citep{lample-etal-2016-neural, ma-hovy-2016-end}.
     \item \textbf{Nhánh 2 (Mô hình ngôn ngữ tiền huấn luyện -- PLM):} Tinh chỉnh các mô hình Transformer đơn ngữ và đa ngữ gồm PhoBERT và XLM-RoBERTa.
     \item \textbf{Nhánh 3 (Mô hình ngôn ngữ lớn -- LLM):} Học trong ngữ cảnh (\textit{In-Context Learning}) ở chế độ Zero-shot và Few-shot không cập nhật trọng số.
 \end{enumerate}
@@ -24,7 +24,7 @@ Mục tiêu của mô hình gán nhãn chuỗi là tìm ánh xạ $f_{\Theta}: \
 \end{equation}
 Từ chuỗi nhãn $\hat{\mathbf{y}}$, hệ thống khôi phục tập hợp các thực thể dự đoán $\hat{\mathcal{E}} = \{(s_k, e_k, c_k)\}_{k=1}^{m}$, với $1 \le s_k \le e_k \le n$ là chỉ số token bắt đầu và kết thúc của thực thể thứ $k$ thuộc lớp $c_k \in \mathcal{C}$. Chất lượng mô hình được đánh giá nghiêm ngặt bằng chỉ số \textbf{Entity-level $\text{F}_1$} (khớp chính xác đồng thời cả hai biên $[s_k, e_k]$ lẫn loại thực thể $c_k$).
 
-\subsection{Định hướng Baseline Nhánh 1: BiLSTM-CNN-CRF tự cài đặt}
+\subsection{Định hướng Baseline Nhánh 1: BiLSTM-CRF tự cài đặt}
 Dựa trên kiến trúc của \citet{lample-etal-2016-neural} và \citet{ma-hovy-2016-end}, mô hình cơ sở ở Nhánh 1 gồm ba tầng tính toán tuần tự:
 \begin{itemize}
     \item \textbf{Tầng biểu diễn từ kết hợp ký tự:} Mỗi từ $x_i$ được ghép nối từ vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ và vector hình thái ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất qua mạng tích chập 1 chiều (Char-CNN + Max-Pooling) hoặc Char-LSTM nhằm xử lý từ hiếm và cấu trúc viết hoa.

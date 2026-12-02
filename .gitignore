@@ -64,3 +64,8 @@ Thumbs.db
 outputs/predictions/*.mock-*
 outputs/tables/*.mock-*
 outputs/figures/*.mock-*
+
+# Tệp dự đoán trung gian của các lượt cắt bỏ / tinh chỉnh siêu tham số Tuần 4–5 (chỉ giữ tệp chính thức)
+outputs/predictions/ablation_*_test.jsonl
+outputs/predictions/tune_*_test.jsonl
+outputs/predictions/w5_*_test.jsonl

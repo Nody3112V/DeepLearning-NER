@@ -74,7 +74,7 @@ PYTHONUTF8=1 python -m pytest tests/ -v
 
 ## 7. Huấn luyện, đánh giá và theo dõi thí nghiệm
 - **Nhật ký huấn luyện (Weights & Biases):** https://wandb.ai/nody3112v-vietnam-national-university-hanoi/vietnamese-ner-acl
-- **Nhánh 1 — BiLSTM & BiLSTM-CNN-CRF (Tuần 2–3):**
+- **Nhánh 1 — BiLSTM & BiLSTM-Char-CRF (Tuần 2–6):**
 ```bash
 # 1. Huấn luyện Baseline BiLSTM (Tuần 2 - không CharEncoder, không CRF)
 PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
@@ -82,20 +82,45 @@ PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
   --exp-name baseline_bilstm_word \
   --no-char --no-crf
 
-# 2. Huấn luyện BiLSTM-CNN-CRF hoàn chỉnh (Tuần 3 - tự cài đặt từ đầu)
+# 2. Huấn luyện BiLSTM-CharLSTM-CRF tối ưu (Tuần 3–4 - tự cài đặt từ đầu, BIO-constrained Viterbi)
 PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
   --config configs/bilstm_crf.yaml
 
-# 3. Kiểm tra lại Entity-level F1 trên tệp dự đoán tập test bằng hàm chấm chung
+# 3. Tái tạo toàn bộ 5 thí nghiệm cắt bỏ & 6 lượt tinh chỉnh siêu tham số (Tuần 4)
+bash scripts/run_ablations.sh
+
+# 4. So sánh mức từ vs. mức âm tiết trên PhoNER_COVID19 và VLSP 2016 (Tuần 5)
+PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.yaml \
+  --exp-name w5_bilstm_char_lstm_crf_phoner_syllable --dataset phoner_covid19 --granularity syllable
+PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.yaml \
+  --exp-name w5_bilstm_char_lstm_crf_vlsp_word --dataset vlsp --granularity word
+PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.yaml \
+  --exp-name w5_bilstm_char_lstm_crf_vlsp_syllable --dataset vlsp --granularity syllable
+
+# 5. Xuất biểu đồ F1, sơ đồ kiến trúc và phân tích lỗi thực thể hiếm (Tuần 5)
+PYTHONUTF8=1 python scripts/plot_bilstm_week5.py
+PYTHONUTF8=1 python scripts/draw_bilstm_arch.py
+PYTHONUTF8=1 python scripts/extract_bilstm_rare_errors.py
+
+# 6. Chạy suy luận trực tiếp bằng giao diện chuẩn phục vụ Demo (Tuần 6)
+PYTHONUTF8=1 python -m src.models.bilstm_crf.predictor
+
+# 7. Kiểm tra lại Entity-level F1 trên tệp dự đoán tập test bằng hàm chấm chung
 PYTHONUTF8=1 python -m src.common.metrics \
   --gold data/processed/phoner_covid19/word/test.jsonl \
   --pred outputs/predictions/bilstm_crf_test.jsonl
 ```
 
-| Mô hình (PhoNER_COVID19 — word-level) | Best Dev F1 | Test Precision | Test Recall | Test Micro-F1 | Test Macro-F1 |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Baseline BiLSTM (Tuần 2) | 89.05% | 86.61% | 89.71% | 88.13% | 83.00% |
-| **BiLSTM-CNN-CRF tự cài đặt (Tuần 3)** | **93.54%** | **93.23%** | **92.09%** | **92.66%** | **89.16%** |
+| Bộ dữ liệu & Cấp độ | Mô hình (Nhánh 1 — `seed=42`) | Best Dev F1 | Test P | Test R | Test Micro-F1 | Test Macro-F1 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| PhoNER (Word) | Baseline BiLSTM (Tuần 2) | 89.05% | 86.61% | 89.71% | 88.13% | 83.00% |
+| PhoNER (Word) | BiLSTM-CharCNN-CRF (Tuần 3–4) | 93.66% | 93.09% | 92.48% | 92.79% | 88.92% |
+| **PhoNER (Word)** | **BiLSTM-CharLSTM-CRF tối ưu** | **93.67%** | **93.55%** | **92.59%** | **93.07%** | **89.70%** |
+| PhoNER (Syllable) | BiLSTM-CharLSTM-CRF (Tuần 5) | 93.64% | 92.91% | 92.56% | 92.73% | 89.12% |
+| **VLSP 2016 (Word)** | **BiLSTM-CharLSTM-CRF (Tuần 5)** | **91.97%** | **91.57%** | **92.07%** | **91.82%** | **87.54%** |
+| VLSP 2016 (Syllable) | BiLSTM-CharLSTM-CRF (Tuần 5) | 91.54% | 89.98% | 89.63% | 89.81% | 85.95% |
+
+> **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt` và `vocab.json` của các mô hình tối ưu (`ablation_bilstm_char_lstm_crf` cho PhoNER và `w5_bilstm_char_lstm_crf_vlsp_word` cho VLSP) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`).
 - **Nhánh 3 — LLM Zero-shot / Few-shot (Tuần 2–3):** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
 ```bash
 # 0. Kiểm tra khóa API / tên mô hình

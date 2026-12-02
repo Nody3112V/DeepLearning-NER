@@ -1,5 +1,5 @@
-# Cấu hình nhánh 1: BiLSTM-CNN-CRF (Phụ trách: Thành viên 1)
-experiment_name: "bilstm_cnn_crf_phoner_word"
+# Cấu hình nhánh 1: BiLSTM-CharLSTM-CRF tối ưu sau tinh chỉnh Tuần 4 (Phụ trách: Thành viên 1)
+experiment_name: "bilstm_char_lstm_crf_phoner_word"
 seed: 42
 
 data:
@@ -18,7 +18,7 @@ model:
 
   # Tầng biểu diễn ký tự (Char-CNN / Char-LSTM) - Bật/tắt khi chạy Ablation ở Tuần 4
   use_char_encoder: true
-  char_encoder_type: "cnn"   # "cnn" (Ma & Hovy, 2016) hoặc "lstm" (Lample et al., 2016)
+  char_encoder_type: "lstm"  # "lstm" (Lample et al., 2016 - tối ưu Tuần 4) hoặc "cnn" (Ma & Hovy, 2016)
   char_emb_dim: 30
   char_hidden_dim: 50        # Số bộ lọc (filters) cho CNN hoặc hidden size cho Char-LSTM
   char_kernel_size: 3
@@ -30,6 +30,7 @@ model:
 
   # Tầng suy luận cấu trúc CRF - Bật/tắt khi chạy Ablation (BiLSTM+Softmax vs BiLSTM+CRF)
   use_crf: true
+  constrain_bio_decode: true
 
 train:
   batch_size: 32

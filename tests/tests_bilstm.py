@@ -82,6 +82,30 @@ class TestBiLSTMBaseline(unittest.TestCase):
         self.assertEqual(loaded.tag2idx, self.vocab.tag2idx)
         self.assertEqual(loaded.idx2tag, self.vocab.idx2tag)
 
+    def test_vocabulary_vlsp_canonical_tag_order(self) -> None:
+        from src.common.schema import VLSP_BIO_TAGS
+
+        vlsp_path = str(Path(self.tmpdir.name) / "vlsp_sample.jsonl")
+        with open(vlsp_path, "w", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "id": "vlsp_word_train_00001",
+                        "dataset": "vlsp",
+                        "granularity": "word",
+                        "tokens": ["Nguyễn_Văn_A", "tại", "Hà_Nội"],
+                        "tags": ["B-PER", "O", "B-LOC"],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+        vlsp_vocab = Vocabulary()
+        vlsp_vocab.build_from_jsonl(vlsp_path, min_word_freq=1)
+        # Giữ nguyên thứ tự chuẩn VLSP_BIO_TAGS ("O": 0) kể cả khi tập nhỏ không chứa hết 9 nhãn
+        self.assertEqual(vlsp_vocab.tag2idx["O"], 0)
+        self.assertEqual(list(vlsp_vocab.tag2idx.keys()), list(VLSP_BIO_TAGS))
+
     def test_dataloader_dynamic_padding_and_mask(self) -> None:
         loader = create_dataloader(
             self.jsonl_path, self.vocab, batch_size=2, shuffle=False, max_seq_len=32, max_word_len=15
@@ -205,6 +229,56 @@ class TestCharEncoderAndCRF(unittest.TestCase):
             loss.backward()
             self.assertIsNotNone(enc.char_embedding.weight.grad)
             self.assertEqual(enc.char_embedding.weight.grad[PAD_IDX].abs().sum().item(), 0.0)
+
+    def test_char_cnn_invariant_to_char_padding(self) -> None:
+        torch.manual_seed(0)
+        enc = CharCNN(char_vocab_size=20, char_emb_dim=8, num_filters=12, kernel_size=3, dropout=0.0)
+        # Đặt bias dương lớn để lộ lỗi nếu <PAD> chưa bị che trước max-pooling
+        with torch.no_grad():
+            enc.conv.bias.fill_(5.0)
+        enc.eval()
+
+        short_ids = torch.tensor([[[2, 3, 4, 0], [0, 0, 0, 0]]])  # (1, 2, 4)
+        padded_ids = torch.zeros((1, 2, 16), dtype=torch.long)     # (1, 2, 16)
+        padded_ids[:, :, :4] = short_ids
+
+        out_short = enc(short_ids)
+        out_padded = enc(padded_ids)
+        self.assertTrue(torch.allclose(out_short, out_padded, atol=1e-6))
+        self.assertEqual(out_padded[0, 1].abs().sum().item(), 0.0)
+        self.assertFalse(torch.isnan(out_padded).any().item())
+
+    def test_crf_bio_constrained_decode_prevents_invalid_transitions(self) -> None:
+        idx2tag = {0: "O", 1: "B-PER", 2: "I-PER", 3: "B-LOC", 4: "I-LOC"}
+        crf = CRF(num_tags=5, idx2tag=idx2tag, constrain_bio=True)
+        with torch.no_grad():
+            crf.start_transitions.zero_()
+            crf.end_transitions.zero_()
+            crf.transitions.zero_()
+
+        # Cố tình đẩy emission cực lớn vào các nhãn I-* tại vị trí bất hợp lệ:
+        # t=0: I-PER (cấm sau START), t=1: O, t=2: I-LOC (cấm sau O), t=3: B-PER, t=4: I-LOC (cấm sau B-PER)
+        emissions = torch.zeros(1, 5, 5)
+        emissions[0, 0, 2] = 50.0  # I-PER ở đầu câu
+        emissions[0, 1, 0] = 50.0  # O
+        emissions[0, 2, 4] = 50.0  # I-LOC sau O
+        emissions[0, 3, 1] = 50.0  # B-PER
+        emissions[0, 4, 4] = 50.0  # I-LOC sau B-PER
+        mask = torch.ones(1, 5, dtype=torch.bool)
+
+        # Giải mã có ràng buộc BIO phải loại bỏ 100% chuyển tiếp bất hợp lệ
+        constrained_ids = crf.decode(emissions, mask, constrain_bio=True)[0]
+        constrained_tags = [idx2tag[i] for i in constrained_ids]
+        prev = "O"
+        for tag in constrained_tags:
+            if tag.startswith("I-"):
+                self.assertNotEqual(prev, "O")
+                self.assertEqual(prev[2:], tag[2:])
+            prev = tag
+
+        # Kiểm tra buffer non-persistent không làm thay đổi state_dict của checkpoint cũ
+        self.assertNotIn("start_allowed", crf.state_dict())
+        self.assertNotIn("trans_allowed", crf.state_dict())
 
     def test_crf_forward_and_viterbi_match_brute_force(self) -> None:
         torch.manual_seed(7)
@@ -341,6 +415,101 @@ class TestCharEncoderAndCRF(unittest.TestCase):
                 char_ids=batch["char_ids"],
             )
             self.assertEqual([len(p) for p in preds], [4, 8])
+
+
+class TestBiLSTMCRFPredictor(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.tmp_path = Path(self.tmpdir.name)
+        self.jsonl_path = str(self.tmp_path / "sample.jsonl")
+        with open(self.jsonl_path, "w", encoding="utf-8") as f:
+            for rec in SAMPLE_RECORDS:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+        self.vocab = Vocabulary()
+        self.vocab.build_from_jsonl(self.jsonl_path, min_word_freq=1)
+        self.vocab.save(str(self.tmp_path / "vocab.json"))
+
+        import yaml
+
+        cfg = {
+            "data": {"max_word_len": 25},
+            "model": {
+                "word_emb_dim": 16,
+                "use_char_encoder": True,
+                "char_encoder_type": "lstm",
+                "char_emb_dim": 8,
+                "char_hidden_dim": 10,
+                "bilstm_hidden_dim": 32,
+                "bilstm_num_layers": 1,
+                "dropout": 0.1,
+                "use_crf": True,
+                "constrain_bio_decode": True,
+            },
+        }
+        self.cfg_path = str(self.tmp_path / "cfg.yaml")
+        with open(self.cfg_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(cfg, f)
+
+        char_enc, char_dim = build_char_encoder(cfg["model"], len(self.vocab.char2idx))
+        crf = CRF(
+            num_tags=len(self.vocab.tag2idx),
+            idx2tag=self.vocab.idx2tag,
+            constrain_bio=True,
+        )
+        model = BiLSTMCRF(
+            vocab_size=len(self.vocab.word2idx),
+            num_tags=len(self.vocab.tag2idx),
+            word_emb_dim=16,
+            bilstm_hidden_dim=32,
+            bilstm_num_layers=1,
+            dropout=0.1,
+            char_encoder=char_enc,
+            char_out_dim=char_dim,
+            crf=crf,
+        )
+        torch.save(model.state_dict(), self.tmp_path / "best_model.pt")
+
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_align_tokens_to_offsets_with_underscores(self) -> None:
+        from src.models.bilstm_crf.predictor import _align_tokens_to_offsets
+
+        sent = "Bệnh nhân 18 điều trị tại Hà Nội ngày 24/7."
+        tokens = ["Bệnh_nhân", "18", "điều_trị", "tại", "Hà_Nội", "ngày", "24/7", "."]
+        offsets = _align_tokens_to_offsets(sent, tokens)
+        self.assertEqual(len(offsets), len(tokens))
+        self.assertEqual(sent[offsets[0][0] : offsets[0][1]], "Bệnh nhân")
+        self.assertEqual(sent[offsets[4][0] : offsets[4][1]], "Hà Nội")
+        self.assertEqual(sent[offsets[6][0] : offsets[6][1]], "24/7")
+
+    def test_predictor_interface_and_empty_inputs(self) -> None:
+        from src.models.bilstm_crf.predictor import BiLSTMCRFPredictor
+
+        predictor = BiLSTMCRFPredictor(
+            checkpoint_dir=str(self.tmp_path),
+            config_path=self.cfg_path,
+            granularity="word",
+            device="cpu",
+            use_segmenter=False,
+        )
+
+        # Đầu vào rỗng không làm sập demo
+        self.assertEqual(predictor.predict(""), [])
+        self.assertEqual(predictor.predict("   "), [])
+
+        # Suy luận câu có từ OOV và đối chiếu tọa độ ký tự
+        sent = "Bệnh nhân 18 điều trị tại Hà Nội (Việt Nam)."
+        detail = predictor.predict_detailed(sent)
+        self.assertEqual(len(detail["tokens"]), len(detail["tags"]))
+        for ent in detail["entities"]:
+            self.assertEqual(set(ent.keys()), {"text", "type", "start", "end"})
+            self.assertEqual(sent[ent["start"] : ent["end"]], ent["text"])
+
+        # Kiểm tra predict_tokens
+        tags = predictor.predict_tokens(["Bệnh_nhân", "18", "tại", "Hà_Nội"])
+        self.assertEqual(len(tags), 4)
 
 
 if __name__ == "__main__":
