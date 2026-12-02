@@ -88,6 +88,20 @@ def run_tag(n_shot: int, selection: str | None) -> str:
     return "zs" if n_shot <= 0 else f"{n_shot}shot-{selection}"
 
 
+def output_paths(cfg: dict, tag: str, mock: str | None = None,
+                 out_override: str | None = None) -> tuple[Path, Path, Path]:
+    """(predictions, diagnostics, stats) paths of one run; mock runs get a .mock-<mode> suffix."""
+    ocfg = cfg["output"]
+    pred_path = Path((out_override or ocfg["predictions_path"]).format(tag=tag))
+    diag_path = Path(ocfg["diagnostics_path"].format(tag=tag))
+    stats_path = Path(ocfg["stats_path"].format(tag=tag))
+    if mock:
+        pred_path = pred_path.with_suffix(f".mock-{mock}.jsonl")
+        diag_path = diag_path.with_suffix(f".mock-{mock}.jsonl")
+        stats_path = stats_path.with_suffix(f".mock-{mock}.json")
+    return pred_path, diag_path, stats_path
+
+
 def make_retriever(cfg: dict) -> ExampleRetriever | None:
     pcfg, dcfg = cfg["prompt"], cfg["data"]
     n_shot = int(pcfg.get("n_shot") or 0)
@@ -131,7 +145,7 @@ def mock_response(row: dict, mode: str, rng: random.Random) -> str:
 def run(cfg: dict, mock: str | None = None, limit: int | None = None,
         out_override: str | None = None, client: Any = None) -> dict:
     mcfg, dcfg, pcfg = cfg["model"], cfg["data"], cfg["prompt"]
-    ocfg, ppcfg = cfg["output"], cfg["postprocess"]
+    ppcfg = cfg["postprocess"]
     types = TYPE_SETS[dcfg["dataset"]]
     allowed = list(types)
 
@@ -149,13 +163,7 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
         log.info("few-shot: %d examples per sentence, selection=%s, pool=%d sentences",
                  n_shot, selection, len(retriever))
 
-    pred_path = Path((out_override or ocfg["predictions_path"]).format(tag=tag))
-    diag_path = Path(ocfg["diagnostics_path"].format(tag=tag))
-    stats_path = Path(ocfg["stats_path"].format(tag=tag))
-    if mock:
-        pred_path = pred_path.with_suffix(f".mock-{mock}.jsonl")
-        diag_path = diag_path.with_suffix(f".mock-{mock}.jsonl")
-        stats_path = stats_path.with_suffix(f".mock-{mock}.json")
+    pred_path, diag_path, stats_path = output_paths(cfg, tag, mock, out_override)
     for p in (pred_path, diag_path, stats_path):
         p.parent.mkdir(parents=True, exist_ok=True)
 

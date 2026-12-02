@@ -62,3 +62,5 @@ Thumbs.db
 
 # Nhánh LLM: kết quả chạy thử bằng mô hình giả (--mock), không phải kết quả thật
 outputs/predictions/*.mock-*
+outputs/tables/*.mock-*
+outputs/figures/*.mock-*
