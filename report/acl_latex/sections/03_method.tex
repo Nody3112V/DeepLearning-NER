@@ -37,10 +37,15 @@ Hàm phân hoạch $\log Z(\mathbf{x})$ được tính chính xác bằng thuậ
 \subsection{Nhánh 2: Tinh chỉnh Mô hình Ngôn ngữ Tiền huấn luyện (PhoBERT và XLM-RoBERTa)}
 \label{sec:method-plm}
 
-Nhánh 2 tiếp cận bài toán NER tiếng Việt theo hướng học chuyển giao (\textit{transfer learning}) bằng cách tinh chỉnh (\textit{fine-tuning}) hai mô hình Transformer tiêu biểu là \textbf{PhoBERT} (\texttt{vinai/phobert-base-v2}, mô hình đơn ngữ tiếng Việt tiền huấn luyện ở mức từ đã tách) \citep{nguyen2020phobert} và \textbf{XLM-RoBERTa} (\texttt{xlm-roberta-base}, mô hình đa ngữ tiền huấn luyện bằng SentencePiece không cần tách từ) \citep{conneau2020xlmr}. Nhóm nạp trọng số backbone từ thư viện \texttt{transformers} của HuggingFace, trong khi toàn bộ cơ chế căn chỉnh nhãn từ phụ (\texttt{subword\_align.py}), kiến trúc gộp đa tầng ẩn và chiến lược đóng băng tham số (\texttt{model.py}), cùng quy trình huấn luyện tối ưu bộ nhớ (\texttt{trainer.py}) đều do nhóm tự xây dựng.
+Nhánh 2 tiếp cận bài toán NER tiếng Việt dưới dạng bài toán phân loại chuỗi token (\textit{token classification}) theo hướng học chuyển giao (\textit{transfer learning}) bằng cách tinh chỉnh (\textit{fine-tuning}) hai mô hình Transformer encoder tiêu biểu:
+\begin{itemize}
+    \item \textbf{PhoBERT} (\texttt{vinai/phobert-base-v2}) \citep{nguyen2020phobert}: mô hình đơn ngữ tiếng Việt dựa trên kiến trúc RoBERTa (12 tầng Transformer, 12 đầu chú ý mỗi tầng, kích thước ẩn $H=768$, kích thước đầu chú ý $d_k=64$), sử dụng bộ tách từ BPE kích thước từ điển 64.000 mục (135,01 triệu tham số ở tác vụ 9 nhãn) và được tiền huấn luyện trên ngữ liệu tiếng Việt đã tách từ bằng RDRSegmenter/VnCoreNLP \citep{nguyen2018rdr, vu2018vncorenlp}.
+    \item \textbf{XLM-RoBERTa} (\texttt{xlm-roberta-base}) \citep{conneau2020xlmr}: mô hình đa ngữ (12 tầng, 12 đầu chú ý, $H=768$, $d_k=64$), sử dụng bộ tách từ SentencePiece Unigram với từ điển 250.002 mục (278,05 triệu tham số ở tác vụ 9 nhãn), nhận trực tiếp văn bản thô không yêu cầu bước tách từ trước.
+\end{itemize}
+Nhóm nạp trọng số encoder tiền huấn luyện từ thư viện \texttt{transformers} (HuggingFace), trong khi toàn bộ luồng căn chỉnh nhãn từ gốc -- từ phụ (\texttt{subword\_align.py}), kiến trúc gộp đa tầng ẩn và cơ chế đóng băng tham số (\texttt{model.py}), quy trình huấn luyện tối ưu bộ nhớ (\texttt{trainer.py}), trích xuất bản đồ chú ý (\texttt{attention\_viz.py}) và giao diện suy luận đóng gói (\texttt{predictor.py}) đều được nhóm tự cài đặt trong \texttt{src/models/pretrained/}.
 
 \paragraph{Căn chỉnh nhãn từ gốc -- từ phụ (\textit{Subword Alignment}).}
-Các bộ tách từ phụ như BPE (PhoBERT) hoặc SentencePiece (XLM-R) có thể tách một token gốc $x_i$ thành $k \ge 1$ từ phụ $(s_{i,1}, s_{i,2}, \dots, s_{i,k})$. Trong \texttt{subword\_align.py}, nhóm triển khai luồng xử lý thống nhất cho cả \textit{Fast Tokenizer} (khai thác trực tiếp \texttt{encoding.word\_ids()} với XLM-R) và \textit{Slow Tokenizer} (mã hóa từng token gốc rồi ánh xạ chỉ số từ thủ công với \texttt{PhobertTokenizer}). Nhãn huấn luyện $\tilde{y}_{i,j}$ tại từng vị trí từ phụ được gán theo quy tắc:
+Các bộ tách từ phụ như BPE (PhoBERT) hoặc SentencePiece (XLM-R) có thể phân rã một token gốc $x_i$ thành $k \ge 1$ từ phụ $(s_{i,1}, s_{i,2}, \dots, s_{i,k})$. Trong \texttt{subword\_align.py}, nhóm triển khai luồng ánh xạ thống nhất cho cả \textit{Fast Tokenizer} (khai thác trực tiếp \texttt{encoding.word\_ids()} với \texttt{XLMRobertaTokenizerFast}) và \textit{Slow Tokenizer} (mã hóa độc lập từng token gốc rồi dựng mảng chỉ số từ thủ công với \texttt{PhobertTokenizer}). Nhãn huấn luyện $\tilde{y}_{i,j}$ tại từng vị trí từ phụ được gán theo quy ước từ phụ đầu tiên (\textit{first-subword labeling}):
 \begin{equation}
     \tilde{y}_{i,j} =
     \begin{cases}
@@ -48,24 +53,31 @@ Các bộ tách từ phụ như BPE (PhoBERT) hoặc SentencePiece (XLM-R) có t
         -100 & \text{nếu } j > 1 \text{ hoặc là token đặc biệt / đệm.}
     \end{cases}
 \end{equation}
-Khi đánh giá và suy luận, hàm \texttt{recover\_word\_predictions} chỉ lấy nhãn dự đoán tại từ phụ đầu tiên của mỗi từ gốc và áp dụng nhãn dự phòng \texttt{O} cho các token bị cắt do giới hạn độ dài tối đa ($L_{\max}=256$), bảo đảm ánh xạ 1--1 chính xác về độ dài câu nguyên bản.
+Ở pha đánh giá và suy luận, hàm \texttt{recover\_word\_predictions} loại bỏ toàn bộ token đặc biệt (\texttt{<s>}, \texttt{</s>}), token đệm và các từ phụ thứ cấp ($j > 1$), chỉ giữ lại nhãn dự đoán tại từ phụ đầu tiên của mỗi token gốc. Với hai trường hợp biên thực tế là token bị cắt vượt ngưỡng độ dài tối đa ($L_{\max}=256$) hoặc token chứa ký tự trắng vô hình bị SentencePiece triệt tiêu thành chuỗi rỗng (như ký tự \texttt{\textbackslash u200b} xuất hiện trong mẫu \texttt{phoner\_*\_test\_01800}), hàm gán nhãn dự phòng \texttt{O} để bảo toàn tuyệt đối thứ tự câu và ánh xạ 1--1 về độ dài câu nguyên bản trước khi chuyển vào mô-đun đánh giá chung \texttt{src/common/metrics.py}. Ngoài ra, trong giao diện suy luận tích hợp demo (\texttt{predictor.py}), các câu dài vượt $L_{\max}$ được tách tự động theo cơ chế cửa sổ trượt chồng lấn (\textit{sliding-window chunking}, \texttt{overlap=16} token) nhằm tránh mất thực thể ở phần cuối văn bản.
 
-\paragraph{Kiến trúc gộp đa tầng ẩn và hàm mất mát.}
-Cho chuỗi đầu vào sau mã hóa có độ dài $L$, backbone Transformer xuất ra tập trạng thái ẩn của toàn bộ các tầng $\mathbf{H}^{(0)}, \mathbf{H}^{(1)}, \dots, \mathbf{H}^{(M)} \in \mathbb{R}^{L \times H}$ ($M=12$, $H=768$). Lớp \texttt{PretrainedNERModel} trong \texttt{model.py} hỗ trợ bốn chiến lược kết hợp tầng ẩn để phục vụ thí nghiệm cắt bỏ:
+\paragraph{Kết hợp tầng ẩn (\textit{Hidden Layer Combination}) và Tầng phân loại.}
+Với chuỗi đầu vào sau mã hóa có độ dài $L$, encoder Transformer trả về trạng thái ẩn của tầng nhúng và toàn bộ $M=12$ tầng mã hóa $\mathbf{H}^{(0)}, \mathbf{H}^{(1)}, \dots, \mathbf{H}^{(M)} \in \mathbb{R}^{L \times H}$. Lớp \texttt{PretrainedNERModel} (\texttt{model.py}) cài đặt bốn chiến lược gộp tầng ẩn:
 \begin{itemize}
-    \item \texttt{last}: sử dụng trực tiếp tầng ẩn cuối cùng $\mathbf{z}_t = \mathbf{h}_t^{(M)} \in \mathbb{R}^{H}$;
-    \item \texttt{concat\_4}: ghép nối 4 tầng ẩn cuối $\mathbf{z}_t = [\mathbf{h}_t^{(M-3)}; \mathbf{h}_t^{(M-2)}; \mathbf{h}_t^{(M-1)}; \mathbf{h}_t^{(M)}] \in \mathbb{R}^{4H}$;
-    \item \texttt{mean\_4}: trung bình cộng 4 tầng ẩn cuối $\mathbf{z}_t = \frac{1}{4}\sum_{l=M-3}^{M} \mathbf{h}_t^{(l)}$;
-    \item \texttt{weighted}: tổng có trọng số softmax học được trên toàn bộ $M+1$ tầng $\mathbf{z}_t = \sum_{l=0}^{M} \alpha_l \mathbf{h}_t^{(l)}$ với $\alpha_l = \text{softmax}(\mathbf{w})_l$.
+    \item \texttt{last}: lấy trực tiếp tầng ẩn cuối $\mathbf{z}_t = \mathbf{h}_t^{(M)} \in \mathbb{R}^{H}$;
+    \item \texttt{concat\_4}: ghép nối 4 tầng ẩn cuối $\mathbf{z}_t = [\mathbf{h}_t^{(M-3)}; \mathbf{h}_t^{(M-2)}; \mathbf{h}_t^{(M-1)}; \mathbf{h}_t^{(M)}] \in \mathbb{R}^{4H}$ (nhằm kết hợp thông tin cú pháp ở các tầng cận cuối với thông tin ngữ nghĩa ở tầng cuối);
+    \item \texttt{mean\_4}: trung bình cộng 4 tầng ẩn cuối $\mathbf{z}_t = \frac{1}{4}\sum_{l=M-3}^{M} \mathbf{h}_t^{(l)} \in \mathbb{R}^{H}$;
+    \item \texttt{weighted}: tổ hợp tuyến tính có trọng số học được trên toàn bộ $M+1$ tầng $\mathbf{z}_t = \sum_{l=0}^{M} \alpha_l \mathbf{h}_t^{(l)}$ với $\alpha_l = \text{softmax}(\mathbf{w})_l$.
 \end{itemize}
-Vector đặc trưng $\mathbf{z}_t$ đi qua lớp \textit{Dropout} ($p=0.2$) và một tầng chiếu tuyến tính sang không gian nhãn $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$. Mô hình tối ưu hàm mất mát \textit{Cross-Entropy} bỏ qua toàn bộ vị trí mang nhãn $-100$:
+Vector biểu diễn $\mathbf{z}_t \in \mathbb{R}^{D}$ ($D=4H=3.072$ với \texttt{concat\_4} và $D=H=768$ với ba chiến lược còn lại) đi qua tầng phân loại (\textit{classification head}) gồm lớp điều chuẩn \textit{Dropout} ($p=0{,}2$) và một phép chiếu tuyến tính $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$ (bổ sung 6.921 tham số ở chế độ \texttt{last} hoặc 27.657 tham số ở chế độ \texttt{concat\_4} trên VLSP 9 nhãn). Mô hình tối ưu hàm mất mát \textit{Cross-Entropy} bỏ qua toàn bộ vị trí mang nhãn $-100$:
 \begin{equation}
     \mathcal{L}_{\text{PLM}} = -\frac{1}{|\Omega|} \sum_{t \in \Omega} \log \frac{\exp(o_{t, \tilde{y}_t})}{\sum_{c=1}^{|\mathcal{Y}|} \exp(o_{t, c})},
 \end{equation}
-trong đó $\Omega = \{t \in \{1, \dots, L\} \mid \tilde{y}_t \neq -100\}$ là tập các vị trí từ phụ đầu tiên hợp lệ.
+với $\Omega = \{t \in \{1, \dots, L\} \mid \tilde{y}_t \neq -100\}$ là tập các vị trí từ phụ đầu tiên hợp lệ.
 
-\paragraph{Chiến lược đóng băng và tinh chỉnh tối ưu.}
-Trong \texttt{trainer.py}, nhóm triển khai cả hai chế độ huấn luyện: (i) \textit{mô hình cơ sở đóng băng thân} (\texttt{freeze\_entire\_encoder=True}, chỉ cập nhật 6.921 tham số của tầng phân loại tuyến tính) và (ii) \textit{tinh chỉnh toàn phần} (mở khóa toàn bộ 135,0M tham số ở PhoBERT và 278,1M tham số ở XLM-R). Bộ tối ưu \texttt{AdamW} áp dụng tốc độ học phân biệt (\textit{differential learning rates}: $\eta_{\text{enc}} = 2\times 10^{-5}$ cho encoder và $\eta_{\text{cls}} = 10^{-4}$ cho tầng phân loại), không áp dụng \textit{weight decay} cho các tham số \texttt{bias} và \texttt{LayerNorm}, kết hợp lịch trình ấm dần tuyến tính (\textit{linear warmup} 10\%), cắt ngưỡng gradient ($1.0$) và huấn luyện độ chính xác hỗn hợp (\textit{Mixed Precision} AMP).
+\paragraph{Chiến lược đóng băng (\textit{Freezing}) và Tinh chỉnh (\textit{Fine-tuning}).}
+Để khảo sát mức độ thích nghi biểu diễn từ miền tiền huấn luyện sang bài toán NER, \texttt{model.py} hỗ trợ linh hoạt bốn cấu hình đóng băng tham số: (i) \textit{đóng băng toàn bộ encoder} (\texttt{freeze\_entire\_encoder=True}, chỉ cập nhật 6.921 tham số của tầng phân loại, tương đương 0,005\% tổng tham số PhoBERT); (ii) \textit{đóng băng tầng nhúng} (\texttt{freeze\_embeddings=True}, chỉ cập nhật 12 tầng encoder và tầng phân loại, tương đương 85,65 triệu / 63,44\% tham số PhoBERT); (iii) \textit{đóng băng từng phần} $K$ tầng encoder thấp nhất (\texttt{freeze\_encoder\_layers=$K$}); và (iv) \textit{tinh chỉnh toàn phần} (mở khóa 100\% tham số). Trong \texttt{trainer.py}, bộ tối ưu \texttt{AdamW} \citep{loshchilov2019decoupled} áp dụng tốc độ học phân biệt (\textit{differential learning rates}: $\eta_{\text{enc}} = 2\times 10^{-5}$ cho encoder và $\eta_{\text{cls}} = 10^{-4}$ cho tầng phân loại), tách nhóm tham số không áp dụng \textit{weight decay} cho các thành phần \texttt{bias} và \texttt{LayerNorm}, hỗ trợ ba lịch trình giảm tốc độ học (\texttt{linear}, \texttt{cosine}, \texttt{constant\_with\_warmup}) với giai đoạn ấm dần 10\%, cắt ngưỡng chuẩn gradient ($1{,}0$), chọn mô hình tốt nhất theo Dev Micro-F1 và huấn luyện độ chính xác hỗn hợp (\textit{Mixed Precision} AMP).
+
+\paragraph{Tổng hợp trọng số chú ý từ phụ về mức từ.}
+Nhằm phục vụ phân tích định tính và định lượng trên câu tiếng Việt trong Mục~\ref{sec:analysis}, mô-đun \texttt{attention\_viz.py} trích xuất tensor trọng số chú ý $\mathbf{A} \in \mathbb{R}^{M \times H_{\text{head}} \times L \times L}$ (với \texttt{output\_attentions=True}, đồng thời bảo toàn nguyên trạng chế độ \texttt{eval()}/\texttt{train()} của mô hình). Để biểu diễn bản đồ chú ý trên đơn vị từ gốc khi một từ $w_i$ gồm tập từ phụ $\mathcal{S}(w_i)$, trước hết mô-đun loại bỏ các vị trí token đặc biệt (\texttt{<s>}, \texttt{</s>}) và ghi nhận riêng tổng khối lượng chú ý bị loại bỏ (\textit{special-token attention sink}), sau đó tổng hợp theo quy tắc \textbf{Key = tổng (\texttt{sum}), Query = trung bình (\texttt{mean})} và chuẩn hóa lại theo hàng:
+\begin{equation}
+    \tilde{A}_{u,v} = \frac{1}{|\mathcal{S}(w_u)|} \sum_{p \in \mathcal{S}(w_u)} \sum_{q \in \mathcal{S}(w_v)} A_{p,q}, \quad \hat{A}_{u,v} = \frac{\tilde{A}_{u,v}}{\sum_{v'=1}^{N} \tilde{A}_{u,v'}}.
+\end{equation}
+Cách cộng theo trục khóa (Key) bảo toàn xác suất cộng dồn của một từ đa từ phụ, còn lấy trung bình theo trục truy vấn (Query) đảm bảo mọi từ gốc có trọng lượng ngang nhau trên bản đồ chú ý.
 
 \subsection{Nhánh 3: Học trong ngữ cảnh với mô hình ngôn ngữ lớn}
 \label{sec:method-llm}
