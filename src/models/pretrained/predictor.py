@@ -28,6 +28,7 @@ Tuân thủ:
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 import logging
 import re
 from pathlib import Path
@@ -173,9 +174,17 @@ def _resolve_device(device: Optional[Union[str, torch.device]] = None) -> torch.
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     requested = torch.device(device)
-    if requested.type == "cuda" and not torch.cuda.is_available():
-        logger.warning("CUDA không khả dụng trên hệ thống này; tự động chuyển sang CPU.")
-        return torch.device("cpu")
+    if requested.type == "cuda":
+        if not torch.cuda.is_available():
+            logger.warning("CUDA không khả dụng trên hệ thống này; tự động chuyển sang CPU.")
+            return torch.device("cpu")
+        if requested.index is not None and requested.index >= torch.cuda.device_count():
+            logger.warning(
+                "Thiết bị '%s' vượt quá số GPU khả dụng (%d); tự động chuyển sang 'cuda:0'.",
+                requested,
+                torch.cuda.device_count(),
+            )
+            return torch.device("cuda:0")
     return requested
 
 
@@ -441,6 +450,7 @@ class PLMPredictor:
 
     @property
     def is_loaded(self) -> bool:
+        """Trả về True nếu model, tokenizer và bảng nhãn id2tag đã được nạp đầy đủ."""
         return self.model is not None and self.tokenizer is not None and len(self.id2tag) > 0
 
     def _ensure_loaded(self) -> None:
@@ -478,18 +488,26 @@ class PLMPredictor:
         return _tokenize_syllables(text)
 
     @torch.inference_mode()
-    def _infer_window(self, tokens: List[str]) -> List[str]:
-        """Suy luận một cửa sổ tokens đảm bảo vừa trong max_seq_len subwords."""
-        input_ids_list, attention_mask_list, word_ids = tokenize_and_get_word_ids(
-            tokenizer=self.tokenizer,
-            tokens=tokens,
-            max_length=self.max_seq_len,
-        )
+    def _infer_window(
+        self,
+        tokens: List[str],
+        pretokenized: Optional[Tuple[List[int], List[int], List[Optional[int]]]] = None,
+    ) -> List[str]:
+        """Suy luận một cửa sổ tokens đảm bảo vừa trong max_seq_len subwords (tái sử dụng kết quả tokenize nếu có)."""
+        if pretokenized is not None:
+            input_ids_list, attention_mask_list, word_ids = pretokenized
+        else:
+            input_ids_list, attention_mask_list, word_ids = tokenize_and_get_word_ids(
+                tokenizer=self.tokenizer,
+                tokens=tokens,
+                max_length=self.max_seq_len,
+            )
         input_ids = torch.tensor([input_ids_list], dtype=torch.long, device=self.device)          # [1, L]
         attention_mask = torch.tensor([attention_mask_list], dtype=torch.long, device=self.device)  # [1, L]
 
         self.model.eval()
-        with torch.amp.autocast("cuda", enabled=self.use_amp):
+        amp_ctx = torch.amp.autocast("cuda") if self.use_amp else nullcontext()
+        with amp_ctx:
             outputs = self.model(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
@@ -509,67 +527,85 @@ class PLMPredictor:
     def predict_tokens(self, tokens: Sequence[str]) -> List[str]:
         """
         Dự đoán chuỗi nhãn BIO cho danh sách token gốc (luồng eval / phân tích lỗi).
-        Tự động chia cửa sổ (chunking) khi câu quá dài vượt quá `max_seq_len` subwords
-        để không bao giờ lỗi vượt vị trí embedding và không bỏ sót thực thể cuối câu.
+        Bảo toàn tuyệt đối ánh xạ 1-1 (`len(pred_tags) == len(tokens)`), kể cả khi có
+        token rỗng/khoảng trắng, và tự động chia cửa sổ (chunking) khi câu dài vượt
+        `max_seq_len` subwords để không bỏ sót thực thể cuối câu.
         """
         self._ensure_loaded()
         if tokens is None:
             return []
         if not isinstance(tokens, (list, tuple)):
             raise TypeError(f"tokens phải là list/tuple các chuỗi, nhận {type(tokens).__name__}")
-        tok_list = [str(t) for t in tokens if str(t) != ""]
-        if not tok_list:
+        if len(tokens) == 0:
             return []
 
-        # Thử tokenize toàn câu 1 lần để kiểm tra có vượt max_seq_len hay không
-        _, _, word_ids = tokenize_and_get_word_ids(
+        # Tách chỉ số token hợp lệ để giữ nguyên độ dài 1-1 ngay cả khi đầu vào chứa token rỗng ""
+        valid_indices: List[int] = []
+        tok_list: List[str] = []
+        for idx, raw_tok in enumerate(tokens):
+            tok_str = str(raw_tok)
+            if tok_str != "":
+                valid_indices.append(idx)
+                tok_list.append(tok_str)
+
+        if not tok_list:
+            return ["O"] * len(tokens)
+
+        # Tokenize toàn câu đúng 1 lần: nếu nằm gọn trong 1 cửa sổ thì tái sử dụng trực tiếp (không tokenize lại)
+        pretokenized = tokenize_and_get_word_ids(
             tokenizer=self.tokenizer,
             tokens=tok_list,
             max_length=self.max_seq_len,
         )
+        word_ids = pretokenized[2]
         covered_ids = {w for w in word_ids if w is not None}
-        # Nếu toàn bộ tokens nằm gọn trong 1 cửa sổ (hoặc chỉ khuyết ký tự zero-width như \u200b), suy luận 1 lượt
         if len(word_ids) < self.max_seq_len or (len(tok_list) - 1) in covered_ids:
-            return self._infer_window(tok_list)
+            valid_tags = self._infer_window(tok_list, pretokenized=pretokenized)
+        else:
+            # Câu quá dài (> max_seq_len subwords): chia cửa sổ theo bước an toàn (có overlap ngữ cảnh 16 tokens)
+            valid_tags = ["O"] * len(tok_list)
+            start = 0
+            overlap = 16
+            while start < len(tok_list):
+                sub_tokens = tok_list[start:]
+                sub_tok_res = tokenize_and_get_word_ids(
+                    tokenizer=self.tokenizer,
+                    tokens=sub_tokens,
+                    max_length=self.max_seq_len,
+                )
+                wids = sub_tok_res[2]
+                valid_wids = [w for w in wids if w is not None]
+                if not valid_wids:
+                    valid_tags[start] = self._infer_window([tok_list[start]])[0]
+                    start += 1
+                    continue
 
-        # Câu quá dài (> max_seq_len subwords): chia cửa sổ theo bước an toàn (có overlap ngữ cảnh 16 tokens)
-        all_tags: List[str] = ["O"] * len(tok_list)
-        start = 0
-        overlap = 16
-        # Dự phòng kích thước cửa sổ ban đầu an toàn
-        while start < len(tok_list):
-            # Tìm điểm kết thúc lớn nhất sao cho không bị truncate
-            sub_tokens = tok_list[start:]
-            _, _, wids = tokenize_and_get_word_ids(
-                tokenizer=self.tokenizer,
-                tokens=sub_tokens,
-                max_length=self.max_seq_len,
-            )
-            valid_wids = [w for w in wids if w is not None]
-            if not valid_wids:
-                # Token đơn lẻ cực dài vượt quá max_seq_len -> xử lý riêng 1 token
-                all_tags[start] = self._infer_window([tok_list[start]])[0]
-                start += 1
-                continue
+                max_local_wid = max(valid_wids)
+                is_last_chunk = (start + max_local_wid + 1 >= len(tok_list))
+                chunk_len = (max_local_wid + 1) if is_last_chunk else max(1, max_local_wid)
+                chunk_tokens = tok_list[start : start + chunk_len]
+                # Nếu là chunk cuối thì tái sử dụng ngay sub_tok_res, tránh tokenize lại lần nữa
+                chunk_preds = self._infer_window(
+                    chunk_tokens,
+                    pretokenized=sub_tok_res if is_last_chunk else None,
+                )
 
-            max_local_wid = max(valid_wids)
-            is_last_chunk = (start + max_local_wid + 1 >= len(tok_list))
-            # Nếu chưa phải chunk cuối và có đủ tokens, lùi lại 1 token tránh cắt ngang subword cuối cửa sổ
-            chunk_len = (max_local_wid + 1) if is_last_chunk else max(1, max_local_wid)
-            chunk_tokens = tok_list[start : start + chunk_len]
-            chunk_preds = self._infer_window(chunk_tokens)
+                write_offset = (overlap // 2) if (start > 0 and chunk_len > overlap) else 0
+                for i in range(write_offset, chunk_len):
+                    valid_tags[start + i] = chunk_preds[i]
 
-            # Ghi kết quả: ở vùng overlap (start > 0), giữ nửa đầu của chunk trước và nửa sau của chunk mới
-            write_offset = (overlap // 2) if (start > 0 and chunk_len > overlap) else 0
-            for i in range(write_offset, chunk_len):
-                all_tags[start + i] = chunk_preds[i]
+                if is_last_chunk:
+                    break
+                step = max(1, chunk_len - overlap)
+                start += step
 
-            if is_last_chunk:
-                break
-            step = max(1, chunk_len - overlap)
-            start += step
+        if len(valid_indices) == len(tokens):
+            return valid_tags
 
-        return all_tags
+        full_tags = ["O"] * len(tokens)
+        for orig_idx, tag in zip(valid_indices, valid_tags):
+            full_tags[orig_idx] = tag
+        return full_tags
 
     def predict_sample(self, sample: NERSample) -> NERSample:
         """Nhận một NERSample chuẩn schema.py và trả về NERSample chứa nhãn dự đoán."""
@@ -596,6 +632,7 @@ class PLMPredictor:
                 raise TypeError(msg)
             logger.warning("%s Trả về kết quả rỗng để tránh làm sập demo.", msg)
             return {
+                "sentence": "",
                 "text": "",
                 "tokens": [],
                 "tags": [],
@@ -608,6 +645,7 @@ class PLMPredictor:
 
         if not sentence.strip():
             return {
+                "sentence": sentence,
                 "text": sentence,
                 "tokens": [],
                 "tags": [],
@@ -639,6 +677,7 @@ class PLMPredictor:
             })
 
         return {
+            "sentence": sentence,
             "text": sentence,
             "tokens": tokens,
             "tags": tags,
@@ -711,3 +750,49 @@ def load_predictor(
         segmenter=segmenter,
         max_seq_len=max_seq_len,
     )
+
+
+# Bộ nhớ đệm singleton theo (checkpoint_path, device) giúp hàm predict() cấp module
+# không bao giờ tải lại model/tokenizer ở mỗi lần gọi (đồng bộ API với BiLSTM-CRF của TV1).
+_PREDICTOR_CACHE: Dict[Tuple[str, str], PLMPredictor] = {}
+
+
+def clear_predictor_cache() -> None:
+    """Giải phóng bộ nhớ đệm predictor cấp module (hữu ích cho unit test hoặc đổi thiết bị)."""
+    _PREDICTOR_CACHE.clear()
+
+
+def predict(
+    sentence: str,
+    model_key_or_path: Union[str, Path] = "phobert_vlsp_best",
+    device: Optional[Union[str, torch.device]] = None,
+    segmenter: Optional[WordSegmenter] = None,
+    strict: bool = False,
+) -> List[Dict[str, Any]]:
+    """
+    Hàm suy luận chuẩn cấp module (khớp trực tiếp API mục tiêu & nhánh BiLSTM-CRF của TV1):
+        predict(sentence: str) -> List[Dict[str, Any]]
+
+    Tự động cache instance PLMPredictor theo (checkpoint, device) nên không tải lại model
+    khi gọi nhiều lần liên tiếp trong demo/app.py.
+    """
+    resolved_path = str(Path(PRESET_CHECKPOINTS.get(str(model_key_or_path), str(model_key_or_path))))
+    resolved_dev = str(_resolve_device(device))
+    cache_key = (resolved_path, resolved_dev)
+
+    predictor = _PREDICTOR_CACHE.get(cache_key)
+    if predictor is None:
+        predictor = create_predictor(
+            checkpoint_path=resolved_path,
+            device=resolved_dev,
+            segmenter=segmenter,
+        )
+        _PREDICTOR_CACHE[cache_key] = predictor
+
+    return predictor.predict(sentence, strict=strict)
+
+
+if __name__ == "__main__":
+    sample = "Ông Nguyễn Văn An làm việc tại Bệnh viện Bạch Mai, Hà Nội."
+    print("Câu vào :", sample)
+    print("Thực thể:", predict(sample))

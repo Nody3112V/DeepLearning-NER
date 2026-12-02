@@ -29,8 +29,10 @@ from src.models.pretrained.predictor import (
     _align_tokens_to_raw_text,
     _resolve_device,
     _tokenize_syllables,
+    clear_predictor_cache,
     create_predictor,
     load_predictor,
+    predict as module_predict,
 )
 
 
@@ -282,6 +284,53 @@ class TestPLMPredictorUnit(unittest.TestCase):
         pred_sample = self.predictor.predict_sample(sample)
         self.assertEqual(pred_sample.id, sample.id)
         self.assertEqual(pred_sample.tags, ["O", "B-PER", "O", "B-LOC", "O"])
+
+    def test_09c_empty_token_alignment_single_tokenization_and_cuda_bounds(self):
+        """Regression QA: giữ 1-1 khi có token rỗng, không tokenize 2 lần và fallback GPU index vượt biên."""
+        # 1. Token rỗng trong danh sách tokens vẫn bảo toàn len(tags) == len(tokens)
+        tokens_with_empty = ["Ông", "", "Hà_Nội", ""]
+        tags = self.predictor.predict_tokens(tokens_with_empty)
+        self.assertEqual(len(tags), len(tokens_with_empty))
+        self.assertEqual(tags[1], "O")
+        self.assertEqual(tags[3], "O")
+        self.assertEqual(tags[2], "B-LOC")
+
+        # Toàn bộ là token rỗng -> trả về toàn "O" đúng độ dài
+        self.assertEqual(self.predictor.predict_tokens(["", ""]), ["O", "O"])
+
+        # 2. Câu ngắn chỉ tokenize đúng 1 lần (không double-tokenize giữa predict_tokens và _infer_window)
+        call_count = 0
+        orig_encode = self.tokenizer.encode
+
+        def counting_encode(*args, **kwargs):
+            nonlocal call_count
+            call_count += 1
+            return orig_encode(*args, **kwargs)
+
+        with patch.object(self.tokenizer, "encode", side_effect=counting_encode):
+            _ = self.predictor.predict_tokens(["Ông", "Nguyễn_Văn_A", "ở", "Hà_Nội"])
+        self.assertEqual(call_count, 4, f"Kỳ vọng 4 lần encode (1 lượt), thực tế {call_count}")
+
+        # 3. GPU index vượt quá số GPU khả dụng -> fallback an toàn về cuda:0
+        with patch("torch.cuda.is_available", return_value=True), patch("torch.cuda.device_count", return_value=1):
+            dev = _resolve_device("cuda:99")
+            self.assertEqual(str(dev), "cuda:0")
+
+    def test_09b_module_level_predict_caches_instance_without_reload(self):
+        """Hàm predict() cấp module chỉ nạp model 1 lần và đồng bộ trường 'sentence' với TV1."""
+        clear_predictor_cache()
+        det = self.predictor.predict_detailed("Tôi sống tại Hà Nội.")
+        self.assertEqual(det["sentence"], "Tôi sống tại Hà Nội.")
+        self.assertEqual(det["text"], "Tôi sống tại Hà Nội.")
+
+        with patch("src.models.pretrained.predictor.create_predictor", return_value=self.predictor) as mock_create:
+            out1 = module_predict("Tôi sống tại Hà Nội.", model_key_or_path="phobert_vlsp_best", device="cpu")
+            out2 = module_predict("Ông Nguyễn Văn A ở Đà Nẵng.", model_key_or_path="phobert_vlsp_best", device="cpu")
+            # Chỉ gọi create_predictor đúng 1 lần duy nhất cho nhiều lần predict liên tiếp
+            self.assertEqual(mock_create.call_count, 1)
+            self.assertEqual([(e["text"], e["type"]) for e in out1], [("Hà Nội", "LOC")])
+            self.assertEqual([(e["text"], e["type"]) for e in out2], [("Nguyễn Văn A", "PER"), ("Đà Nẵng", "LOC")])
+        clear_predictor_cache()
 
 
 class TestPLMPredictorRealCheckpoints(unittest.TestCase):
