@@ -14,7 +14,7 @@
 | Model | Granularity | Precision (%) | Recall (%) | Micro-F1 (%) | Macro-F1 (%) | Char-Unified F1 (%) | Runtime (s) | Peak VRAM (MB) | Avg Tokens | Avg Subwords (Fertility) | Max SW |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **BiLSTM (TV1)** (`baseline_bilstm_word`) | `word` | 86.61 | 89.71 | **88.13** | 83.00 | 88.08 | 236.3 | N/A (CPU/TV1) | 28.56 | N/A (Word+Char) | 162 |
-| **BiLSTM-CNN-CRF (TV1)** (`bilstm_cnn_crf_phoner_word`) | `word` | 93.23 | 92.09 | **92.66** | 89.16 | 92.57 | 952.6 | N/A (CPU/TV1) | 28.56 | N/A (Word+Char) | 162 |
+| **BiLSTM-CharLSTM-CRF (TV1)** (`ablation_bilstm_char_lstm_crf`) | `word` | 93.55 | 92.59 | **93.07** | 89.70 | 93.01 | 1495.1 | N/A (CPU/TV1) | 28.56 | N/A (Word+Char) | 162 |
 | **PhoBERT-base-v2** (`exp15_phobert_phoner_word`) | `word` | 92.75 | 94.90 | **93.81** | 89.05 | 93.69 | 327.1 | 5910.6 | 28.56 | 32.20 (1.06×) | 177 |
 | **PhoBERT-base-v2** (`exp16_phobert_phoner_syllable`) | `syllable` | 91.61 | 93.93 | **92.76** | 86.14 | 92.76 | 286.1 | 6765.5 | 36.12 | 39.52 (1.04×) | 194 |
 | **XLM-RoBERTa-base** (`exp17_xlmr_phoner_syllable`) | `syllable` | 93.16 | 95.07 | **94.11** | 91.45 | 94.11 | 1599.0 | 10372.8 | 36.12 | 45.06 (1.19×) | 233 |
@@ -30,6 +30,6 @@
 | `phoner_phobert_word_vs_syllable` | 93.81 | 92.76 | **+1.05%** | [+0.64%, +1.48%] | 0.0000 | Có ý nghĩa (p < 0.05) |
 | `phoner_xlmr_syllable_vs_word` | 94.11 | 93.86 | **+0.24%** | [-0.08%, +0.61%] | 0.1500 | Không có ý nghĩa |
 | `phoner_phobert_word_vs_xlmr_syllable` | 93.81 | 94.11 | **-0.30%** | [-0.69%, +0.07%] | 0.1160 | Không có ý nghĩa |
-| `phoner_phobert_word_vs_bilstm_crf` | 93.81 | 92.66 | **+1.15%** | [+0.69%, +1.61%] | 0.0000 | Có ý nghĩa (p < 0.05) |
-| `phoner_xlmr_syllable_vs_bilstm_crf` | 94.11 | 92.66 | **+1.45%** | [+1.01%, +1.88%] | 0.0000 | Có ý nghĩa (p < 0.05) |
-| `phoner_xlmr_word_vs_bilstm_crf` | 93.86 | 92.66 | **+1.21%** | [+0.73%, +1.65%] | 0.0000 | Có ý nghĩa (p < 0.05) |
+| `phoner_phobert_word_vs_bilstm_crf` | 93.81 | 93.07 | **+0.74%** | [+0.28%, +1.20%] | 0.0000 | Có ý nghĩa (p < 0.05) |
+| `phoner_xlmr_syllable_vs_bilstm_crf` | 94.11 | 93.07 | **+1.04%** | [+0.65%, +1.43%] | 0.0000 | Có ý nghĩa (p < 0.05) |
+| `phoner_xlmr_word_vs_bilstm_crf` | 93.86 | 93.07 | **+0.79%** | [+0.37%, +1.20%] | 0.0000 | Có ý nghĩa (p < 0.05) |

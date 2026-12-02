@@ -690,9 +690,15 @@ def main() -> None:
     if missing_files:
         raise FileNotFoundError(f"Thiếu file dự đoán: {missing_files}")
 
-    # Nạp tokenizer để đo chính xác độ dài chuỗi subword
-    tok_phobert = AutoTokenizer.from_pretrained("vinai/phobert-base-v2", use_fast=False, local_files_only=True)
-    tok_xlmr = AutoTokenizer.from_pretrained("xlm-roberta-base", use_fast=True, local_files_only=True)
+    # Nạp tokenizer để đo chính xác độ dài chuỗi subword (ưu tiên cache cục bộ, fallback tải online)
+    def _load_tok(name: str, use_fast: bool):
+        try:
+            return AutoTokenizer.from_pretrained(name, use_fast=use_fast, local_files_only=True)
+        except OSError:
+            return AutoTokenizer.from_pretrained(name, use_fast=use_fast)
+
+    tok_phobert = _load_tok("vinai/phobert-base-v2", use_fast=False)
+    tok_xlmr = _load_tok("xlm-roberta-base", use_fast=True)
     phobert_cache: Dict[str, int] = {}
 
     # Đọc các tập gold chính thức (dùng chung)
