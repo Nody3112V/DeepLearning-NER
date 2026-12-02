@@ -854,7 +854,7 @@
             "support": 193
           }
         },
-        "macro_f1": 0.914507135728201
+        "macro_f1": 0.9145071357282012
       },
       "resources": {
         "runtime_s": 1598.9687316417694,
@@ -894,7 +894,7 @@
         "fn": 578,
         "support": 11735
       },
-      "char_unified_macro_f1": 0.914507135728201,
+      "char_unified_macro_f1": 0.9145071357282012,
       "vlsp_word_to_syllable_projected_f1": null
     },
     {
@@ -1013,7 +1013,7 @@
             "support": 193
           }
         },
-        "macro_f1": 0.9103723345910282
+        "macro_f1": 0.9103723345910281
       },
       "resources": {
         "runtime_s": 3577.14018201828,
@@ -1053,7 +1053,7 @@
         "fn": 637,
         "support": 11735
       },
-      "char_unified_macro_f1": 0.9086307756947196,
+      "char_unified_macro_f1": 0.9086307756947194,
       "vlsp_word_to_syllable_projected_f1": null
     }
   ],
@@ -1188,139 +1188,139 @@
         "fn": 1214,
         "support": 11735
       },
-      "char_unified_macro_f1": 0.829911167265131
+      "char_unified_macro_f1": 0.8299111672651309
     },
     {
-      "exp_id": "bilstm_cnn_crf_phoner_word",
-      "label": "BiLSTM-CNN-CRF (TV1)",
-      "model_short": "BiLSTM-CNN-CRF (TV1)",
+      "exp_id": "ablation_bilstm_char_lstm_crf",
+      "label": "BiLSTM-CharLSTM-CRF (TV1)",
+      "model_short": "BiLSTM-CharLSTM-CRF (TV1)",
       "dataset": "phoner_covid19",
       "granularity": "word",
       "gold_path": "data/processed/phoner_covid19/word/test.jsonl",
       "pred_path": "outputs/predictions/bilstm_crf_test.jsonl",
-      "log_dir": "outputs/logs/bilstm_cnn_crf_phoner_word",
+      "log_dir": "outputs/logs/ablation_bilstm_char_lstm_crf",
       "metrics": {
         "overall": {
-          "precision": 0.9322808833678399,
-          "recall": 0.9209203238176396,
-          "f1": 0.9265657821408668,
-          "tp": 10807,
-          "fp": 785,
-          "fn": 928,
+          "precision": 0.9355144210073181,
+          "recall": 0.925948018747337,
+          "f1": 0.9307066381156316,
+          "tp": 10866,
+          "fp": 749,
+          "fn": 869,
           "support": 11735
         },
         "per_type": {
           "AGE": {
-            "precision": 0.9382303839732888,
-            "recall": 0.9656357388316151,
-            "f1": 0.9517358171041491,
-            "tp": 562,
-            "fp": 37,
-            "fn": 20,
+            "precision": 0.9604130808950087,
+            "recall": 0.9587628865979382,
+            "f1": 0.9595872742906278,
+            "tp": 558,
+            "fp": 23,
+            "fn": 24,
             "support": 582
           },
           "DATE": {
-            "precision": 0.9807807807807808,
-            "recall": 0.9873035066505441,
-            "f1": 0.9840313347393793,
-            "tp": 1633,
-            "fp": 32,
-            "fn": 21,
+            "precision": 0.9820143884892086,
+            "recall": 0.9903264812575574,
+            "f1": 0.9861529199277542,
+            "tp": 1638,
+            "fp": 30,
+            "fn": 16,
             "support": 1654
           },
           "GENDER": {
-            "precision": 0.9059304703476483,
-            "recall": 0.9588744588744589,
-            "f1": 0.9316508937960043,
-            "tp": 443,
-            "fp": 46,
-            "fn": 19,
+            "precision": 0.9540481400437637,
+            "recall": 0.9437229437229437,
+            "f1": 0.9488574537540806,
+            "tp": 436,
+            "fp": 21,
+            "fn": 26,
             "support": 462
           },
           "JOB": {
-            "precision": 0.7185185185185186,
-            "recall": 0.5606936416184971,
-            "f1": 0.6298701298701299,
-            "tp": 97,
-            "fp": 38,
-            "fn": 76,
+            "precision": 0.7583333333333333,
+            "recall": 0.5260115606936416,
+            "f1": 0.6211604095563139,
+            "tp": 91,
+            "fp": 29,
+            "fn": 82,
             "support": 173
           },
           "LOCATION": {
-            "precision": 0.9256012587098225,
-            "recall": 0.9272686331907228,
-            "f1": 0.9264341957255343,
-            "tp": 4118,
-            "fp": 331,
-            "fn": 323,
+            "precision": 0.9207505518763797,
+            "recall": 0.9392028822337312,
+            "f1": 0.9298851855980381,
+            "tp": 4171,
+            "fp": 359,
+            "fn": 270,
             "support": 4441
           },
           "NAME": {
-            "precision": 0.9366666666666666,
-            "recall": 0.8836477987421384,
-            "f1": 0.9093851132686084,
-            "tp": 281,
-            "fp": 19,
-            "fn": 37,
+            "precision": 0.9586206896551724,
+            "recall": 0.8742138364779874,
+            "f1": 0.9144736842105264,
+            "tp": 278,
+            "fp": 12,
+            "fn": 40,
             "support": 318
           },
           "ORGANIZATION": {
-            "precision": 0.8769448373408769,
-            "recall": 0.8041504539559015,
-            "f1": 0.8389715832205684,
-            "tp": 620,
-            "fp": 87,
-            "fn": 151,
+            "precision": 0.8884239888423989,
+            "recall": 0.8261997405966277,
+            "f1": 0.8561827956989247,
+            "tp": 637,
+            "fp": 80,
+            "fn": 134,
             "support": 771
           },
           "PATIENT_ID": {
-            "precision": 0.9718518518518519,
-            "recall": 0.9815461346633416,
-            "f1": 0.9766749379652606,
-            "tp": 1968,
-            "fp": 57,
-            "fn": 37,
+            "precision": 0.9705014749262537,
+            "recall": 0.9845386533665835,
+            "f1": 0.977469670710572,
+            "tp": 1974,
+            "fp": 60,
+            "fn": 31,
             "support": 2005
           },
           "SYMPTOM_AND_DISEASE": {
-            "precision": 0.8764478764478765,
-            "recall": 0.7992957746478874,
-            "f1": 0.8360957642725599,
-            "tp": 908,
-            "fp": 128,
-            "fn": 228,
+            "precision": 0.8775510204081632,
+            "recall": 0.7948943661971831,
+            "f1": 0.8341801385681292,
+            "tp": 903,
+            "fp": 126,
+            "fn": 233,
             "support": 1136
           },
           "TRANSPORTATION": {
-            "precision": 0.946524064171123,
-            "recall": 0.917098445595855,
-            "f1": 0.9315789473684212,
-            "tp": 177,
-            "fp": 10,
-            "fn": 16,
+            "precision": 0.9523809523809523,
+            "recall": 0.9326424870466321,
+            "f1": 0.9424083769633508,
+            "tp": 180,
+            "fp": 9,
+            "fn": 13,
             "support": 193
           }
         },
-        "macro_f1": 0.8916428717330616
+        "macro_f1": 0.8970357909278318
       },
       "resources": {
-        "runtime_s": 952.5793693065643,
+        "runtime_s": 1495.1447796821594,
         "max_gpu_memory_mb": null,
-        "best_dev_f1": 0.935410232308312,
+        "best_dev_f1": 0.9367037682714228,
         "best_epoch": null,
-        "num_logged_epochs": 30
+        "num_logged_epochs": 31
       },
       "test_indices_verified": true,
       "char_unified_metrics": {
-        "precision": 0.9314182194616977,
-        "recall": 0.92006817213464,
-        "f1": 0.925708406567497,
-        "tp": 10797,
-        "fp": 795,
-        "fn": 938,
+        "precision": 0.9349117520447697,
+        "recall": 0.9253515125692373,
+        "f1": 0.9301070663811565,
+        "tp": 10859,
+        "fp": 756,
+        "fn": 876,
         "support": 11735
       },
-      "char_unified_macro_f1": 0.8906666688372878
+      "char_unified_macro_f1": 0.896684398719666
     }
   ],
   "paired_bootstrap": {
@@ -1405,198 +1405,46 @@
     "phoner_phobert_word_vs_bilstm_crf": {
       "n_sentences": 3000,
       "f1_a": 0.9380844073793277,
-      "f1_b": 0.9265657821408668,
-      "delta_f1": 0.011518625238460922,
-      "ci95_low": 0.0068848065498932545,
-      "ci95_high": 0.016086773152751678,
+      "f1_b": 0.9307066381156317,
+      "delta_f1": 0.0073777692636960435,
+      "ci95_low": 0.002802241624295271,
+      "ci95_high": 0.012018790621593098,
       "p_value_two_sided": 0.0,
       "significant_005": true,
-      "sentence_a_better": 449,
-      "sentence_b_better": 295,
-      "sentence_ties": 2256
+      "sentence_a_better": 412,
+      "sentence_b_better": 286,
+      "sentence_ties": 2302
     },
     "phoner_xlmr_syllable_vs_bilstm_crf": {
       "n_sentences": 3000,
       "f1_a": 0.9410821981358863,
-      "f1_b": 0.9265657821408668,
-      "delta_f1": 0.014516415995019516,
-      "ci95_low": 0.010125572464867897,
-      "ci95_high": 0.018824530965745268,
+      "f1_b": 0.9307066381156317,
+      "delta_f1": 0.010375560020254637,
+      "ci95_low": 0.006466641657401675,
+      "ci95_high": 0.014338787911702372,
       "p_value_two_sided": 0.0,
       "significant_005": true,
-      "sentence_a_better": 455,
-      "sentence_b_better": 266,
-      "sentence_ties": 2279
+      "sentence_a_better": 408,
+      "sentence_b_better": 261,
+      "sentence_ties": 2331
     },
     "phoner_xlmr_word_vs_bilstm_crf": {
       "n_sentences": 3000,
       "f1_a": 0.9386324280947755,
-      "f1_b": 0.9265657821408668,
-      "delta_f1": 0.012066645953908717,
-      "ci95_low": 0.007257028502538346,
-      "ci95_high": 0.016517605591416514,
+      "f1_b": 0.9307066381156317,
+      "delta_f1": 0.007925789979143838,
+      "ci95_low": 0.0037312398960488323,
+      "ci95_high": 0.012016603348315216,
       "p_value_two_sided": 0.0,
       "significant_005": true,
-      "sentence_a_better": 443,
-      "sentence_b_better": 281,
-      "sentence_ties": 2276
+      "sentence_a_better": 389,
+      "sentence_b_better": 275,
+      "sentence_ties": 2336
     }
   },
   "divergence_examples": {
     "phoner_phobert_word_vs_bilstm_crf": {
       "PhoBERT_word_better": [
-        {
-          "id": "phoner_word_test_00010",
-          "text": "Theo đó , ca bệnh 785 ( bệnh_nhân 785 ) là nam , 42 tuổi , có địa chỉ tại Đức Thượng , Hoài Đức , Hà Nội .",
-          "gold": [
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "nam",
-              "GENDER"
-            ],
-            [
-              "42",
-              "AGE"
-            ],
-            [
-              "Đức Thượng",
-              "LOCATION"
-            ],
-            [
-              "Hoài Đức",
-              "LOCATION"
-            ],
-            [
-              "Hà Nội",
-              "LOCATION"
-            ]
-          ],
-          "PhoBERT_word": [
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "nam",
-              "GENDER"
-            ],
-            [
-              "42",
-              "AGE"
-            ],
-            [
-              "Đức Thượng",
-              "LOCATION"
-            ],
-            [
-              "Hoài Đức",
-              "LOCATION"
-            ],
-            [
-              "Hà Nội",
-              "LOCATION"
-            ]
-          ],
-          "BiLSTM_CRF": [
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "785",
-              "PATIENT_ID"
-            ],
-            [
-              "nam",
-              "GENDER"
-            ],
-            [
-              "42",
-              "AGE"
-            ],
-            [
-              "tại Đức Thượng",
-              "LOCATION"
-            ],
-            [
-              "Hoài Đức",
-              "LOCATION"
-            ],
-            [
-              "Hà Nội",
-              "LOCATION"
-            ]
-          ]
-        },
-        {
-          "id": "phoner_word_test_00011",
-          "text": "Phát_biểu tại cuộc họp , Chủ_tịch UBND tỉnh Thanh_Hoá Nguyễn_Đình_Xứng khẳng_định việc xuất_hiện trường_hợp bà Đ.T.H. tại Sầm_Sơn đã cảnh_báo lỗ_hổng trong công_tác giám_sát , cách_ly các ca bệnh ở Thanh_Hoá .",
-          "gold": [
-            [
-              "UBND tỉnh Thanh_Hoá",
-              "ORGANIZATION"
-            ],
-            [
-              "Đ.T.H.",
-              "NAME"
-            ],
-            [
-              "Sầm_Sơn",
-              "LOCATION"
-            ],
-            [
-              "Thanh_Hoá",
-              "LOCATION"
-            ]
-          ],
-          "PhoBERT_word": [
-            [
-              "UBND tỉnh Thanh_Hoá",
-              "ORGANIZATION"
-            ],
-            [
-              "Đ.T.H.",
-              "NAME"
-            ],
-            [
-              "Sầm_Sơn",
-              "LOCATION"
-            ],
-            [
-              "Thanh_Hoá",
-              "LOCATION"
-            ]
-          ],
-          "BiLSTM_CRF": [
-            [
-              "UBND tỉnh Thanh_Hoá Nguyễn_Đình_Xứng",
-              "ORGANIZATION"
-            ],
-            [
-              "Đ.T.H.",
-              "NAME"
-            ],
-            [
-              "Sầm_Sơn",
-              "LOCATION"
-            ],
-            [
-              "Thanh_Hoá",
-              "LOCATION"
-            ]
-          ]
-        },
         {
           "id": "phoner_word_test_00013",
           "text": "Trong thời_gian ở đây , em đi chơi công_viên SunWorld Đà_Nẵng , siêu_thị Lotte_Mart và ăn_ở một_số quán .",
@@ -1622,12 +1470,116 @@
           ],
           "BiLSTM_CRF": [
             [
-              "Đà_Nẵng",
+              "SunWorld Đà_Nẵng",
               "LOCATION"
             ],
             [
               "siêu_thị Lotte_Mart",
               "LOCATION"
+            ]
+          ]
+        },
+        {
+          "id": "phoner_word_test_00022",
+          "text": "3 . Những người đi chuyến tàu 23h ngày 21 - 7 , số_hiệu SE7 từ thành_phố Đà_Nẵng đến thành_phố Quảng_Ngãi .",
+          "gold": [
+            [
+              "21 - 7",
+              "DATE"
+            ],
+            [
+              "SE7",
+              "TRANSPORTATION"
+            ],
+            [
+              "thành_phố Đà_Nẵng",
+              "LOCATION"
+            ],
+            [
+              "thành_phố Quảng_Ngãi",
+              "LOCATION"
+            ]
+          ],
+          "PhoBERT_word": [
+            [
+              "21 - 7",
+              "DATE"
+            ],
+            [
+              "SE7",
+              "TRANSPORTATION"
+            ],
+            [
+              "thành_phố Đà_Nẵng",
+              "LOCATION"
+            ],
+            [
+              "thành_phố Quảng_Ngãi",
+              "LOCATION"
+            ]
+          ],
+          "BiLSTM_CRF": [
+            [
+              "21 - 7",
+              "DATE"
+            ],
+            [
+              "thành_phố Đà_Nẵng",
+              "LOCATION"
+            ],
+            [
+              "thành_phố Quảng_Ngãi",
+              "LOCATION"
+            ]
+          ]
+        },
+        {
+          "id": "phoner_word_test_00023",
+          "text": "Các ca tiên_lượng nặng gồm bà_cụ 88 tuổi bị tai_biến mạch_máu não , bệnh_nhân người Thuỵ_Điển 64 tuổi ung_thư máu , và bệnh_nhân 71 tuổi người Vĩnh_Phúc ung_thư gan .",
+          "gold": [
+            [
+              "tai_biến mạch_máu não",
+              "SYMPTOM_AND_DISEASE"
+            ],
+            [
+              "ung_thư máu",
+              "SYMPTOM_AND_DISEASE"
+            ],
+            [
+              "Vĩnh_Phúc",
+              "LOCATION"
+            ],
+            [
+              "ung_thư gan",
+              "SYMPTOM_AND_DISEASE"
+            ]
+          ],
+          "PhoBERT_word": [
+            [
+              "tai_biến mạch_máu não",
+              "SYMPTOM_AND_DISEASE"
+            ],
+            [
+              "ung_thư máu",
+              "SYMPTOM_AND_DISEASE"
+            ],
+            [
+              "Vĩnh_Phúc",
+              "LOCATION"
+            ],
+            [
+              "ung_thư gan",
+              "SYMPTOM_AND_DISEASE"
+            ]
+          ],
+          "BiLSTM_CRF": [
+            [
+              "tai_biến mạch_máu não",
+              "SYMPTOM_AND_DISEASE"
+            ],
+            [
+              "ung_thư máu",
+              "SYMPTOM_AND_DISEASE"
             ]
           ]
         }
@@ -1774,60 +1726,76 @@
           ]
         },
         {
-          "id": "phoner_word_test_00105",
-          "text": "Chưa kể những ca bệnh là người tuổi cao , họ có bệnh_lý nền như tiểu_đường , ung_thư vú , tiền_sử động_kinh , mãn_tính nặng … cũng gây khó_khăn cho quá_trình điều_trị .",
+          "id": "phoner_word_test_00084",
+          "text": "\" Bệnh_nhân 603 \" , 21 tuổi , nam du_học học_sinh Mỹ nhập_cảnh hôm 30/7 được cách_ly ngay .",
           "gold": [
             [
-              "tiểu_đường",
-              "SYMPTOM_AND_DISEASE"
+              "603",
+              "PATIENT_ID"
             ],
             [
-              "ung_thư vú",
-              "SYMPTOM_AND_DISEASE"
+              "21",
+              "AGE"
             ],
             [
-              "tiền_sử động_kinh",
-              "SYMPTOM_AND_DISEASE"
+              "nam",
+              "GENDER"
             ],
             [
-              "mãn_tính nặng",
-              "SYMPTOM_AND_DISEASE"
+              "du_học học_sinh",
+              "JOB"
+            ],
+            [
+              "Mỹ",
+              "LOCATION"
+            ],
+            [
+              "30/7",
+              "DATE"
             ]
           ],
           "PhoBERT_word": [
             [
-              "tiểu_đường",
-              "SYMPTOM_AND_DISEASE"
+              "603",
+              "PATIENT_ID"
             ],
             [
-              "ung_thư vú",
-              "SYMPTOM_AND_DISEASE"
+              "21",
+              "AGE"
             ],
             [
-              "động_kinh",
-              "SYMPTOM_AND_DISEASE"
+              "nam",
+              "GENDER"
             ],
             [
-              "mãn_tính nặng",
-              "SYMPTOM_AND_DISEASE"
+              "30/7",
+              "DATE"
             ]
           ],
           "BiLSTM_CRF": [
             [
-              "tiểu_đường",
-              "SYMPTOM_AND_DISEASE"
+              "603",
+              "PATIENT_ID"
             ],
             [
-              "ung_thư vú",
-              "SYMPTOM_AND_DISEASE"
+              "21",
+              "AGE"
             ],
             [
-              "tiền_sử động_kinh",
-              "SYMPTOM_AND_DISEASE"
+              "nam",
+              "GENDER"
             ],
             [
-              "mãn_tính nặng",
-              "SYMPTOM_AND_DISEASE"
+              "du_học học_sinh",
+              "JOB"
+            ],
+            [
+              "Mỹ",
+              "LOCATION"
+            ],
+            [
+              "30/7",
+              "DATE"
             ]
           ]
         }
