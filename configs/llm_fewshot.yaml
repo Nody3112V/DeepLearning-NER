@@ -1,6 +1,8 @@
 # LLM branch (TV3) - zero-shot / few-shot NER with Gemini.
 # Run:  python -m src.models.llm_ner.run_zeroshot --config configs/llm_fewshot.yaml
-# Few-shot sweep (Week 4): add  --n-shot 5 --selection random|bm25|tfidf  (outputs get a {tag}).
+# One few-shot run: add  --n-shot 5 --selection random|bm25|tfidf  (outputs get a {tag}).
+# Week 4 sweep (all k x selection + table/figure):
+#   python -m src.models.llm_ner.sweep --config configs/llm_fewshot.yaml   [--mock noisy | --aggregate-only]
 # Pipeline check without the API:  ... --mock oracle   (or --mock noisy)
 # Score the subset:  python -m src.common.metrics --gold <data.subset.gold_path> --pred <output.predictions_path>
 # The disk cache (outputs/llm_cache/gemini_<model>.jsonl) is handled by api_client.py.
@@ -38,6 +40,14 @@ prompt:
   max_example_len: 60                     # skip train sentences longer than this (shorter prompts)
   example_order: ascending                # most similar example last, right before the query
   include_guidelines: true                # false = type names only (ablation)
+
+sweep:                                    # Week 4: src/models/llm_ner/sweep.py
+  n_shots: [0, 1, 3, 5, 10]               # 0 = zero-shot (run once)
+  selections: [random, bm25]              # random vs similarity; add tfidf if quota allows
+  bootstrap: 1000                         # resamples for the 95% CI / paired test
+  table_path: outputs/tables/llm_fewshot_sweep         # -> .json / .md / .tex
+  figure_path: outputs/figures/llm_fewshot_sweep.png
+  # 9 runs x 100 sentences = 900 requests; cached requests are free on re-runs.
 
 postprocess:
   repeat: all                             # label every occurrence of an entity text (or: first)

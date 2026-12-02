@@ -62,6 +62,8 @@ Thumbs.db
 
 # Nhánh LLM: kết quả chạy thử bằng mô hình giả (--mock), không phải kết quả thật
 outputs/predictions/*.mock-*
+outputs/tables/*.mock-*
+outputs/figures/*.mock-*
 
 # Tệp dự đoán trung gian của các lượt cắt bỏ / tinh chỉnh siêu tham số Tuần 4–5 (chỉ giữ tệp chính thức)
 outputs/predictions/ablation_*_test.jsonl

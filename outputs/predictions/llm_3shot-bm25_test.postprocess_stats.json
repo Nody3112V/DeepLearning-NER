@@ -1,0 +1,156 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "thinking": "low",
+  "prompt_version": "v2",
+  "n_shot": 3,
+  "selection": "bm25",
+  "tag": "3shot-bm25",
+  "mock": null,
+  "n_requested": 100,
+  "n_scored": 100,
+  "api_errors": 0,
+  "stopped_early": null,
+  "finish_reasons": {
+    "STOP": 100
+  },
+  "seconds": 181.4,
+  "client_stats": {
+    "model": "gemini-3.1-flash-lite",
+    "n_responses": 100,
+    "n_ok": 100,
+    "n_bad": 0,
+    "n_from_cache": 71,
+    "n_retries": 0,
+    "mean_latency_s": 4.381448958999972,
+    "median_latency_s": 1.8353050499995334,
+    "max_latency_s": 87.26363540000057,
+    "input_tokens": 106325,
+    "output_tokens": 7372,
+    "thinking_tokens": 11511
+  },
+  "postprocess": {
+    "n_sentences": 100,
+    "n_malformed": 0,
+    "n_repaired": 0,
+    "n_items": 371,
+    "n_items_invalid": 0,
+    "n_invalid_type": 0,
+    "n_duplicates": 1,
+    "n_checked": 370,
+    "n_hallucinated": 0,
+    "n_misaligned": 1,
+    "n_case_insensitive": 0,
+    "n_matched": 369,
+    "n_spans_labeled": 377,
+    "n_spans_dropped_overlap": 8,
+    "n_type_conflicts": 0,
+    "malformed_reasons": {},
+    "malformed_rate": 0.0,
+    "hallucination_rate": 0.0,
+    "unmatched_rate": 0.002702702702702703
+  },
+  "metrics": {
+    "overall": {
+      "precision": 0.9045092838196287,
+      "recall": 0.9472222222222222,
+      "f1": 0.9253731343283582,
+      "tp": 341,
+      "fp": 36,
+      "fn": 19,
+      "support": 360
+    },
+    "per_type": {
+      "AGE": {
+        "precision": 0.84,
+        "recall": 1.0,
+        "f1": 0.9130434782608696,
+        "tp": 21,
+        "fp": 4,
+        "fn": 0,
+        "support": 21
+      },
+      "DATE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 54,
+        "fp": 0,
+        "fn": 0,
+        "support": 54
+      },
+      "GENDER": {
+        "precision": 0.9375,
+        "recall": 0.9375,
+        "f1": 0.9375,
+        "tp": 15,
+        "fp": 1,
+        "fn": 1,
+        "support": 16
+      },
+      "JOB": {
+        "precision": 0.2727272727272727,
+        "recall": 0.75,
+        "f1": 0.39999999999999997,
+        "tp": 3,
+        "fp": 8,
+        "fn": 1,
+        "support": 4
+      },
+      "LOCATION": {
+        "precision": 0.9337748344370861,
+        "recall": 0.9337748344370861,
+        "f1": 0.9337748344370861,
+        "tp": 141,
+        "fp": 10,
+        "fn": 10,
+        "support": 151
+      },
+      "NAME": {
+        "precision": 0.6363636363636364,
+        "recall": 1.0,
+        "f1": 0.7777777777777778,
+        "tp": 7,
+        "fp": 4,
+        "fn": 0,
+        "support": 7
+      },
+      "ORGANIZATION": {
+        "precision": 0.85,
+        "recall": 0.85,
+        "f1": 0.85,
+        "tp": 17,
+        "fp": 3,
+        "fn": 3,
+        "support": 20
+      },
+      "PATIENT_ID": {
+        "precision": 1.0,
+        "recall": 0.9795918367346939,
+        "f1": 0.9896907216494846,
+        "tp": 48,
+        "fp": 0,
+        "fn": 1,
+        "support": 49
+      },
+      "SYMPTOM_AND_DISEASE": {
+        "precision": 0.8571428571428571,
+        "recall": 0.9090909090909091,
+        "f1": 0.8823529411764706,
+        "tp": 30,
+        "fp": 5,
+        "fn": 3,
+        "support": 33
+      },
+      "TRANSPORTATION": {
+        "precision": 0.8333333333333334,
+        "recall": 1.0,
+        "f1": 0.9090909090909091,
+        "tp": 5,
+        "fp": 1,
+        "fn": 0,
+        "support": 5
+      }
+    },
+    "macro_f1": 0.8593230662392598
+  }
+}

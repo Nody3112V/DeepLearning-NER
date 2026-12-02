@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrlrrrrr}
+\toprule
+\textbf{Chọn mẫu} & $k$ & \textbf{Micro-F1} [95\% CI] & \textbf{Macro-F1} & \textbf{Sai định dạng} & \textbf{Không khớp} & \textbf{Độ trễ (s)} & \textbf{Token vào} \\
+\midrule
+-- & 0 & 87.50 {\scriptsize[84.1, 90.7]} & 84.78 & 0.00 & 0.26 & 2.09 & 739 \\
+random & 1 & 88.02 {\scriptsize[84.4, 91.4]} & 84.01 & 0.00 & 0.27 & 1.71 & 841 \\
+bm25 & 1 & 89.96 {\scriptsize[86.3, 92.9]} & 85.72 & 0.00 & 4.76 & 1.85 & 846 \\
+random & 3 & 89.54 {\scriptsize[86.1, 92.6]} & 85.19 & 0.00 & 0.26 & 1.88 & 1033 \\
+bm25 & 3 & 92.54 {\scriptsize[89.6, 95.0]} & 85.93 & 0.00 & 0.27 & 1.84 & 1063 \\
+random & 5 & 88.05 {\scriptsize[84.6, 90.9]} & 83.31 & 0.00 & 0.26 & 1.94 & 1245 \\
+bm25 & 5 & 92.16 {\scriptsize[89.1, 94.8]} & 85.99 & 0.00 & 0.53 & 1.82 & 1288 \\
+random & 10 & 88.98 {\scriptsize[85.3, 92.0]} & 85.32 & 0.00 & 0.27 & 2.31 & 1754 \\
+bm25 & 10 & 92.73 {\scriptsize[89.5, 95.5]} & 90.45 & 0.00 & 0.55 & 2.47 & 1845 \\
+\bottomrule
+\end{tabular}
+\caption{Nhánh LLM (\texttt{gemini-3.1-flash-lite}) trên tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ) theo số mẫu ví dụ $k$ và cách chọn mẫu. F1 mức thực thể (\%), khoảng tin cậy 95\% bằng bootstrap theo câu; sai định dạng: \% câu không đọc được thành danh sách thực thể; không khớp: \% thực thể sinh ra không căn được về token; độ trễ: trung vị mỗi câu (không tính thời gian chờ thử lại); token vào: độ dài câu lệnh trung bình. $^\dagger$ chạy chưa đủ 100 câu.}
+\label{tab:llm-fewshot}
+\end{table*}
