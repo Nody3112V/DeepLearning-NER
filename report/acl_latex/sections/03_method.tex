@@ -8,13 +8,13 @@ Nhánh 1 xây dựng hoàn toàn từ đầu kiến trúc gán nhãn chuỗi k�
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{../../outputs/figures/bilstm_crf_architecture.png}
+\includegraphics[width=0.92\textwidth]{../../outputs/figures/bilstm_crf_architecture.pdf}
 \caption{Kiến trúc mô hình BiLSTM-CharLSTM-CRF tự cài đặt từ đầu cho bài toán NER tiếng Việt (Nhánh 1).}
 \label{fig:bilstm-arch}
 \end{figure*}
 
 \paragraph{Tầng biểu diễn từ và ký tự.}
-Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_i$ được ánh xạ sang vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$) thông qua bảng tra cứu học trực tiếp từ tập huấn luyện, trong đó token đệm \texttt{<PAD>} có chỉ số $0$ (\texttt{padding\_idx=0}) và các từ ngoài từ điển được gán về \texttt{<UNK>}. Để xử lý hiện tượng từ hiếm (OOV) và tận dụng hình thái viết hoa hoặc cấu trúc số của thực thể tiếng Việt (ví dụ tên riêng, mã bệnh nhân), vector từ được ghép nối với vector biểu diễn cấp ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất từ \texttt{char\_encoder.py} (hỗ trợ cả \textbf{Char-CNN} với $d_{\text{char}}=30$, $50$ bộ lọc kích thước $k=3$ kèm \textit{Max-Pooling} và \textbf{Char-LSTM} hai chiều, cùng mặt nạ triệt tiêu các token đệm về $0$):
+Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_i$ được ánh xạ sang vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$) thông qua bảng tra cứu học trực tiếp từ tập huấn luyện, trong đó token đệm \texttt{<PAD>} có chỉ số $0$ (\texttt{padding\_idx=0}) và các từ ngoài từ điển được gán về \texttt{<UNK>}. Để xử lý hiện tượng từ hiếm (OOV) và tận dụng hình thái viết hoa hoặc cấu trúc số của thực thể tiếng Việt (ví dụ tên riêng, mã bệnh nhân), vector từ được ghép nối với vector biểu diễn cấp ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất từ \texttt{char\_encoder.py} (hỗ trợ cả \textbf{Char-CNN} với $d_{\text{char}}=30$, $50$ hoặc $100$ bộ lọc kích thước $k=3$ kèm \textit{Max-Pooling} che ký tự đệm, và \textbf{Char-LSTM} hai chiều $50\text{d}\times 2 \Rightarrow d_c=100$, cùng mặt nạ triệt tiêu hoàn toàn các token đệm về $0$ bằng \texttt{torch.where}):
 \begin{equation}
     \mathbf{u}_i = \left[\,\mathbf{e}^{\text{word}}(x_i) \,;\, \mathbf{e}^{\text{char}}(x_i)\,\right] \in \mathbb{R}^{d_w + d_c}.
 \end{equation}
@@ -32,7 +32,7 @@ với tổng kích thước ẩn $2d_h = 256$. Một tầng chiếu tuyến tín
     s(\mathbf{x}, \mathbf{y}) &= a_{\text{start}, y_1} + \sum_{t=1}^{n} P_{t, y_t} + \sum_{t=2}^{n} A_{y_{t-1}, y_t} + a_{y_n, \text{end}}, \\
     \mathcal{L}_{\text{CRF}} &= \log \sum_{\tilde{\mathbf{y}} \in \mathcal{Y}^n} \exp s(\mathbf{x}, \tilde{\mathbf{y}}) - s(\mathbf{x}, \mathbf{y}).
 \end{align}
-Hàm phân hoạch $\log Z(\mathbf{x})$ được tính chính xác bằng thuật toán quy hoạch động \textbf{Forward} trên miền \textit{log-sum-exp} kết hợp mặt nạ \texttt{mask} theo từng bước thời gian, và quá trình suy luận tìm chuỗi nhãn tối ưu $\hat{\mathbf{y}} = \arg\max_{\tilde{\mathbf{y}}} s(\mathbf{x}, \tilde{\mathbf{y}})$ sử dụng thuật toán \textbf{Viterbi} có truy vết ngược (\textit{backtracking}) kèm mặt nạ ràng buộc chuyển tiếp BIO hợp lệ (phạt $-10^4$ cho các cung \texttt{START}$\to$\texttt{I-}, \texttt{O}$\to$\texttt{I-} và \texttt{*-X}$\to$\texttt{I-Y} với $X\neq Y$) với độ phức tạp $\mathcal{O}(n \cdot |\mathcal{Y}|^2)$. Toàn bộ thuật toán Forward, Viterbi và ràng buộc BIO đã được kiểm chứng khớp tuyệt đối với cách tính vét cạn trong bộ kiểm thử đơn vị \texttt{tests\_bilstm.py}.
+Hàm phân hoạch $\log Z(\mathbf{x})$ được tính chính xác bằng thuật toán quy hoạch động \textbf{Forward} trên miền \textit{log-sum-exp} kết hợp mặt nạ \texttt{mask} theo từng bước thời gian (không cưỡng bức cứng khi huấn luyện để ma trận $\mathbf{A}$ học tự nhiên phân bố chuyển tiếp từ dữ liệu), và quá trình suy luận tìm chuỗi nhãn tối ưu $\hat{\mathbf{y}} = \arg\max_{\tilde{\mathbf{y}}} s(\mathbf{x}, \tilde{\mathbf{y}})$ sử dụng thuật toán \textbf{Viterbi} có truy vết ngược (\textit{backtracking}) kèm mặt nạ ràng buộc chuyển tiếp BIO hợp lệ (phạt $-10^4$ cho các cung \texttt{START}$\to$\texttt{I-}, \texttt{O}$\to$\texttt{I-} và \texttt{*-X}$\to$\texttt{I-Y} với $X\neq Y$) với độ phức tạp $\mathcal{O}(n \cdot |\mathcal{Y}|^2)$. Toàn bộ thuật toán Forward, Viterbi và ràng buộc BIO đã được kiểm chứng khớp tuyệt đối với cách tính vét cạn trong bộ kiểm thử đơn vị \texttt{tests\_bilstm.py}.
 
 \subsection{Nhánh 2: Tinh chỉnh Mô hình Ngôn ngữ Tiền huấn luyện (PhoBERT và XLM-RoBERTa)}
 \label{sec:method-plm}

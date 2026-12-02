@@ -39,7 +39,7 @@ Toàn bộ các nhánh mô hình đều sử dụng chung mô-đun chấm điể
 
 \paragraph{Cấu hình siêu tham số và phần cứng.}
 \begin{itemize}
-    \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-CNN-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, Char-CNN ($d_{\text{char}} = 30$, 50 bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0.5$, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0.5$, patience $2$), cắt gradient $5.0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (seed $= 42$).
+    \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-Char-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, biểu diễn ký tự Char-LSTM hai chiều ($d_{\text{char}} = 30$, $50\text{d}\times 2 = 100\text{d}$; cấu hình tối ưu sau tinh chỉnh Tuần 4) hoặc Char-CNN ($50$/$100$ bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0{,}5$, tầng CRF kèm giải mã Viterbi ràng buộc BIO, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0{,}5$, patience $2$), cắt gradient $5{,}0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (\texttt{seed=42}). Toàn bộ Nhánh 1 được huấn luyện trên GPU NVIDIA RTX 4050 Laptop (6\,GB VRAM), chỉ tiêu thụ \textbf{125--168\,MB VRAM đỉnh} (nhẹ hơn 35--80 lần so với PLM) với thời gian chạy 4--16 phút/lượt.
     \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Toàn bộ 12 lượt thực nghiệm của Nhánh 2 được huấn luyện trên cùng một GPU NVIDIA GeForce RTX 4060 Laptop (8 GB VRAM chuyên dụng, PyTorch CUDA kèm \textit{Mixed Precision} AMP) với hạt giống cố định \texttt{seed=42}, độ dài chuỗi tối đa $L_{\max} = 256$, \texttt{batch\_size = 32}, tối ưu bằng \texttt{AdamW} ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, \textit{weight decay} $= 0{,}01$, không suy giảm trên \texttt{bias}/\texttt{LayerNorm}), ấm dần (\textit{warmup}) $10\%$, \textit{classifier dropout} $= 0{,}2$ và cắt gradient $1{,}0$. Trên VLSP 2016, các thí nghiệm chạy trong 4 epoch (\textit{early stopping patience} $= 2$); trên PhoNER\_COVID19, các thí nghiệm chạy trong 6 epoch (\textit{patience} $= 3$). Ghi nhận đỉnh bộ nhớ GPU (\texttt{torch.cuda.max\_memory\_allocated}): PhoBERT tinh chỉnh toàn phần tiêu thụ $4.482,4$--$6.765,5$\,MB ($286,1$--$610,4$\,s/lượt), còn XLM-R tiêu thụ $7.249,5$--$10.563,2$\,MB ($1.479,8$--$3.577,1$\,s/lượt; mức vượt 8 GB xảy ra do cơ chế tràn sang bộ nhớ GPU chia sẻ của trình điều khiển Windows khi bộ từ điển 250K và độ dài chuỗi từ phụ tăng cao).
 \end{itemize}
 
@@ -55,20 +55,22 @@ Bảng~\ref{tab:milestone-results} tổng hợp kết quả trên tập kiểm t
 \hline
 \textbf{Bộ dữ liệu} & \textbf{Mô hình (Cấp độ)} & \textbf{Precision} & \textbf{Recall} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
 \hline
-\multirow{6}{*}{\textbf{PhoNER\_COVID19}}
+\multirow{7}{*}{\textbf{PhoNER\_COVID19}}
   & Baseline BiLSTM (Word, Tuần 2) & 86,61 & 89,71 & 88,13 & 83,00 \\
-  & BiLSTM-CNN-CRF tự cài đặt (Word, Tuần 3) & 93,23 & 92,09 & 92,66 & 89,16 \\
+  & BiLSTM-CharLSTM-CRF tự cài đặt (Word, tối ưu) & \textbf{93,55} & 92,59 & 93,07 & 89,70 \\
+  & BiLSTM-CharLSTM-CRF tự cài đặt (Syllable) & 92,91 & 92,56 & 92,73 & 89,12 \\
   & PhoBERT-base-v2 (\texttt{last}, Word) & 92,75 & 94,90 & 93,81 & 89,05 \\
   & PhoBERT-base-v2 (\texttt{last}, Syllable) & 91,61 & 93,93 & 92,76 & 86,14 \\
-  & XLM-RoBERTa-base (\texttt{last}, Syllable) & 93,16 & 95,07 & \textbf{94,11} & \textbf{91,45} \\
+  & XLM-RoBERTa-base (\texttt{last}, Syllable) & 93,16 & \textbf{95,07} & \textbf{94,11} & \textbf{91,45} \\
   & XLM-RoBERTa-base (\texttt{last}, Word) & 93,05 & 94,69 & 93,86 & 91,04 \\
 \hline
-\multirow{8}{*}{\textbf{VLSP 2016}}
+\multirow{9}{*}{\textbf{VLSP 2016}}
   & Baseline BiLSTM (Word) & 86,65 & 85,98 & 86,31 & 80,82 \\
-  & BiLSTM-CNN-CRF tự cài đặt (Word) & 90,84 & 90,69 & 90,76 & 85,43 \\
+  & BiLSTM-CharLSTM-CRF tự cài đặt (Word, tối ưu) & 91,57 & 92,07 & 91,82 & 87,54 \\
+  & BiLSTM-CharLSTM-CRF tự cài đặt (Syllable) & 89,98 & 89,63 & 89,81 & 85,95 \\
   & PhoBERT-base-v2 (Đóng băng thân, Word, Tuần 2) & 55,38 & 11,97 & 19,69 & 8,78 \\
   & PhoBERT-base-v2 (\texttt{last}, Word) & 93,74 & 94,68 & 94,21 & 89,76 \\
-  & PhoBERT-base-v2 (\texttt{concat\_4}, Word) & 94,14 & 95,34 & \textbf{94,74} & \textbf{91,14} \\
+  & PhoBERT-base-v2 (\texttt{concat\_4}, Word) & \textbf{94,14} & \textbf{95,34} & \textbf{94,74} & \textbf{91,14} \\
   & PhoBERT-base-v2 (\texttt{last}, Syllable) & 91,56 & 93,79 & 92,66 & 86,78 \\
   & XLM-RoBERTa-base (\texttt{last}, Syllable) & 92,98 & 93,96 & 93,47 & 89,25 \\
   & XLM-RoBERTa-base (\texttt{last}, Word) & 92,02 & 93,90 & 92,95 & 88,53 \\
@@ -80,7 +82,7 @@ Bảng~\ref{tab:milestone-results} tổng hợp kết quả trên tập kiểm t
 
 \paragraph{Nhận xét chính và khó khăn kỹ thuật đến mốc Tuần 3.}
 \begin{enumerate}
-    \item \textbf{Đóng góp rõ rệt của Char-CNN và CRF (Nhánh 1):} Bổ sung tầng trích xuất hình thái ký tự và tầng quy hoạch động CRF tự cài đặt giúp Micro-F1 tăng mạnh \textbf{+4,53\%} trên PhoNER\_COVID19 (88,13\% $\to$ 92,66\%; riêng lớp \texttt{NAME} tăng +23,36\%) và \textbf{+4,45\%} trên VLSP 2016 (86,31\% $\to$ 90,76\%; lớp khó \texttt{ORG} tăng +12,65\%).
+    \item \textbf{Đóng góp rõ rệt của Char-LSTM và CRF (Nhánh 1):} Bổ sung tầng trích xuất hình thái ký tự và tầng quy hoạch động CRF tự cài đặt giúp Micro-F1 tăng mạnh \textbf{+4,94\%} trên PhoNER\_COVID19 (88,13\% $\to$ 93,07\%; đạt độ chính xác Precision cao nhất 93,55\%, thậm chí nhỉnh hơn Macro-F1 của PhoBERT mức từ 89,70\% vs. 89,05\%) và \textbf{+5,51\%} trên VLSP 2016 (86,31\% $\to$ 91,82\%).
     \item \textbf{Tầm quan trọng của tinh chỉnh toàn phần và ghép tầng ẩn (Nhánh 2):} Đóng băng toàn bộ thân PhoBERT chỉ đạt 19,69\% F1 do biểu diễn tiền huấn luyện tổng quát chưa phân tách tốt ranh giới nhãn BIO; mở khóa toàn bộ tham số đưa F1 lên 94,21\% và ghép 4 tầng ẩn cuối (\texttt{concat\_4}) nâng đỉnh lên \textbf{94,74\%} trên VLSP 2016. Trên PhoNER\_COVID19, XLM-RoBERTa mức âm tiết đạt cao nhất (\textbf{94,11\%} Micro-F1, \textbf{91,45\%} Macro-F1) nhờ khả năng biểu diễn linh hoạt các mã bệnh nhân, số hiệu chuyến bay và từ mượn y tế.
     \item \textbf{Khó khăn kỹ thuật đã giải quyết:} (i) Xử lý sự không tương thích giữa Slow Tokenizer của PhoBERT và Fast Tokenizer của XLM-R trong căn chỉnh từ phụ; (ii) hiện tượng phình số lượng từ phụ (\textit{fertility}) của XLM-R khi đưa đầu vào có dấu gạch dưới \texttt{\_} (trung bình 2,04 subword/từ trên PhoNER word-level, đẩy VRAM lên 10,56 GB); và (iii) kiểm soát đồng nhất tập kiểm thử cùng giao thức tính F1 giữa các nhánh.
 \end{enumerate}

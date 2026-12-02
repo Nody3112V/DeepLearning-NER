@@ -1,0 +1,13 @@
+% 08_contributions.tex -- Bắt buộc (nằm ngoài giới hạn 8 trang nội dung chính).
+\section*{Đóng góp của Thành viên và Khai báo Sử dụng Công cụ AI}
+
+\paragraph{Phân công và tỷ lệ đóng góp.}
+Khối lượng công việc được phân chia cân đối giữa ba thành viên trên cả bốn tiêu chí (kỹ thuật, thực nghiệm, báo cáo và thuyết trình):
+\begin{itemize}
+    \item \textbf{Nguyễn Quang Vinh (24022490) -- 33,3\%:} Phụ trách toàn bộ Nhánh 1 (\textbf{BiLSTM-Char-CRF} tự cài đặt từ đầu: \texttt{vocab.py}, \texttt{dataset.py}, \texttt{char\_encoder.py}, \texttt{crf.py}, \texttt{model.py}, \texttt{train.py}, \texttt{predictor.py}, \texttt{tests\_bilstm.py}); tải và chuẩn hóa dữ liệu PhoNER\_COVID19 (\texttt{process\_phoner.py}); thực nghiệm cắt bỏ, tinh chỉnh siêu tham số, so sánh mức từ--âm tiết và phân tích lỗi thực thể hiếm trên mô hình truyền thống; vẽ sơ đồ kiến trúc, viết Mục~1, Mục~3.1, Mục~5.1 và trình bày phần đầu thuyết trình.
+    \item \textbf{Tạ Duy Khánh (24022364) -- 33,3\%:} Phụ trách toàn bộ Nhánh 2 (tinh chỉnh \textbf{PhoBERT} và \textbf{XLM-RoBERTa}, căn chỉnh nhãn từ phụ \texttt{-100}, chiến lược đóng băng/ghép tầng ẩn, trực quan hóa bản đồ chú ý và kiểm định chéo mức từ--âm tiết); chuẩn hóa dữ liệu VLSP 2016 (\texttt{process\_vlsp.py}); viết Mục~3.2, Mục~4, Mục~5.2 và trình bày phần giữa thuyết trình.
+    \item \textbf{Nguyễn Thế Hiển (24022323) -- 33,4\%:} Phụ trách hạ tầng dùng chung (\texttt{src/common/}: \texttt{schema.py}, \texttt{metrics.py}, \texttt{logger.py}, \texttt{word\_segmenter.py}); phát triển Nhánh 3 (\textbf{LLM Zero-shot/Few-shot} với chọn mẫu BM25/TF-IDF và hậu xử lý BIO); phân tích lỗi chéo ba nhánh, xây dựng ứng dụng trình diễn (\texttt{demo/app.py}), biên dịch báo cáo chuẩn ACL và trình bày phần cuối thuyết trình.
+\end{itemize}
+
+\paragraph{Khai báo sử dụng công cụ AI.}
+Nhóm có sử dụng các trợ lý AI (Gemini / GitHub Copilot) để hỗ trợ: (i) rà soát lỗi biên dịch LaTeX, kiểm tra định dạng bảng chuẩn ACL và gợi ý khung kiểm thử đơn vị (\texttt{tests/}); (ii) hỗ trợ gỡ lỗi kỹ thuật (ví dụ phát hiện rò rỉ bias tại vị trí \texttt{<PAD>} trong \texttt{CharCNN} và căn chỉnh tọa độ ký tự khi có dấu ngoặc kép chuẩn hóa). Toàn bộ kiến trúc cốt lõi (\texttt{crf.py}, \texttt{char\_encoder.py}, \texttt{subword\_align.py}, \texttt{postprocess.py}), quá trình huấn luyện, ghi nhật ký thực nghiệm, kiểm chứng kết quả và phân tích học thuật đều do các thành viên trực tiếp cài đặt, kiểm tra và chịu trách nhiệm hoàn toàn trong buổi vấn đáp cá nhân.

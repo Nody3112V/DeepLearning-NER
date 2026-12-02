@@ -69,3 +69,7 @@ outputs/figures/*.mock-*
 outputs/predictions/ablation_*_test.jsonl
 outputs/predictions/tune_*_test.jsonl
 outputs/predictions/w5_*_test.jsonl
+
+# Tài liệu phân công nội bộ & gói nén checkpoint cục bộ
+Phan_cong/
+outputs/checkpoints/*.zip

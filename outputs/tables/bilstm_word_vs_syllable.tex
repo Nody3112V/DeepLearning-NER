@@ -2,17 +2,17 @@
 \begin{table*}[t]
 \centering
 \small
-\begin{tabular}{llccccc}
+\begin{tabular}{llcccccc}
 \toprule
-\textbf{Bộ dữ liệu} & \textbf{Cấp độ} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\textbf{Bộ dữ liệu} & \textbf{Cấp độ} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{Char-Unified F1 ($p$)} \\
 \midrule
 \multirow{2}{*}{\textbf{PhoNER\_COVID19}}
-  & \textbf{Word}     & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} \\
-  & Syllable          & 93,64          & 92,91          & 92,56          & 92,73          & 89,12 \\
+  & \textbf{Word}     & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} & \textbf{93,01} \\
+  & Syllable          & 93,64          & 92,91          & 92,56          & 92,73          & 89,12          & 92,73 ($p=0{,}114$) \\
 \midrule
 \multirow{2}{*}{\textbf{VLSP 2016}}
-  & \textbf{Word}     & \textbf{91,97} & \textbf{91,57} & \textbf{92,07} & \textbf{91,82} & \textbf{87,54} \\
-  & Syllable          & 91,54          & 89,98          & 89,63          & 89,81          & 85,95 \\
+  & \textbf{Word}     & \textbf{91,97} & \textbf{91,57} & \textbf{92,07} & \textbf{91,82} & \textbf{87,54} & \textbf{91,82} \\
+  & Syllable          & 91,54          & 89,98          & 89,63          & 89,81          & 85,95          & 89,81 ($p<0{,}001$) \\
 \bottomrule
 \end{tabular}
 \caption{So sánh hiệu năng (\%) của BiLSTM-CharLSTM-CRF giữa mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}) trên PhoNER\_COVID19 (3.000 câu test) và VLSP 2016 (1.872 câu test, \texttt{seed=42}).}

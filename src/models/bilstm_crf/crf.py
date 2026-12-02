@@ -88,16 +88,17 @@ class CRF(nn.Module):
             score:     (B,)
         """
         batch_size, seq_len = tags.shape
+        mask_f = mask.to(emissions.dtype)
         batch_idx = torch.arange(batch_size, device=emissions.device)
 
-        # Bước t = 0: A[START, y_0] + P[0, y_0]
-        score = self.start_transitions[tags[:, 0]] + emissions[batch_idx, 0, tags[:, 0]]
+        # Tổng điểm phát xạ P[t, y_t] tại mọi token thật + điểm chuyển từ <START> sang y_0
+        emit_scores = emissions.gather(2, tags.unsqueeze(-1)).squeeze(-1)  # (B, T)
+        score = self.start_transitions[tags[:, 0]] + (emit_scores * mask_f).sum(dim=1)
 
-        # Bước t = 1 .. T-1: chỉ cộng tại các vị trí token thật (mask[:, t] == True)
-        for t in range(1, seq_len):
-            emit_t = emissions[batch_idx, t, tags[:, t]]
-            trans_t = self.transitions[tags[:, t - 1], tags[:, t]]
-            score = score + (emit_t + trans_t) * mask[:, t].to(emissions.dtype)
+        # Tổng điểm chuyển tiếp A[y_{t-1}, y_t] cho t = 1 .. T-1 (vector hóa, không cần vòng for)
+        if seq_len > 1:
+            trans_scores = self.transitions[tags[:, :-1], tags[:, 1:]]  # (B, T-1)
+            score = score + (trans_scores * mask_f[:, 1:]).sum(dim=1)
 
         # Điểm kết thúc tại vị trí token thật cuối cùng của mỗi câu: A[y_{L-1}, END]
         last_idx = mask.long().sum(dim=1) - 1

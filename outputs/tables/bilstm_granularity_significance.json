@@ -1,0 +1,42 @@
+{
+  "phoner_word_vs_syllable": {
+    "n_sentences": 3000,
+    "char_unified_f1_a": 93.01,
+    "char_unified_f1_b": 92.73,
+    "delta_f1_pct": 0.28,
+    "ci95_low_pct": -0.06,
+    "ci95_high_pct": 0.6,
+    "p_value_two_sided": 0.114,
+    "significant_005": false
+  },
+  "vlsp_word_vs_syllable": {
+    "n_sentences": 1872,
+    "char_unified_f1_a": 91.82,
+    "char_unified_f1_b": 89.81,
+    "delta_f1_pct": 2.01,
+    "ci95_low_pct": 0.87,
+    "ci95_high_pct": 3.22,
+    "p_value_two_sided": 0.0,
+    "significant_005": true
+  },
+  "phoner_charlstm_vs_charcnn50": {
+    "n_sentences": 3000,
+    "char_unified_f1_a": 93.07,
+    "char_unified_f1_b": 92.79,
+    "delta_f1_pct": 0.28,
+    "ci95_low_pct": -0.04,
+    "ci95_high_pct": 0.6,
+    "p_value_two_sided": 0.09,
+    "significant_005": false
+  },
+  "phoner_charlstm_vs_charcnn100": {
+    "n_sentences": 3000,
+    "char_unified_f1_a": 93.07,
+    "char_unified_f1_b": 92.63,
+    "delta_f1_pct": 0.45,
+    "ci95_low_pct": 0.11,
+    "ci95_high_pct": 0.77,
+    "p_value_two_sided": 0.008,
+    "significant_005": true
+  }
+}

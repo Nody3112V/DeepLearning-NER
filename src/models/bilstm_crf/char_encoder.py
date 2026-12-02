@@ -96,7 +96,7 @@ class CharLSTM(nn.Module):
         char_repr = torch.cat([h_n[0], h_n[1]], dim=-1)                # (N, 2 * char_hidden_dim)
 
         out = char_repr.reshape(batch_size, seq_len, self.out_dim)     # (B, T, 2 * char_hidden_dim)
-        return out * word_mask.to(out.dtype)
+        return torch.where(word_mask, out, torch.zeros_like(out))
 
 
 def build_char_encoder(
