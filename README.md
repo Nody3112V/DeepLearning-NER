@@ -13,7 +13,7 @@ Dự án so sánh 3 hướng tiếp cận gán nhãn chuỗi (định dạng BIO
 | :--- | :--- | :--- | :---: |
 | Thành viên 1 | Nguyễn Quang Vinh (24022490) | Nhánh BiLSTM-CRF, xử lý PhoNER_COVID19 | 33.3% |
 | Thành viên 2 | Tạ Duy Khánh (24022364) | Nhánh PhoBERT & XLM-R, xử lý VLSP | 33.3% |
-| Thành viên 3 | Nguyễn Thế Hiển (24022323) | Hạ tầng chung (`src/common/`), nhánh LLM, phân tích lỗi & ghép báo cáo ACL | 33.3% |
+| Thành viên 3 | Nguyễn Thế Hiển (24022323) | Hạ tầng chung (`src/common/`), nhánh LLM, phân tích lỗi & ghép báo cáo ACL | 33.4% |
 
 ## 3. Cấu trúc thư mục
 ```text
@@ -97,15 +97,22 @@ PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.y
 PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.yaml \
   --exp-name w5_bilstm_char_lstm_crf_vlsp_syllable --dataset vlsp --granularity syllable
 
-# 5. Xuất biểu đồ F1, sơ đồ kiến trúc và phân tích lỗi thực thể hiếm (Tuần 5)
+# 5. Xuất biểu đồ F1, sơ đồ kiến trúc, phân tích lỗi và kiểm định thống kê (Tuần 5)
 PYTHONUTF8=1 python scripts/plot_bilstm_week5.py
 PYTHONUTF8=1 python scripts/draw_bilstm_arch.py
 PYTHONUTF8=1 python scripts/extract_bilstm_rare_errors.py
+PYTHONUTF8=1 python scripts/eval_bilstm_significance.py
 
-# 6. Chạy suy luận trực tiếp bằng giao diện chuẩn phục vụ Demo (Tuần 6)
+# 6. Tái tạo nhanh kết quả tập test từ checkpoint đã tải về (KHÔNG cần huấn luyện lại)
+PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
+  --eval-only \
+  --checkpoint-dir outputs/checkpoints/bilstm_crf/ablation_bilstm_char_lstm_crf \
+  --pred-out outputs/predictions/bilstm_crf_test.jsonl
+
+# 7. Chạy suy luận trực tiếp bằng giao diện chuẩn phục vụ Demo (Tuần 6)
 PYTHONUTF8=1 python -m src.models.bilstm_crf.predictor
 
-# 7. Kiểm tra lại Entity-level F1 trên tệp dự đoán tập test bằng hàm chấm chung
+# 8. Kiểm tra lại Entity-level F1 trên tệp dự đoán tập test bằng hàm chấm chung
 PYTHONUTF8=1 python -m src.common.metrics \
   --gold data/processed/phoner_covid19/word/test.jsonl \
   --pred outputs/predictions/bilstm_crf_test.jsonl
@@ -120,7 +127,7 @@ PYTHONUTF8=1 python -m src.common.metrics \
 | **VLSP 2016 (Word)** | **BiLSTM-CharLSTM-CRF (Tuần 5)** | **91.97%** | **91.57%** | **92.07%** | **91.82%** | **87.54%** |
 | VLSP 2016 (Syllable) | BiLSTM-CharLSTM-CRF (Tuần 5) | 91.54% | 89.98% | 89.63% | 89.81% | 85.95% |
 
-> **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt` và `vocab.json` của các mô hình tối ưu (`ablation_bilstm_char_lstm_crf` cho PhoNER và `w5_bilstm_char_lstm_crf_vlsp_word` cho VLSP) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`).
+> **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt`, `vocab.json` và `config.json` của cả 4 cấu hình tối ưu (`ablation_bilstm_char_lstm_crf`, `w5_bilstm_char_lstm_crf_phoner_syllable`, `w5_bilstm_char_lstm_crf_vlsp_word`, `w5_bilstm_char_lstm_crf_vlsp_syllable`) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`).
 - **Nhánh 3 — LLM Zero-shot / Few-shot (Tuần 2–3):** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
 ```bash
 # 0. Kiểm tra khóa API / tên mô hình

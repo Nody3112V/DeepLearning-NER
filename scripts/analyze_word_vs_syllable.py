@@ -18,9 +18,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import matplotlib
 matplotlib.use("Agg")
@@ -178,14 +183,14 @@ TV1_EXPERIMENTS = [
         "log_dir": "outputs/logs/baseline_bilstm_word",
     },
     {
-        "exp_id": "bilstm_cnn_crf_phoner_word",
-        "label": "BiLSTM-CNN-CRF (TV1)",
-        "model_short": "BiLSTM-CNN-CRF (TV1)",
+        "exp_id": "ablation_bilstm_char_lstm_crf",
+        "label": "BiLSTM-CharLSTM-CRF (TV1)",
+        "model_short": "BiLSTM-CharLSTM-CRF (TV1)",
         "dataset": "phoner_covid19",
         "granularity": "word",
         "gold_path": "data/processed/phoner_covid19/word/test.jsonl",
         "pred_path": "outputs/predictions/bilstm_crf_test.jsonl",
-        "log_dir": "outputs/logs/bilstm_cnn_crf_phoner_word",
+        "log_dir": "outputs/logs/ablation_bilstm_char_lstm_crf",
     },
 ]
 
@@ -477,10 +482,10 @@ def generate_charts(plm_records: List[Dict[str, Any]], tv1_records: List[Dict[st
             h = bar.get_height()
             axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.25, f"{h:.2f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
 
-    # Panel B: PhoNER_COVID19 (2x2 PLM + TV1 BiLSTM & BiLSTM-CNN-CRF)
+    # Panel B: PhoNER_COVID19 (2x2 PLM + TV1 BiLSTM & BiLSTM-CharLSTM-CRF)
     phoner_order = [
         ("tv1", "baseline_bilstm_word", "BiLSTM\n(Word, TV1)"),
-        ("tv1", "bilstm_cnn_crf_phoner_word", "BiLSTM-CRF\n(Word, TV1)"),
+        ("tv1", "ablation_bilstm_char_lstm_crf", "BiLSTM-CRF\n(Word, TV1)"),
         ("plm", "exp15_phobert_phoner_word", "PhoBERT\n(Word)"),
         ("plm", "exp16_phobert_phoner_syllable", "PhoBERT\n(Syllable)"),
         ("plm", "exp17_xlmr_phoner_syllable", "XLM-R\n(Syllable)"),
@@ -605,7 +610,7 @@ def generate_charts(plm_records: List[Dict[str, Any]], tv1_records: List[Dict[st
         "TRANSPORTATION", "NAME", "SYMPTOM_AND_DISEASE", "ORGANIZATION", "JOB",
     ]
     models_plot = [
-        ("BiLSTM-CNN-CRF (Word, TV1)", tv1_by_id["bilstm_cnn_crf_phoner_word"]["metrics"]["per_type"], "#7f7f7f"),
+        ("BiLSTM-CharLSTM-CRF (Word, TV1)", tv1_by_id["ablation_bilstm_char_lstm_crf"]["metrics"]["per_type"], "#7f7f7f"),
         ("PhoBERT (Word)", by_id["exp15_phobert_phoner_word"]["metrics"]["per_type"], "#1f77b4"),
         ("PhoBERT (Syllable)", by_id["exp16_phobert_phoner_syllable"]["metrics"]["per_type"], "#6baed6"),
         ("XLM-R (Syllable)", by_id["exp17_xlmr_phoner_syllable"]["metrics"]["per_type"], "#ff7f0e"),
@@ -799,9 +804,9 @@ def main() -> None:
         ("phoner_phobert_word_vs_syllable", by_id["exp15_phobert_phoner_word"], by_id["exp16_phobert_phoner_syllable"]),
         ("phoner_xlmr_syllable_vs_word", by_id["exp17_xlmr_phoner_syllable"], by_id["exp18_xlmr_phoner_word"]),
         ("phoner_phobert_word_vs_xlmr_syllable", by_id["exp15_phobert_phoner_word"], by_id["exp17_xlmr_phoner_syllable"]),
-        ("phoner_phobert_word_vs_bilstm_crf", by_id["exp15_phobert_phoner_word"], tv1_by_id["bilstm_cnn_crf_phoner_word"]),
-        ("phoner_xlmr_syllable_vs_bilstm_crf", by_id["exp17_xlmr_phoner_syllable"], tv1_by_id["bilstm_cnn_crf_phoner_word"]),
-        ("phoner_xlmr_word_vs_bilstm_crf", by_id["exp18_xlmr_phoner_word"], tv1_by_id["bilstm_cnn_crf_phoner_word"]),
+        ("phoner_phobert_word_vs_bilstm_crf", by_id["exp15_phobert_phoner_word"], tv1_by_id["ablation_bilstm_char_lstm_crf"]),
+        ("phoner_xlmr_syllable_vs_bilstm_crf", by_id["exp17_xlmr_phoner_syllable"], tv1_by_id["ablation_bilstm_char_lstm_crf"]),
+        ("phoner_xlmr_word_vs_bilstm_crf", by_id["exp18_xlmr_phoner_word"], tv1_by_id["ablation_bilstm_char_lstm_crf"]),
     ]
 
     bootstrap_results: Dict[str, Any] = {}
@@ -980,7 +985,7 @@ def main() -> None:
         r"\textbf{Loại thực thể} & \textbf{Support} & \textbf{BiLSTM-CRF (W)} & \textbf{PhoBERT (W)} & \textbf{PhoBERT (S)} & \textbf{XLM-R (S)} & \textbf{XLM-R (W)} \\",
         r"\hline",
     ]
-    m_bilstm = tv1_by_id["bilstm_cnn_crf_phoner_word"]["metrics"]
+    m_bilstm = tv1_by_id["ablation_bilstm_char_lstm_crf"]["metrics"]
     m_pb_w = by_id["exp15_phobert_phoner_word"]["metrics"]
     m_pb_s = by_id["exp16_phobert_phoner_syllable"]["metrics"]
     m_xl_s = by_id["exp17_xlmr_phoner_syllable"]["metrics"]
@@ -1005,7 +1010,7 @@ def main() -> None:
     cross_lines += [
         r"\hline",
         r"\end{tabular}",
-        r"\caption{Đối chiếu Entity-level $\text{F}_1$ (\%) theo từng loại thực thể giữa Nhánh 1 (BiLSTM-CNN-CRF của TV1) và Nhánh 2 (PhoBERT \& XLM-R mức từ/âm tiết của TV2) trên cùng 3.000 câu test PhoNER\_COVID19 (\texttt{test\_indices.json}).}",
+        r"\caption{Đối chiếu Entity-level $\text{F}_1$ (\%) theo từng loại thực thể giữa Nhánh 1 (BiLSTM-CharLSTM-CRF của TV1) và Nhánh 2 (PhoBERT \& XLM-R mức từ/âm tiết của TV2) trên cùng 3.000 câu test PhoNER\_COVID19 (\texttt{test\_indices.json}).}",
         r"\label{tab:cross-model-phoner}",
         r"\end{table*}",
     ]

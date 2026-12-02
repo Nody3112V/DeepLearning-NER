@@ -8,6 +8,7 @@ Giao diện chuẩn khớp với TV2 & TV3:
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 from pathlib import Path
@@ -17,7 +18,7 @@ import torch
 import yaml
 
 from src.common.metrics import extract_entities
-from src.common.word_segmenter import get_segmenter
+from src.common.word_segmenter import WordSegmenter, get_segmenter
 from src.models.bilstm_crf.char_encoder import build_char_encoder
 from src.models.bilstm_crf.crf import CRF
 from src.models.bilstm_crf.model import BiLSTMCRF
@@ -64,32 +65,51 @@ def _simple_tokenize(raw_text: str) -> List[str]:
 
 
 def _align_tokens_to_offsets(sentence: str, tokens: List[str]) -> List[Tuple[int, int]]:
-    """Ánh xạ từng token (kể cả từ ghép có '_') về tọa độ ký tự (start, end) trong câu gốc."""
-    offsets: List[Tuple[int, int]] = []
-    cursor = 0
+    """Ánh xạ từng token (kể cả từ ghép có '_') về tọa độ ký tự (start, end) an toàn trong câu gốc."""
+    spans: List[Tuple[int, int]] = []
     n = len(sentence)
+    cursor = 0
+    quote_map = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
+    norm_sent = sentence.translate(quote_map)
 
     for tok in tokens:
-        pieces = [p for p in tok.split("_") if p] or [tok]
-        start_idx: Optional[int] = None
-        end_idx: int = cursor
+        while cursor < n and sentence[cursor].isspace():
+            cursor += 1
 
-        for piece in pieces:
-            pos = sentence.find(piece, cursor)
-            if pos == -1:
-                pos = sentence.lower().find(piece.lower(), cursor)
-            if pos != -1:
-                if start_idx is None:
-                    start_idx = pos
-                cursor = pos + len(piece)
-                end_idx = cursor
+        clean_chars = [ch for ch in tok.translate(quote_map) if not ch.isspace() and ch != "_"]
+        if not clean_chars:
+            spans.append((cursor, cursor))
+            continue
 
-        if start_idx is None:
-            start_idx = min(cursor, n)
-            end_idx = start_idx
-        offsets.append((start_idx, end_idx))
+        scan = cursor
+        tok_start = -1
+        matched = True
+        for ch in clean_chars:
+            while scan < n and (sentence[scan].isspace() or sentence[scan] == "_"):
+                scan += 1
+            if scan < n and norm_sent[scan].lower() == ch.lower():
+                if tok_start == -1:
+                    tok_start = scan
+                scan += 1
+            else:
+                look = norm_sent.lower().find(ch.lower(), scan, min(n, scan + 8))
+                if look != -1:
+                    if tok_start == -1:
+                        tok_start = look
+                    scan = look + 1
+                else:
+                    matched = False
+                    break
 
-    return offsets
+        if matched and tok_start != -1:
+            spans.append((tok_start, scan))
+            cursor = scan
+        else:
+            end_fallback = min(n, cursor + len(clean_chars))
+            spans.append((cursor, end_fallback))
+            cursor = end_fallback
+
+    return spans
 
 
 class BiLSTMCRFPredictor:
@@ -99,18 +119,31 @@ class BiLSTMCRFPredictor:
         self,
         checkpoint_dir: str = PRESET_CHECKPOINTS["bilstm_phoner_word"],
         config_path: str = "configs/bilstm_crf.yaml",
-        granularity: str = "word",
+        granularity: Optional[str] = None,
         device: Optional[str] = None,
         use_segmenter: bool = True,
+        segmenter: Optional[WordSegmenter] = None,
     ) -> None:
-        self.ckpt_dir = Path(checkpoint_dir)
-        self.granularity = granularity
+        resolved_dir = PRESET_CHECKPOINTS.get(str(checkpoint_dir), str(checkpoint_dir))
+        self.ckpt_dir = Path(resolved_dir)
+        self.config_path = str(config_path)
         self.device = torch.device(
             device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
         )
 
-        with open(config_path, "r", encoding="utf-8") as f:
-            self.cfg = yaml.safe_load(f)
+        # Ưu tiên nạp config.json đi kèm checkpoint (hoặc trong outputs/logs/<exp_name>/)
+        ckpt_cfg = self.ckpt_dir / "config.json"
+        log_cfg = Path("outputs/logs") / self.ckpt_dir.name / "config.json"
+        if ckpt_cfg.exists():
+            self.cfg = json.loads(ckpt_cfg.read_text(encoding="utf-8"))
+        elif log_cfg.exists():
+            self.cfg = json.loads(log_cfg.read_text(encoding="utf-8"))
+        else:
+            with open(config_path, "r", encoding="utf-8") as f:
+                self.cfg = yaml.safe_load(f)
+
+        self.granularity = granularity or self.cfg.get("data", {}).get("granularity", "word")
+        self.dataset = self.cfg.get("data", {}).get("dataset", "phoner_covid19")
 
         vocab_path = self.ckpt_dir / "vocab.json"
         weights_path = self.ckpt_dir / "best_model.pt"
@@ -122,9 +155,9 @@ class BiLSTMCRFPredictor:
         self.vocab = Vocabulary.load(str(vocab_path))
         self.max_word_len = int(self.cfg["data"].get("max_word_len", 25))
         self.model = self._build_and_load_model(weights_path)
-        self._segmenter = None
+        self._segmenter = segmenter
 
-        if self.granularity == "word" and use_segmenter:
+        if self.granularity == "word" and use_segmenter and self._segmenter is None:
             try:
                 self._segmenter = get_segmenter()
             except Exception as exc:
@@ -166,6 +199,9 @@ class BiLSTMCRFPredictor:
     def tokenize(self, sentence: str) -> List[str]:
         if not isinstance(sentence, str) or not sentence.strip():
             return []
+        # Nếu đầu vào đã tách từ sẵn dạng "Bệnh_nhân 416 tại Hà_Nội" ở mức word
+        if self.granularity == "word" and "_" in sentence:
+            return _simple_tokenize(sentence)
         if self.granularity == "word" and self._segmenter is not None:
             try:
                 return self._segmenter.segment_text(sentence)
@@ -228,26 +264,60 @@ class BiLSTMCRFPredictor:
         """Hàm suy luận chuẩn cho demo/app.py."""
         return self.predict_detailed(sentence)["entities"]
 
+    def get_model_info(self) -> Dict[str, Any]:
+        """Trả về metadata mô hình phục vụ hiển thị trên giao diện Demo."""
+        mcfg = self.cfg.get("model", {})
+        char_part = mcfg.get("char_encoder_type", "none").upper() if mcfg.get("use_char_encoder", True) else "NoChar"
+        crf_part = "CRF" if mcfg.get("use_crf", True) else "Softmax"
+        return {
+            "model_name": f"BiLSTM-{char_part}-{crf_part}",
+            "dataset": self.dataset,
+            "granularity": self.granularity,
+            "num_labels": len(self.vocab.tag2idx),
+            "entity_types": sorted({t[2:] for t in self.vocab.tag2idx if t != "O" and "-" in t}),
+            "device": str(self.device),
+            "checkpoint_dir": str(self.ckpt_dir),
+        }
+
 
 # Singleton cache để hàm predict(sentence) cấp module không nạp lại mô hình nhiều lần
 _DEFAULT_PREDICTOR: Optional[BiLSTMCRFPredictor] = None
+
+
+def load_predictor(
+    name_or_path: str = "bilstm_phoner_word",
+    config_path: str = "configs/bilstm_crf.yaml",
+    granularity: Optional[str] = None,
+    device: Optional[str] = None,
+    segmenter: Optional[WordSegmenter] = None,
+) -> BiLSTMCRFPredictor:
+    """Hàm tiện ích đồng bộ với Nhánh 2 cho TV3 nạp nhanh theo tên preset hoặc đường dẫn."""
+    return BiLSTMCRFPredictor(
+        checkpoint_dir=name_or_path,
+        config_path=config_path,
+        granularity=granularity,
+        device=device,
+        segmenter=segmenter,
+    )
 
 
 def predict(
     sentence: str,
     checkpoint_dir: str = PRESET_CHECKPOINTS["bilstm_phoner_word"],
     config_path: str = "configs/bilstm_crf.yaml",
-    granularity: str = "word",
+    granularity: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Hàm chuẩn cấp module: predict(sentence: str) -> List[Dict]."""
     global _DEFAULT_PREDICTOR
+    resolved = str(Path(PRESET_CHECKPOINTS.get(str(checkpoint_dir), str(checkpoint_dir))))
     if (
         _DEFAULT_PREDICTOR is None
-        or str(_DEFAULT_PREDICTOR.ckpt_dir) != str(Path(checkpoint_dir))
-        or _DEFAULT_PREDICTOR.granularity != granularity
+        or str(_DEFAULT_PREDICTOR.ckpt_dir) != resolved
+        or _DEFAULT_PREDICTOR.config_path != str(config_path)
+        or (granularity is not None and _DEFAULT_PREDICTOR.granularity != granularity)
     ):
         _DEFAULT_PREDICTOR = BiLSTMCRFPredictor(
-            checkpoint_dir=checkpoint_dir,
+            checkpoint_dir=resolved,
             config_path=config_path,
             granularity=granularity,
         )

@@ -484,12 +484,32 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         self.assertEqual(sent[offsets[4][0] : offsets[4][1]], "Hà Nội")
         self.assertEqual(sent[offsets[6][0] : offsets[6][1]], "24/7")
 
+    def test_align_tokens_handles_curly_quotes_without_cursor_jump(self) -> None:
+        from src.models.bilstm_crf.predictor import _align_tokens_to_offsets
+
+        sent = '“Bệnh nhân 18” điều trị tại Hà Nội, nói "ổn".'
+        # Giả lập VnCoreNLP chuẩn hóa ngoặc kép cong thành ASCII '"'
+        tokens = ['"', "Bệnh_nhân", "18", '"', "điều_trị", "tại", "Hà_Nội", ",", "nói", '"', "ổn", '"', "."]
+        offsets = _align_tokens_to_offsets(sent, tokens)
+        self.assertEqual(sent[offsets[2][0] : offsets[2][1]], "18")
+        self.assertEqual(sent[offsets[6][0] : offsets[6][1]], "Hà Nội")
+        self.assertEqual(sent[offsets[10][0] : offsets[10][1]], "ổn")
+
     def test_predictor_interface_and_empty_inputs(self) -> None:
         from src.models.bilstm_crf.predictor import BiLSTMCRFPredictor
 
+        # Lưu thêm config.json ngay trong checkpoint_dir để kiểm tra cơ chế tự nạp config
+        import yaml
+
+        with open(self.cfg_path, "r", encoding="utf-8") as f:
+            cfg_obj = yaml.safe_load(f)
+        (self.tmp_path / "config.json").write_text(
+            json.dumps(cfg_obj, ensure_ascii=False), encoding="utf-8"
+        )
+
         predictor = BiLSTMCRFPredictor(
             checkpoint_dir=str(self.tmp_path),
-            config_path=self.cfg_path,
+            config_path="non_existent_fallback.yaml",
             granularity="word",
             device="cpu",
             use_segmenter=False,
@@ -499,6 +519,12 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         self.assertEqual(predictor.predict(""), [])
         self.assertEqual(predictor.predict("   "), [])
 
+        # Kiểm tra get_model_info()
+        info = predictor.get_model_info()
+        self.assertEqual(info["model_name"], "BiLSTM-LSTM-CRF")
+        self.assertEqual(info["granularity"], "word")
+        self.assertEqual(info["num_labels"], len(self.vocab.tag2idx))
+
         # Suy luận câu có từ OOV và đối chiếu tọa độ ký tự
         sent = "Bệnh nhân 18 điều trị tại Hà Nội (Việt Nam)."
         detail = predictor.predict_detailed(sent)
@@ -506,6 +532,13 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         for ent in detail["entities"]:
             self.assertEqual(set(ent.keys()), {"text", "type", "start", "end"})
             self.assertEqual(sent[ent["start"] : ent["end"]], ent["text"])
+
+        # Câu đã tách từ sẵn có dấu '_' vẫn tách và căn chỉnh tọa độ chính xác
+        seg_sent = "Bệnh_nhân 18 tại Hà_Nội."
+        seg_detail = predictor.predict_detailed(seg_sent)
+        self.assertEqual(seg_detail["tokens"], ["Bệnh_nhân", "18", "tại", "Hà_Nội", "."])
+        for ent in seg_detail["entities"]:
+            self.assertEqual(seg_sent[ent["start"] : ent["end"]], ent["text"])
 
         # Kiểm tra predict_tokens
         tags = predictor.predict_tokens(["Bệnh_nhân", "18", "tại", "Hà_Nội"])

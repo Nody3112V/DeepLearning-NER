@@ -25,6 +25,8 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
 
 
 def evaluate(
@@ -91,6 +93,7 @@ def main() -> None:
     parser.add_argument("--dataset", type=str, choices=["phoner_covid19", "vlsp"], default=None)
     parser.add_argument("--granularity", type=str, choices=["word", "syllable"], default=None)
     parser.add_argument("--char-type", type=str, choices=["cnn", "lstm"], default=None)
+    parser.add_argument("--char-hidden-dim", type=int, default=None, help="Số filters (CharCNN) hoặc hidden_dim mỗi chiều (CharLSTM)")
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--dropout", type=float, default=None)
     parser.add_argument("--hidden-dim", type=int, default=None)
@@ -99,10 +102,20 @@ def main() -> None:
     parser.add_argument("--no-char", action="store_true", help="Tắt tầng CharEncoder")
     parser.add_argument("--no-crf", action="store_true", help="Tắt tầng CRF (dùng CrossEntropy)")
     parser.add_argument("--no-wandb", action="store_true", help="Tắt log lên Weights & Biases")
+    parser.add_argument("--eval-only", action="store_true", help="Chỉ nạp checkpoint có sẵn để đánh giá tập test (không huấn luyện lại)")
+    parser.add_argument("--checkpoint-dir", type=str, default=None, help="Đường dẫn thư mục checkpoint chứa best_model.pt & vocab.json khi chạy --eval-only")
+    parser.add_argument("--pred-out", type=str, default=None, help="Đường dẫn tệp JSONL xuất dự đoán tập test")
     args = parser.parse_args()
 
-    with open(args.config, "r", encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
+    # Nếu --eval-only và thư mục checkpoint có sẵn config.json thì ưu tiên nạp cấu hình đó
+    ckpt_override = Path(args.checkpoint_dir) if args.checkpoint_dir else None
+    if args.eval_only and ckpt_override is not None and (ckpt_override / "config.json").exists():
+        cfg = json.loads((ckpt_override / "config.json").read_text(encoding="utf-8"))
+    elif args.eval_only and ckpt_override is not None and (Path("outputs/logs") / ckpt_override.name / "config.json").exists():
+        cfg = json.loads((Path("outputs/logs") / ckpt_override.name / "config.json").read_text(encoding="utf-8"))
+    else:
+        with open(args.config, "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f)
 
     # Ghi đè cấu hình từ CLI để hỗ trợ chạy Ablation và đa tập dữ liệu mà không sửa YAML
     if args.dataset is not None or args.granularity is not None:
@@ -115,6 +128,8 @@ def main() -> None:
         cfg["data"]["test_path"] = f"data/processed/{ds}/{gran}/test.jsonl"
     if args.char_type is not None:
         cfg["model"]["char_encoder_type"] = args.char_type
+    if args.char_hidden_dim is not None:
+        cfg["model"]["char_hidden_dim"] = args.char_hidden_dim
     if args.lr is not None:
         cfg["train"]["learning_rate"] = args.lr
     if args.dropout is not None:
@@ -137,12 +152,20 @@ def main() -> None:
 
     print(f"=== Thiết bị huấn luyện: {device} | Thí nghiệm: {exp_name} ===")
 
-    # 1. Xây từ điển chỉ trên tập train
-    vocab = Vocabulary()
-    vocab.build_from_jsonl(
-        cfg["data"]["train_path"],
-        min_word_freq=cfg["data"].get("min_word_freq", 1),
-    )
+    ckpt_dir = ckpt_override if ckpt_override is not None else (Path(cfg["logging"]["checkpoint_dir"]) / exp_name)
+
+    # 1. Xây hoặc nạp từ điển
+    if args.eval_only:
+        vocab_path = ckpt_dir / "vocab.json"
+        if not vocab_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy vocab.json tại: {vocab_path}")
+        vocab = Vocabulary.load(str(vocab_path))
+    else:
+        vocab = Vocabulary()
+        vocab.build_from_jsonl(
+            cfg["data"]["train_path"],
+            min_word_freq=cfg["data"].get("min_word_freq", 1),
+        )
     print(
         f"Vocab -> Words: {len(vocab.word2idx)} | Chars: {len(vocab.char2idx)} | Tags: {len(vocab.tag2idx)}"
     )
@@ -152,18 +175,19 @@ def main() -> None:
     max_seq_len = cfg["data"].get("max_seq_len", 256)
     max_word_len = cfg["data"].get("max_word_len", 25)
 
-    train_loader = create_dataloader(
-        cfg["data"]["train_path"], vocab, batch_size=bs, shuffle=True,
-        max_seq_len=max_seq_len, max_word_len=max_word_len,
-    )
-    dev_loader = create_dataloader(
-        cfg["data"]["dev_path"], vocab, batch_size=bs, shuffle=False,
-        max_seq_len=None, max_word_len=max_word_len,
-    )
     test_loader = create_dataloader(
         cfg["data"]["test_path"], vocab, batch_size=bs, shuffle=False,
         max_seq_len=None, max_word_len=max_word_len,
     )
+    if not args.eval_only:
+        train_loader = create_dataloader(
+            cfg["data"]["train_path"], vocab, batch_size=bs, shuffle=True,
+            max_seq_len=max_seq_len, max_word_len=max_word_len,
+        )
+        dev_loader = create_dataloader(
+            cfg["data"]["dev_path"], vocab, batch_size=bs, shuffle=False,
+            max_seq_len=None, max_word_len=max_word_len,
+        )
 
     # 3. Khởi tạo CharEncoder và CRF nếu có (Tuần 3 sẽ tự cài đặt 2 module này)
     char_encoder, char_out_dim = None, 0
@@ -228,10 +252,43 @@ def main() -> None:
     else:
         raise ValueError(f"lr_scheduler không hợp lệ: {sched_name!r} (hỗ trợ: reduce_on_plateau, none)")
 
+    # Chế độ chỉ đánh giá từ checkpoint có sẵn (phục vụ scripts/reproduce_main_table.sh)
+    if args.eval_only:
+        weights_path = ckpt_dir / "best_model.pt"
+        if not weights_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy trọng số best_model.pt tại: {weights_path}")
+        model.load_state_dict(torch.load(weights_path, map_location=device, weights_only=True))
+        pred_out_path = args.pred_out or (
+            f"outputs/predictions/{exp_name}_test.jsonl"
+            if args.exp_name is not None
+            else cfg["logging"].get("prediction_out", f"outputs/predictions/{ckpt_dir.name}_test.jsonl")
+        )
+        test_loss, test_metrics = evaluate(
+            model,
+            test_loader,
+            vocab,
+            device,
+            save_predictions_path=pred_out_path,
+            dataset_name=cfg["data"]["dataset"],
+            granularity=cfg["data"]["granularity"],
+        )
+        print(f"\n=== ĐÁNH GIÁ CHECKPOINT ({ckpt_dir.name}) ===")
+        print(f"Đã lưu dự đoán tại: {pred_out_path}")
+        print(
+            f"Test Loss: {test_loss:.4f} | Precision: {test_metrics['overall']['precision']*100:.2f}% | "
+            f"Recall: {test_metrics['overall']['recall']*100:.2f}% | "
+            f"Micro-F1: {test_metrics['overall']['f1']*100:.2f}% | "
+            f"Macro-F1: {test_metrics['macro_f1']*100:.2f}%"
+        )
+        print(format_report(test_metrics))
+        return
+
     # 5. Chuẩn bị thư mục lưu checkpoint và W&B
-    ckpt_dir = Path(cfg["logging"]["checkpoint_dir"]) / exp_name
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     vocab.save(str(ckpt_dir / "vocab.json"))
+    (ckpt_dir / "config.json").write_text(
+        json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     logger = ExperimentLogger(
         run_name=exp_name,
         project=cfg["logging"].get("project_name", "vietnamese-ner-acl"),
@@ -242,7 +299,11 @@ def main() -> None:
         verbose=False,
     )
 
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+
     best_dev_f1 = -1.0
+    best_epoch = 0
     patience_counter = 0
     history = []
     last_epoch = 0
@@ -297,6 +358,7 @@ def main() -> None:
         improved = ""
         if dev_f1 > best_dev_f1:
             best_dev_f1 = dev_f1
+            best_epoch = epoch
             patience_counter = 0
             torch.save(model.state_dict(), ckpt_dir / "best_model.pt")
             improved = " <-- BEST"
@@ -318,7 +380,7 @@ def main() -> None:
     with open(hist_path, "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2, ensure_ascii=False)
 
-    pred_out_path = (
+    pred_out_path = args.pred_out or (
         f"outputs/predictions/{exp_name}_test.jsonl"
         if args.exp_name is not None
         else cfg["logging"].get("prediction_out", f"outputs/predictions/{exp_name}_test.jsonl")
@@ -364,15 +426,27 @@ def main() -> None:
     )
     print(format_report(test_metrics))
 
+    total_training_time_s = round(sum(r["time_sec"] for r in history), 2)
+    max_gpu_memory_mb = (
+        round(torch.cuda.max_memory_allocated(device) / (1024 ** 2), 2)
+        if device.type == "cuda"
+        else None
+    )
+
     logger.log_ner_metrics(test_metrics, prefix="test", step=last_epoch + 1)
-    logger.log_summary({
+    summary_payload = {
+        "best_epoch": best_epoch,
         "best_dev_f1": best_dev_f1,
+        "total_training_time_s": total_training_time_s,
         "test_loss": test_loss,
         "test_precision": test_metrics["overall"]["precision"],
         "test_recall": test_metrics["overall"]["recall"],
         "test_micro_f1": test_metrics["overall"]["f1"],
         "test_macro_f1": test_metrics["macro_f1"],
-    })
+    }
+    if max_gpu_memory_mb is not None:
+        summary_payload["max_gpu_memory_mb"] = max_gpu_memory_mb
+    logger.log_summary(summary_payload)
     logger.finish()
 
 

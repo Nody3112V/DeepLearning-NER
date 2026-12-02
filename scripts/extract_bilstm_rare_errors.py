@@ -9,9 +9,14 @@ extract_bilstm_rare_errors.py - Phân loại lỗi và trích xuất các câu d
 from __future__ import annotations
 
 import json
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.common.metrics import extract_entities
 
@@ -29,7 +34,7 @@ TASKS = [
         "name": "VLSP 2016 (Word)",
         "key": "vlsp_word",
         "gold_path": Path("data/processed/vlsp/word/test.jsonl"),
-        "pred_path": Path("outputs/predictions/w5_bilstm_char_lstm_crf_vlsp_word_test.jsonl"),
+        "pred_path": Path("outputs/predictions/bilstm_crf_vlsp_test.jsonl"),
         "rare_types": ["MISC", "ORG"],
     },
 ]

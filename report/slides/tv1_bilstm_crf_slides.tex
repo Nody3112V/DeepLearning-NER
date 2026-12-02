@@ -1,0 +1,121 @@
+% tv1_bilstm_crf_slides.tex -- Slide thuyết trình LaTeX Beamer phần Thành viên 1 (~3,5 - 4 phút)
+% Biên dịch bằng XeLaTeX:
+%     cd report/slides
+%     xelatex tv1_bilstm_crf_slides.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage{fontspec}
+\setsansfont{DejaVu Sans}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\title[NER Tiếng Việt -- Nhánh 1]{Nhận dạng Thực thể có Tên (NER) Tiếng Việt}
+\subtitle{So sánh BiLSTM-CRF tự cài đặt, Mô hình Tiền huấn luyện và LLM Few-shot}
+\author[Nguyễn Quang Vinh (TV1)]{Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)}
+\institute[UET -- VNU]{Bài tập lớn môn Học sâu -- Đề tài 07}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+% Slide 1: Tiêu đề & Tổng quan
+\begin{frame}
+\titlepage
+\vspace{-0.4cm}
+\begin{block}{Phạm vi phần trình bày (Thành viên 1 -- Nhánh 1)}
+Phát biểu bài toán $\rightarrow$ Kiến trúc \textbf{BiLSTM-CharLSTM-CRF} tự cài đặt từ đầu $\rightarrow$ Thí nghiệm cắt bỏ (Ablation), So sánh Word vs. Syllable và Phân tích lỗi.
+\end{block}
+\end{frame}
+
+% Slide 2: Phát biểu bài toán & Thách thức tiếng Việt
+\begin{frame}{Phát biểu Bài toán \& Thách thức Tiếng Việt}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\textbf{Định nghĩa bài toán gán nhãn chuỗi:}
+\begin{itemize}
+    \item \textbf{Đầu vào:} Chuỗi token $\mathbf{x} = (x_1, \dots, x_n)$ (mức từ hoặc âm tiết).
+    \item \textbf{Đầu ra:} Chuỗi nhãn BIO hợp lệ $\hat{\mathbf{y}} \in \mathcal{Y}^n$ $\Rightarrow$ tập thực thể $\{(s_k, e_k, c_k)\}$.
+    \item \textbf{Đánh giá thống nhất:} \textit{Entity-level} Micro-F1 \& Macro-F1 (\texttt{src/common/metrics.py}).
+\end{itemize}
+\vspace{0.2cm}
+\textbf{Hai bộ dữ liệu chuẩn:}
+\begin{itemize}
+    \item \textbf{PhoNER\_COVID19:} 10 lớp (21 nhãn BIO), 5.027 / 2.000 / 3.000 câu.
+    \item \textbf{VLSP 2016:} 4 lớp (\texttt{PER, LOC, ORG, MISC}), 13.486 / 1.500 / 1.872 câu.
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{alertblock}{3 thách thức cốt lõi trên tiếng Việt}
+\begin{enumerate}
+    \item \textbf{Ngôn ngữ đơn lập:} Khoảng trắng tách âm tiết, không tách từ $\Rightarrow$ nhập nhằng biên thực thể.
+    \item \textbf{Từ ngoài từ điển (OOV):} Tên riêng, mã bệnh nhân (\texttt{PATIENT\_ID}), biển số/chuyến bay (\texttt{TRANSPORTATION}).
+    \item \textbf{Lệch nhãn nặng:} Nhãn \texttt{O} chiếm 74--94\%; thực thể hiếm như \texttt{JOB}, \texttt{ORG} có rất ít mẫu.
+\end{enumerate}
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 3: Kiến trúc BiLSTM-CharLSTM-CRF tự cài đặt từ đầu
+\begin{frame}{Kiến trúc BiLSTM-CharLSTM-CRF Tự cài đặt từ đầu}
+\begin{columns}[c]
+\begin{column}{0.58\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../outputs/figures/bilstm_crf_architecture.pdf}
+\end{column}
+\begin{column}{0.40\textwidth}
+\small
+\textbf{100\% tự lập trình trên PyTorch:}
+\begin{itemize}
+    \item \textbf{Word + Char (\texttt{char\_encoder.py}):} Ghép nhúng từ (100d) + Char-BiLSTM ($50\text{d}\times 2$) che mặt nạ \texttt{<PAD>}.
+    \item \textbf{BiLSTM (\texttt{model.py}):} 2 chiều (256d) dùng \texttt{pack\_padded\_sequence} + Input/Output Dropout ($p=0{,}5$).
+    \item \textbf{CRF (\texttt{crf.py}):} Forward \textit{log-sum-exp} tính NLL; Viterbi ràng buộc BIO giảm \textbf{380 $\to$ 0 lỗi BIO}.
+    \item \textbf{Kiểm chứng:} \texttt{tests\_bilstm.py} khớp tuyệt đối với vét cạn; VRAM chỉ \textbf{125--168\,MB}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 4: Thí nghiệm Cắt bỏ (Ablation) & Tinh chỉnh siêu tham số
+\begin{frame}{Thí nghiệm Cắt bỏ (Ablation) \& Tinh chỉnh Siêu tham số}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Cấu hình (PhoNER\_COVID19, Word, \texttt{seed=42})} & \textbf{Dev F1} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{$\Delta$ Micro} \\
+\midrule
+BiLSTM thuần (Softmax, không Char, không CRF) & 89,05 & 88,13 & 83,00 & --- \\
+BiLSTM + Char-CNN ($d_c=50$, bỏ CRF)          & 91,64 & 90,68 & 86,30 & +2,55 \\
+BiLSTM + Char-LSTM ($d_c=100$, bỏ CRF)        & 91,88 & 91,01 & 87,29 & +2,88 \\
+BiLSTM + CRF (bỏ CharEncoder)                 & 91,70 & 90,59 & 85,23 & +2,46 \\
+BiLSTM + Char-CNN ($d_c=50$) + CRF            & 93,66 & 92,79 & 88,92 & +4,66 \\
+BiLSTM + Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,63 & 88,81 & +4,50 \\
+\textbf{BiLSTM + Char-LSTM ($d_c=100$) + CRF} & \textbf{93,67} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
+\bottomrule
+\end{tabular}
+\vspace{0.25cm}
+\begin{itemize}
+    \item \textbf{CharEncoder} kéo mạnh lớp OOV (\texttt{NAME}: $+21{,}64\%$); \textbf{CRF} khóa biên thực thể dài (\texttt{ORGANIZATION}: $+8{,}21\%$, tăng ròng $+2{,}06\%$ trên Char-LSTM).
+    \item Khi kiểm soát cùng chiều $d_c=100$, \textbf{Char-LSTM vượt Char-CNN-100 có ý nghĩa thống kê} ($+0{,}45\%$, Paired Bootstrap $p=0{,}008$).
+    \item Tinh chỉnh \textit{one-factor-at-a-time} trên Dev chốt $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$.
+\end{itemize}
+\end{frame}
+
+% Slide 5: So sánh Word vs. Syllable & Phân tích Lỗi Nhánh 1
+\begin{frame}{So sánh Word vs. Syllable \& Phân tích Lỗi Nhánh 1}
+\centering
+\includegraphics[width=0.90\textwidth]{../../outputs/figures/bilstm_word_vs_syllable_f1.png}
+\vspace{0.1cm}
+\footnotesize
+\begin{itemize}
+    \item \textbf{VLSP 2016:} Word vượt mạnh Syllable (\textbf{91,82\%} vs. 89,81\%, $+2{,}01\%$, $p<0{,}001$) nhờ dữ liệu tách từ chuẩn vàng thủ công (riêng \texttt{ORG} $+5{,}71\%$).
+    \item \textbf{PhoNER\_COVID19:} Char-Unified F1 chênh nhẹ (\textbf{93,01\%} vs. 92,73\%, $+0{,}28\%$, $p=0{,}114$) do bản mức từ chịu nhiễu tách từ tự động \texttt{RDRSegmenter}.
+    \item \textbf{Hạn chế của mô hình truyền thống:} Nhập nhằng ngữ cảnh \texttt{ORG}$\leftrightarrow$\texttt{LOC} (72,2\% lỗi nhầm loại PhoNER; 66,0\% VLSP) và bỏ sót thực thể hiếm (\texttt{JOB} 62,12\%) $\Rightarrow$ động lực chuyển sang \textbf{Nhánh 2 (PhoBERT \& XLM-R)}.
+\end{itemize}
+\end{frame}
+
+\end{document}

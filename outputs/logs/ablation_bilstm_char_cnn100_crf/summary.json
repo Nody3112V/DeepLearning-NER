@@ -1,0 +1,11 @@
+{
+  "best_epoch": 26,
+  "best_dev_f1": 0.9352297008547009,
+  "total_training_time_s": 903.6,
+  "test_loss": 2.365178605343433,
+  "test_precision": 0.9267252409792716,
+  "test_recall": 0.9257775884107371,
+  "test_micro_f1": 0.9262511723079547,
+  "test_macro_f1": 0.8880645496593468,
+  "max_gpu_memory_mb": 168.4
+}

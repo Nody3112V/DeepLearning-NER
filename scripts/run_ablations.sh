@@ -30,17 +30,29 @@ PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
   --exp-name ablation_bilstm_char_cnn \
   --char-type cnn --no-crf --seed "$SEED"
 
+# 2b. BiLSTM + Char-LSTM (bỏ CRF)
+PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
+  --config "$CONFIG" \
+  --exp-name ablation_bilstm_char_lstm \
+  --char-type lstm --no-crf --seed "$SEED"
+
 # 3. BiLSTM + CRF (bỏ CharEncoder)
 PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
   --config "$CONFIG" \
   --exp-name ablation_bilstm_crf_no_char \
   --no-char --seed "$SEED"
 
-# 4. BiLSTM + Char-CNN + CRF (đầy đủ)
+# 4. BiLSTM + Char-CNN (50 filters) + CRF
 PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
   --config "$CONFIG" \
   --exp-name ablation_bilstm_char_cnn_crf \
-  --char-type cnn --seed "$SEED"
+  --char-type cnn --char-hidden-dim 50 --seed "$SEED"
+
+# 4b. BiLSTM + Char-CNN (100 filters, khớp d_c=100 với Char-LSTM) + CRF
+PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
+  --config "$CONFIG" \
+  --exp-name ablation_bilstm_char_cnn100_crf \
+  --char-type cnn --char-hidden-dim 100 --seed "$SEED"
 
 # 5. BiLSTM + Char-LSTM + CRF (đầy đủ - kiến trúc tối ưu trên tập Dev)
 PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
