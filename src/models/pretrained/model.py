@@ -18,7 +18,7 @@ Hỗ trợ đầy đủ:
   * Khởi tạo linh hoạt từ YAML config qua `PretrainedNERModel.from_config(cfg)`.
   * Chú thích tensor shape chi tiết tại mọi biến đổi theo quy chuẩn dl-engineer.md.
 """
-from typing import Dict, List, Optional, Tuple, Any, Union
+from typing import Dict, Optional, Any, Union
 import os
 import yaml
 import torch

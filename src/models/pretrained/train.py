@@ -10,8 +10,8 @@ Thực hiện:
   6. Xuất kết quả dự đoán test chuẩn schema ra outputs/predictions/pretrained_test.jsonl.
   7. Xuất bảng kết quả và báo cáo LaTeX ra outputs/tables/.
 """
-from typing import Dict, List, Optional, Any, Tuple
-import os
+from contextlib import nullcontext
+from typing import Dict, List, Any, Tuple
 import sys
 import json
 import argparse
@@ -22,7 +22,7 @@ from torch.utils.data import DataLoader
 from transformers import AutoTokenizer
 
 from src.common.schema import load_jsonl, TAG_SETS, NERSample, save_jsonl
-from src.common.metrics import compute_metrics, format_report, to_latex_table
+from src.common.metrics import format_report, to_latex_table
 from src.models.pretrained.model import PretrainedNERModel
 from src.models.pretrained.subword_align import NERDataset, create_ner_collate_fn, recover_word_predictions
 from src.models.pretrained.trainer import PLMTrainer, set_seed
@@ -217,13 +217,18 @@ def run_pipeline(cfg: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any
     # 7. Dự đoán chi tiết và xuất kết quả (phục hồi chính xác 1-1 về mức token gốc)
     model.eval()
     all_pred_tags: List[List[str]] = []
-    with torch.no_grad():
+    with torch.inference_mode():
         for batch in test_loader:
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
 
-            with torch.amp.autocast("cuda", enabled=(device.type == "cuda")):
-                outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            amp_ctx = torch.amp.autocast("cuda") if trainer.use_amp else nullcontext()
+            with amp_ctx:
+                outputs = model(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    output_attentions=False,
+                )
                 logits = outputs["logits"]
             preds = torch.argmax(logits, dim=-1).cpu().numpy()
             batch_word_ids = batch["word_ids"]
@@ -263,6 +268,7 @@ def run_pipeline(cfg: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any
 
 
 def main():
+    """Điểm vào CLI huấn luyện và đánh giá mô hình Pretrained PLM."""
     parser = argparse.ArgumentParser(description="Huấn luyện và đánh giá PhoBERT/XLM-R NER")
     parser.add_argument("--config", type=str, default="configs/pretrained_plm.yaml", help="Đường dẫn file cấu hình YAML")
     parser.add_argument("--dataset", type=str, choices=["vlsp", "phoner_covid19"], default=None)

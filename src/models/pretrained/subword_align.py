@@ -13,10 +13,9 @@ Quy tắc căn chỉnh:
   5. Truncation được xử lý rõ ràng, đảm bảo len(labels) == len(input_ids).
   6. Kiểm tra nghiêm ngặt: mismatch độ dài tokens-tags, nhãn ngoài label2id.
 """
-from typing import Dict, List, Optional, Tuple, Any, Sequence, Union
+from typing import Dict, List, Optional, Tuple, Any, Sequence
 import torch
 from torch.utils.data import Dataset
-from transformers import PreTrainedTokenizerBase
 
 from src.common.schema import NERSample, load_jsonl
 
@@ -275,6 +274,13 @@ def align_batch_tokens_and_labels(
             "labels": [x["labels"] for x in processed_items],
         }
 
+    if not processed_items:
+        return {
+            "input_ids": torch.empty((0, 0), dtype=torch.long),
+            "attention_mask": torch.empty((0, 0), dtype=torch.long),
+            "labels": torch.empty((0, 0), dtype=torch.long),
+        }
+
     # Dynamic padding theo câu dài nhất trong batch
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     max_len = max(len(x["input_ids"]) for x in processed_items)
@@ -354,8 +360,15 @@ class NERDataset(Dataset):
         max_seq_len: int = 256,
         ignore_index: int = -100,
     ) -> "NERDataset":
+        """Khởi tạo NERDataset trực tiếp từ tệp dữ liệu chuẩn hóa JSONL."""
         samples = list(load_jsonl(jsonl_path))
-        return cls(samples, tokenizer, tag2id, max_seq_len, ignore_index)
+        return cls(
+            samples=samples,
+            tokenizer=tokenizer,
+            tag2id=tag2id,
+            max_seq_len=max_seq_len,
+            ignore_index=ignore_index,
+        )
 
     def __len__(self) -> int:
         return len(self.samples)

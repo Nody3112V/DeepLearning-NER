@@ -301,6 +301,37 @@ class TestSubwordAlign(unittest.TestCase):
         self.assertEqual(recovered, ["B-PER", "O", "B-LOC", "O", "O"])
         self.assertEqual(len(recovered), 5)
 
+    def test_12_ner_dataset_from_jsonl_preserves_max_seq_len(self):
+        """Regression QA: NERDataset.from_jsonl không được gán nhầm ignore_index vào max_length."""
+        import tempfile
+        from pathlib import Path
+        from src.common.schema import NERSample, save_jsonl
+        from src.models.pretrained.subword_align import NERDataset
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "sample.jsonl"
+            save_jsonl(
+                [NERSample(id="vlsp_word_test_00001", dataset="vlsp", granularity="word",
+                           tokens=["Việt_Nam", "đẹp"], tags=["B-LOC", "O"])],
+                str(p),
+            )
+            ds = NERDataset.from_jsonl(str(p), self.slow_tok, self.label2id, max_seq_len=128, ignore_index=-100)
+            self.assertEqual(ds.max_seq_len, 128)
+            self.assertEqual(ds.ignore_index, -100)
+            item = ds[0]
+            self.assertEqual(item["word_ids"], [None, 0, 0, 1, None])
+            self.assertEqual(item["labels"], [-100, 3, -100, 0, -100])
+
+    def test_13_align_batch_empty_input_safe(self):
+        """Regression QA: align_batch_tokens_and_labels xử lý an toàn batch rỗng không ném ValueError."""
+        res_pad = align_batch_tokens_and_labels([], [], self.fast_tok, self.label2id, padding=True)
+        self.assertEqual(tuple(res_pad["input_ids"].shape), (0, 0))
+        self.assertEqual(tuple(res_pad["attention_mask"].shape), (0, 0))
+        self.assertEqual(tuple(res_pad["labels"].shape), (0, 0))
+
+        res_nopad = align_batch_tokens_and_labels([], [], self.fast_tok, self.label2id, padding=False)
+        self.assertEqual(res_nopad["input_ids"], [])
+
 
 def run_unit_tests():
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSubwordAlign)

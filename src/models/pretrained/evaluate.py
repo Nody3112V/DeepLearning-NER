@@ -23,23 +23,21 @@ Tuân thủ nghiêm ngặt các quy định của đề bài:
      - Tệp bảng số liệu: outputs/tables/official_pretrained_test_metrics.json.
      - Báo cáo định dạng Markdown & LaTeX.
 """
+from contextlib import nullcontext
 from typing import Dict, List, Optional, Tuple, Any, Union
 import os
-import sys
 import json
 import time
 import argparse
 from pathlib import Path
-import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoTokenizer
 
 from src.common.schema import load_jsonl, save_jsonl, NERSample, TAG_SETS
-from src.common.metrics import compute_metrics, format_report, evaluate_files, to_latex_table
+from src.common.metrics import format_report, evaluate_files, to_latex_table
 from src.models.pretrained.model import PretrainedNERModel
 from src.models.pretrained.subword_align import (
-    NERDataCollator,
     tokenize_and_get_word_ids,
     recover_word_predictions,
 )
@@ -133,6 +131,7 @@ class InferenceSampleDataset(Dataset):
 def inference_collate_fn(pad_token_id: int):
     """Collate function cho inference (dynamic padding)."""
     def collate(batch: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Đệm động các mẫu trong batch inference theo độ dài chuỗi lớn nhất."""
         max_len = max(len(item["input_ids"]) for item in batch)
         batch_input_ids = []
         batch_attention_mask = []
@@ -189,8 +188,13 @@ def predict_and_recover_tokens(
         input_ids = batch["input_ids"].to(device)
         attention_mask = batch["attention_mask"].to(device)
 
-        with torch.amp.autocast("cuda", enabled=(device.type == "cuda")):
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+        amp_ctx = torch.amp.autocast("cuda") if (device.type == "cuda") else nullcontext()
+        with amp_ctx:
+            outputs = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_attentions=False,
+            )
             logits = outputs["logits"]
 
         preds = torch.argmax(logits, dim=-1).cpu().numpy()
@@ -455,6 +459,7 @@ def run_official_evaluation(
 # CLI Entrypoint
 # --------------------------------------------------------------------------- #
 def main():
+    """Điểm vào CLI chạy quy trình đánh giá chính thức nhánh Pretrained PLM."""
     parser = argparse.ArgumentParser(description="Đánh giá chính thức mô hình Pretrained PLM")
     parser.add_argument(
         "--checkpoint",
