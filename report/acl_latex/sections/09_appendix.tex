@@ -1,0 +1,36 @@
+% 09_appendix.tex -- Phụ lục (ngoài giới hạn 8 trang của phần chính).
+% Mỗi thành viên chuyển bảng/hình chi tiết của nhánh mình vào đây và để lại một câu trỏ tới
+% nhãn tương ứng ở phần chính (vd "Bảng~\ref{...}, Phụ lục~\ref{app:extra}").
+
+\section{Bảng và hình bổ sung}
+\label{app:extra}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrcrrrrr}
+\toprule
+\textbf{Chọn mẫu} & $k$ & \textbf{Micro-F1} [95\% CI] & \textbf{Macro-F1} & \textbf{Sai định dạng} & \textbf{Không khớp} & \textbf{Độ trễ (s)} & \textbf{Token vào} \\
+\midrule
+-- & 0 & 87,50 {\scriptsize[84,1; 90,7]} & 84,78 & 0,00 & 0,26 & 2,09 & 739 \\
+\midrule
+ngẫu nhiên & 1 & 88,02 {\scriptsize[84,4; 91,4]} & 84,01 & 0,00 & 0,27 & 1,71 & 841 \\
+BM25 & 1 & 89,96 {\scriptsize[86,3; 92,9]} & 85,72 & 0,00 & 4,76 & 1,85 & 846 \\
+ngẫu nhiên & 3 & 89,54 {\scriptsize[86,1; 92,6]} & 85,19 & 0,00 & 0,26 & 1,88 & 1.033 \\
+BM25 & 3 & 92,54 {\scriptsize[89,6; 95,0]} & 85,93 & 0,00 & 0,27 & 1,84 & 1.063 \\
+ngẫu nhiên & 5 & 88,05 {\scriptsize[84,6; 90,9]} & 83,31 & 0,00 & 0,26 & 1,94 & 1.245 \\
+BM25 & 5 & 92,16 {\scriptsize[89,1; 94,8]} & 85,99 & 0,00 & 0,53 & 1,82 & 1.288 \\
+ngẫu nhiên & 10 & 88,98 {\scriptsize[85,3; 92,0]} & 85,32 & 0,00 & 0,27 & 2,31 & 1.754 \\
+BM25 & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,00 & 0,55 & 2,47 & 1.845 \\
+\bottomrule
+\end{tabular}
+\caption{Số liệu đầy đủ của nhánh LLM (\texttt{gemini-3.1-flash-lite}, mức suy luận \texttt{low}) trên tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể). F1 mức thực thể (\%) kèm khoảng tin cậy 95\% bằng bootstrap theo câu (1.000 lần lấy mẫu lại); sai định dạng: \% câu không đọc được thành danh sách thực thể; không khớp: \% thực thể sinh ra không căn được về token; độ trễ: trung vị mỗi câu, không tính thời gian chờ thử lại; token vào: độ dài câu lệnh trung bình. Macro-F1 dao động mạnh vì các loại hiếm có rất ít thực thể trong tập con (\texttt{JOB}: 4, \texttt{TRANSPORTATION}: 5, \texttt{NAME}: 7).}
+\label{tab:llm-fewshot-full}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{cross_branch_confusion_subset100.png}
+\caption{Ma trận nhầm lẫn mức thực thể của bốn mô hình trên cùng 100 câu kiểm thử PhoNER\_COVID19 (mức từ). Hàng: nhãn vàng; cột: nhãn dự đoán của thực thể chồng lấn; cột \texttt{O}: bỏ sót; hàng \texttt{O}: dự đoán thừa. Màu chuẩn hóa theo hàng, số trong ô là số thực thể.}
+\label{fig:cross-confusion}
+\end{figure*}

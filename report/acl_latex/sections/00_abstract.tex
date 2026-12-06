@@ -1,13 +1,12 @@
-% 00_abstract.tex -- Thành viên 3. Bản Milestone (Tuần 3); viết lại ở Tuần 6 khi có đủ kết quả.
+% 00_abstract.tex -- Thành viên 3. Bản cuối (Tuần 6).
 \begin{abstract}
-Nhóm so sánh ba hướng tiếp cận nhận dạng thực thể có tên (NER) tiếng Việt trên hai tập dữ liệu
-PhoNER\_COVID19 và VLSP 2016, ở cả mức từ và mức âm tiết: (i) mô hình BiLSTM-CNN-CRF tự cài đặt
-từ đầu, (ii) tinh chỉnh các mô hình tiền huấn luyện PhoBERT và XLM-RoBERTa, và (iii) học trong
-ngữ cảnh với mô hình ngôn ngữ lớn Gemini ở chế độ không mẫu và vài mẫu, với mẫu ví dụ chọn
-ngẫu nhiên hoặc theo độ tương đồng BM25/TF-IDF. Cả ba nhánh dùng chung một định dạng dữ liệu và
-một mô-đun chấm điểm F1 mức thực thể. Đến mốc giữa kỳ, BiLSTM-CNN-CRF đạt 92,66 micro-F1 trên
-tập kiểm thử PhoNER\_COVID19, trong khi XLM-RoBERTa mức âm tiết đạt 94,11 và PhoBERT ghép bốn
-tầng ẩn cuối đạt 94,74 trên VLSP 2016. Nhánh LLM đã có đầy đủ quy trình câu lệnh, chọn mẫu và
-hậu xử lý về chuỗi nhãn BIO kèm thống kê lỗi định dạng; kết quả thực nghiệm sẽ được báo cáo ở
-bản cuối.
+Nhóm so sánh ba hướng tiếp cận nhận dạng thực thể có tên (NER) tiếng Việt trên PhoNER\_COVID19 và
+VLSP 2016 với cùng định dạng dữ liệu và cùng cách chấm F1 mức thực thể: (i) BiLSTM-CRF có biểu diễn
+ký tự tự cài đặt, (ii) tinh chỉnh PhoBERT và XLM-RoBERTa, (iii) học trong ngữ cảnh với Gemini.
+BiLSTM-CharLSTM-CRF đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất
+(94,11) khoảng 1 điểm. PhoBERT giảm có ý nghĩa thống kê khi bỏ bước tách từ, còn XLM-R ổn định giữa
+mức từ và mức âm tiết. Trên tập con 100 câu, chọn mẫu theo BM25 nâng F1 của Gemini từ 87,50 lên 92,73,
+hơn chọn ngẫu nhiên 3--4 điểm nhưng vẫn kém PhoBERT. Phân tích lỗi chéo cho thấy mô hình có giám sát
+chủ yếu sai biên và nhầm \texttt{ORGANIZATION}/\texttt{LOCATION}, còn LLM sai vì không nắm quy ước gán
+nhãn của bộ dữ liệu.
 \end{abstract}

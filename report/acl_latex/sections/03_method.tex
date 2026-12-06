@@ -8,7 +8,7 @@ Nhánh 1 xây dựng hoàn toàn từ đầu kiến trúc gán nhãn chuỗi k�
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{../../outputs/figures/bilstm_crf_architecture.pdf}
+\includegraphics[width=0.92\textwidth]{bilstm_crf_architecture.pdf}
 \caption{Kiến trúc mô hình BiLSTM-CharLSTM-CRF tự cài đặt từ đầu cho bài toán NER tiếng Việt (Nhánh 1).}
 \label{fig:bilstm-arch}
 \end{figure*}
@@ -82,17 +82,17 @@ Cách cộng theo trục khóa (Key) bảo toàn xác suất cộng dồn của 
 \subsection{Nhánh 3: Học trong ngữ cảnh với mô hình ngôn ngữ lớn}
 \label{sec:method-llm}
 
-Nhánh 3 dùng một LLM có sẵn (Gemini \citep{gemini2023}, bản \texttt{gemini-3.1-flash-lite} qua API, mức suy luận \texttt{low}, nhiệt độ mặc định, \texttt{seed}$=42$) và không cập nhật bất kỳ trọng số nào. Toàn bộ quy trình gồm ba khâu do nhóm tự cài đặt trong \texttt{src/models/llm\_ner/}: dựng câu lệnh (\texttt{prompt\_templates.py}), chọn mẫu ngữ cảnh (\texttt{retriever.py}) và hậu xử lý đầu ra về chuỗi nhãn BIO (\texttt{postprocess.py}).
+Nhánh 3 dùng Gemini \citep{gemini2023} (bản \texttt{gemini-3.1-flash-lite} qua API, mức suy luận \texttt{low}, \texttt{seed}$=42$) và không cập nhật trọng số nào. Ba khâu dưới đây do nhóm tự cài đặt trong \texttt{src/models/llm\_ner/}.
 
 \paragraph{Câu lệnh.}
-Câu lệnh gồm: (i) định nghĩa ngắn của từng loại thực thể, viết lại từ hướng dẫn gán nhãn của \citet{truong-etal-2021-covid} và đối chiếu với tập huấn luyện (ví dụ \texttt{AGE} chỉ gồm con số, không gồm chữ ``tuổi''); (ii) các quy tắc chép nguyên văn chuỗi thực thể, không lồng nhau, mỗi thực thể liệt kê một lần; (iii) yêu cầu trả về đúng một đối tượng JSON \texttt{\{"entities": [\{"text", "type"\}]\}}; (iv) $k$ mẫu ví dụ ($k=0$ ở chế độ không mẫu) và (v) câu cần gán nhãn. Câu được hiển thị là chuỗi token nối bằng dấu cách, dấu \texttt{\_} của dữ liệu mức từ được đổi thành dấu cách, nên cùng một câu lệnh dùng được cho cả mức từ và mức âm tiết.
+Câu lệnh gồm định nghĩa ngắn của từng loại thực thể, viết lại từ hướng dẫn gán nhãn của \citet{truong-etal-2021-covid} và đối chiếu với tập huấn luyện (ví dụ \texttt{AGE} chỉ gồm con số); các quy tắc chép nguyên văn, không lồng nhau; yêu cầu trả về đúng một đối tượng JSON \texttt{\{"entities": [\{"text", "type"\}]\}}; $k$ mẫu ví dụ và câu cần gán nhãn, trong đó dấu \texttt{\_} của dữ liệu mức từ được đổi thành dấu cách.
 
 \paragraph{Chọn mẫu ngữ cảnh.}
-Với mỗi câu kiểm thử $\mathbf{x}$, bộ chọn mẫu lấy $k$ câu từ tập huấn luyện $\mathcal{D}$ (bỏ các câu dài hơn 60 token và các câu trùng nội dung với $\mathbf{x}$) theo ba chiến lược: \textbf{ngẫu nhiên} (bộ sinh ngẫu nhiên gieo theo nội dung câu, nên một câu luôn nhận cùng bộ mẫu khi chạy lại), \textbf{BM25} \citep{robertson2009bm25} và \textbf{cosine TF-IDF} trên unigram và bigram âm tiết. Câu được biểu diễn bằng các âm tiết chữ thường, bỏ dấu câu. Điểm BM25 của câu mẫu $d$ là
+Với câu kiểm thử $\mathbf{x}$, bộ chọn mẫu lấy $k$ câu từ tập huấn luyện $\mathcal{D}$ (bỏ câu dài hơn 60 token và câu trùng nội dung với $\mathbf{x}$), hoặc \textbf{ngẫu nhiên} (gieo theo nội dung câu để chạy lại cho cùng kết quả), hoặc theo \textbf{BM25} \citep{robertson2009bm25} trên các âm tiết chữ thường:
 \begin{equation}
-    \text{BM25}(\mathbf{x}, d) = \sum_{t \in \mathbf{x}} \text{IDF}(t)\, \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\left(1 - b + b\,\frac{|d|}{\text{avgdl}}\right)},
+    \text{BM25}(\mathbf{x}, d) = \sum_{t \in \mathbf{x}} \text{IDF}(t)\, \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\, \lambda_d},
 \end{equation}
-với $\text{IDF}(t) = \ln\!\left(1 + \frac{N - n_t + 0{,}5}{n_t + 0{,}5}\right)$, $f(t,d)$ là tần suất âm tiết $t$ trong $d$, $n_t$ là số câu chứa $t$, $N=|\mathcal{D}|$, $k_1=1{,}5$ và $b=0{,}75$. Theo \citet{liu-etal-2022-makes}, các mẫu được xếp sao cho mẫu giống nhất đứng cuối, sát câu cần gán nhãn. Nhãn vàng của mẫu được chuyển thành đúng định dạng JSON mà mô hình phải sinh ra.
+với $f(t,d)$ là tần suất âm tiết $t$ trong $d$, $\text{IDF}(t)$ là trọng số nghịch đảo tần suất câu, $\lambda_d = 1 - b + b\,|d|/\text{avgdl}$, $k_1=1{,}5$ và $b=0{,}75$. Theo \citet{liu-etal-2022-makes}, mẫu giống nhất được đặt cuối, sát câu cần gán nhãn; nhãn vàng của mẫu được viết đúng dạng JSON mà mô hình phải sinh ra.
 
 \paragraph{Hậu xử lý về chuỗi BIO.}
-Văn bản sinh ra được phân tích JSON theo ba mức nới lỏng (nguyên văn, bỏ khối mã Markdown bao quanh, trích đối tượng JSON đầu tiên). Mỗi thực thể hợp lệ được tìm trong câu đã chuẩn hóa và chỉ được chấp nhận khi khớp đúng biên token; mọi lần xuất hiện đều được gán nhãn, các khoảng chồng lấn được giải quyết theo thứ tự ưu tiên khoảng dài hơn. Đầu ra luôn có đúng $n$ nhãn và luôn là chuỗi BIO hợp lệ, nên được chấm bằng cùng mô-đun \texttt{metrics.py} với hai nhánh còn lại. Thủ tục này đếm riêng từng loại lỗi: phản hồi sai định dạng hoặc bị cắt (câu được gán toàn nhãn \texttt{O}), loại thực thể ngoài danh sách, chuỗi không có trong câu (\textit{bịa}) và chuỗi cắt ngang biên token. Do hạn mức của gói API miễn phí, nhánh LLM được đánh giá trên một tập con cố định 100 câu của tập kiểm thử PhoNER\_COVID19 (mức từ, \texttt{seed}$=42$); mọi phản hồi được lưu đệm trên đĩa để chạy lại không tốn thêm lượt gọi.
+Đầu ra được phân tích JSON theo ba mức nới lỏng. Mỗi thực thể được tìm trong câu và chỉ được nhận khi khớp đúng biên token; khoảng chồng lấn ưu tiên khoảng dài hơn. Kết quả luôn là chuỗi BIO hợp lệ dài đúng $n$ nhãn và được chấm bằng cùng \texttt{metrics.py} với hai nhánh còn lại. Các lỗi được đếm riêng: phản hồi sai định dạng (cả câu nhận nhãn \texttt{O}), loại ngoài danh sách, chuỗi không có trong câu (\textit{bịa}) và chuỗi cắt ngang biên token. Do hạn mức API miễn phí, nhánh LLM được đánh giá trên một tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, \texttt{seed}$=42$), và mọi phản hồi được lưu đệm trên đĩa.

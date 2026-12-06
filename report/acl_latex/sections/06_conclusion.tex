@@ -1,0 +1,12 @@
+% 06_conclusion.tex -- Thành viên 3 (Tuần 6).
+\section{Kết luận}
+\label{sec:conclusion}
+
+Trên cùng dữ liệu, cùng tập kiểm thử và cùng cách chấm điểm, nhóm rút ra bốn kết luận.
+(1)~BiLSTM-CharLSTM-CRF tự cài đặt đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất khoảng 1 điểm với dưới 170\,MB bộ nhớ GPU; biểu diễn ký tự và tầng CRF cùng đóng góp gần 5 điểm.
+(2)~PhoBERT giảm có ý nghĩa thống kê khi nhận đầu vào mức âm tiết ($-1{,}55$ điểm trên VLSP 2016, $-1{,}05$ trên PhoNER\_COVID19), còn XLM-RoBERTa ổn định giữa hai mức.
+(3)~Với Gemini, cách chọn mẫu quan trọng hơn số mẫu: BM25 nâng F1 từ 87,50 lên 92,5--92,7 và hơn chọn ngẫu nhiên 3--4 điểm, nhưng vẫn kém PhoBERT 3,8 điểm trên cùng 100 câu.
+(4)~Mô hình có giám sát chủ yếu sai biên và nhầm \texttt{ORGANIZATION}/\texttt{LOCATION}, còn LLM sai vì quy ước gán nhãn của bộ dữ liệu; lỗi của các nhánh ít trùng nhau (oracle đạt 99,44\%), và một phần lỗi chung đến từ nhãn vàng.
+
+\paragraph{Hướng phát triển.}
+Nhóm đề xuất đánh giá nhánh LLM trên toàn bộ tập kiểm thử, trên VLSP 2016 và với các mô hình mở; đưa các quy ước hay bị vi phạm thành quy tắc tường minh trong câu lệnh; kết hợp các nhánh, ví dụ để LLM rà soát các trường hợp mô hình có giám sát không chắc chắn; và huấn luyện lại với nhiều hạt giống để ước lượng độ dao động của các chênh lệch nhỏ.
