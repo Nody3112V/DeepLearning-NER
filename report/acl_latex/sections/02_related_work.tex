@@ -1,55 +1,31 @@
 % 02_related_work.tex -- Thành viên 3. Trích dẫn dùng natbib (\citep / \citet), khóa nằm trong references.bib.
-% Các trích dẫn đã được đối chiếu với bài báo hoặc trang ACL Anthology; những mục còn TODO
-% được ghi chú ngay trong references.bib. Thay các dấu [TODO: ...] trước khi nộp bản cuối.
 
 \section{Công trình liên quan}
 \label{sec:related}
 
-\paragraph{Tài nguyên NER tiếng Việt.}
-NER tiếng Việt từ lâu dựa vào hai cuộc thi chung VLSP 2016 và VLSP 2018
-\citep{nguyen2016vlsp,nguyen2018vlsp}, với các loại thực thể tổng quát (người, tổ chức,
-địa điểm) trên văn bản tin tức.
-\citet{truong-etal-2021-covid} công bố PhoNER\_COVID19, tập dữ liệu chuyên miền về hồ sơ bệnh
-nhân COVID-19 gồm 10 loại thực thể và khoảng 35 nghìn thực thể trên 10 nghìn câu.
-Dữ liệu được gán nhãn ở mức âm tiết; phiên bản mức từ được tạo bằng RDRSegmenter
-\citep{nguyen2018rdr}, một thành phần của VnCoreNLP \citep{vu2018vncorenlp}.
-Các hệ thống đối chứng gồm BiLSTM-CNN-CRF \citep{ma-hovy-2016-end} và các bộ mã hóa tiền huấn
-luyện XLM-R \citep{conneau2020xlmr}, PhoBERT \citep{nguyen2020phobert}; hệ thống tốt nhất,
-PhoBERT$_{\text{large}}$, đạt 0,945 micro-F1 trên dữ liệu mức từ, và việc tách từ được cho là có ích.
-Phân tích lỗi của nhóm tác giả cho thấy các trường hợp khó nhất là nhập nhằng
-\textsc{location}/\textsc{organization} và việc gán nhãn thừa các cụm chỉ địa điểm chung chung.
-Các công trình sau đó xem NER như bài toán sinh văn bản (\textit{text-to-text}); chẳng hạn ViT5
-đạt 94,5 micro-F1 trên PhoNER\_COVID19 \citep{phan2022vit5}.
-Các hệ thống có giám sát này là mốc tham chiếu của nhóm (Mục~\ref{sec:experiments}).
+\paragraph{NER tiếng Việt.}
+NER tiếng Việt chủ yếu dựa trên hai cuộc thi chung VLSP 2016 và VLSP 2018
+\citep{nguyen2016vlsp,nguyen2018vlsp}, với các loại thực thể tổng quát trên văn bản tin tức.
+PhoNER\_COVID19 \citep{truong-etal-2021-covid} là tập dữ liệu chuyên miền về hồ sơ bệnh nhân
+COVID-19 với 10 loại thực thể, khoảng 35 nghìn thực thể trên 10 nghìn câu, có cả bản mức âm tiết
+và bản mức từ (tách bằng RDRSegmenter \citep{nguyen2018rdr} của VnCoreNLP \citep{vu2018vncorenlp}).
+Nhóm tác giả đã đánh giá BiLSTM-CNN-CRF \citep{ma-hovy-2016-end}, XLM-R \citep{conneau2020xlmr} và
+PhoBERT \citep{nguyen2020phobert}; PhoBERT$_{\text{large}}$ mức từ đạt 0,945 micro-F1 và lỗi khó nhất
+là nhập nhằng \textsc{location}/\textsc{organization}. ViT5 \citep{phan2022vit5} xem NER là bài toán
+sinh văn bản và đạt 94,5. Đây là các mốc tham chiếu của nhóm.
 
 \paragraph{NER bằng mô hình ngôn ngữ lớn.}
-Gán nhãn chuỗi không khớp trực tiếp với dạng đầu ra của một LLM sinh văn bản.
-Vì vậy GPT-NER \citep{wang2023gptner} biến NER thành bài toán sinh: mô hình chép lại câu đầu
-vào và đánh dấu vị trí thực thể, sau đó đầu ra được ánh xạ ngược về nhãn.
-Trên năm tập dữ liệu phổ biến, phương pháp này đạt kết quả tương đương các mô hình có giám
-sát và đặc biệt mạnh khi dữ liệu gán nhãn khan hiếm.
-\citet{xie2023empirical} khảo sát thực nghiệm NER không mẫu (\textit{zero-shot}) với ChatGPT.
-Với học trong ngữ cảnh, cách chọn mẫu ví dụ ảnh hưởng đáng kể đến kết quả:
-\citet{liu-etal-2022-makes} cho thấy chọn các câu huấn luyện gần nghĩa với câu cần dự đoán
-tốt hơn rõ rệt so với chọn ngẫu nhiên.
-Thiết lập của nhóm khác ở hai điểm: văn bản là tiếng Việt chuyên miền, và nhóm yêu cầu mô hình
-trả về danh sách chuỗi thực thể kèm loại thay vì một bản sao câu có đánh dấu.
-Danh sách này được căn về token bằng một thủ tục tất định (Mục~\ref{sec:method-llm}), nhờ đó
-mọi lỗi của mô hình (chuỗi bịa ra, chuỗi cắt ngang biên token, JSON sai cú pháp) đều đếm được.
-
-\paragraph{LLM cho NER tiếng Việt và NER y tế.}
-Bằng chứng cho tiếng Việt còn ít.
-Khi xây dựng kho ngữ liệu NER y tế dạng nói VietMed-NER, \citet{vietmed2024} cho biết việc
-dùng GPT-4 để gán nhãn sơ bộ không đạt độ chính xác chấp nhận được với các loại thực thể của họ.
-[TODO: bổ sung 1--2 bài báo gần đây về LLM cho NER tiếng Việt hoặc benchmark LLM tiếng Việt sau
-một đợt tìm kiếm tài liệu có chủ đích; đợt tìm kiếm cho bản nháp này chưa tìm thấy.]
+GPT-NER \citep{wang2023gptner} biến NER thành bài toán sinh lại câu có đánh dấu thực thể và đạt kết
+quả gần mô hình có giám sát khi dữ liệu gán nhãn khan hiếm; \citet{xie2023empirical} khảo sát NER
+không mẫu với ChatGPT. \citet{liu-etal-2022-makes} cho thấy chọn mẫu ngữ cảnh gần nghĩa với câu cần
+dự đoán tốt hơn rõ rệt so với chọn ngẫu nhiên. Bằng chứng cho tiếng Việt còn ít: khi xây dựng
+VietMed-NER, \citet{vietmed2024} nhận thấy GPT-4 gán nhãn sơ bộ chưa đạt độ chính xác chấp nhận được,
+và nhóm chưa tìm thấy công trình nào đánh giá LLM học trong ngữ cảnh trên PhoNER\_COVID19.
 
 \paragraph{Vị trí của nghiên cứu này.}
-Nhóm so sánh một LLM được gợi ý bằng câu lệnh (Gemini \citep{gemini2023}, không mẫu và vài mẫu)
-với các mô hình có giám sát của \citet{truong-etal-2021-covid} trên PhoNER\_COVID19 dưới cùng
-cách chấm điểm mức thực thể nghiêm ngặt, đồng thời báo cáo tỷ lệ đầu ra sai định dạng và tỷ lệ
-thực thể không khớp bên cạnh F1 [TODO: điền số liệu từ các lượt chạy Tuần 4].
-Hướng dẫn gán nhãn có những quy tắc phụ thuộc ngữ cảnh, ví dụ bệnh viện là \textsc{location}
-khi bệnh nhân có mặt ở đó và là \textsc{organization} khi đóng vai trò chủ thể hành động, hay
-nghề nghiệp, tuổi, giới tính chỉ được gán nhãn khi gắn với một người hoặc mã bệnh nhân cụ thể;
-nhóm kiểm tra liệu một mô hình không mẫu có tuân theo được các quy tắc này chỉ từ câu lệnh hay không.
+Nhóm đặt Gemini \citep{gemini2023} (không mẫu và vài mẫu) cạnh các mô hình có giám sát dưới cùng cách
+chấm mức thực thể nghiêm ngặt. Khác GPT-NER, mô hình trả về danh sách thực thể kèm loại, được căn về
+token bằng một thủ tục tất định (Mục~\ref{sec:method-llm}), nên tỷ lệ đầu ra sai định dạng và thực
+thể không khớp được báo cáo riêng bên cạnh F1. Nhóm cũng kiểm tra liệu LLM có theo được các quy ước
+phụ thuộc ngữ cảnh của bộ dữ liệu (bệnh viện là \textsc{location} hay \textsc{organization}; tuổi,
+nghề nghiệp chỉ gán nhãn khi gắn với bệnh nhân) chỉ từ câu lệnh và vài câu mẫu hay không.

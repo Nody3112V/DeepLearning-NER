@@ -1,0 +1,32 @@
+# Week 5 (TV3): cross-branch error analysis.
+#   python -m src.analysis.cross_branch --config configs/cross_branch.yaml
+#
+# Every prediction file follows the shared schema {id, tokens, tags}; sentences are matched by id
+# and must have the same tokens as the gold file (same granularity). Branch 2 is represented by
+# PhoBERT (word): it shares the word tokenization of the other branches, so no syllable->word
+# projection is needed (its gap to XLM-R syllable is not significant, Table plm-bootstrap).
+
+gold_path: data/processed/phoner_covid19/word/test.jsonl
+bootstrap: 1000
+seed: 42
+max_examples: 12            # sentences missed by every model, kept for the report
+
+scopes:
+  # The LLM branch was only run on the frozen 100-sentence subset: all branches compared there.
+  subset100:
+    ids_from: outputs/subsets/phoner_test_n100_seed42.gold.jsonl
+    models:
+      BiLSTM-CRF: outputs/predictions/bilstm_crf_test.jsonl
+      PhoBERT: outputs/predictions/exp15_phobert_phoner_word_test.jsonl
+      LLM-0shot: outputs/predictions/llm_zs_test.jsonl
+      LLM-10shot-BM25: outputs/predictions/llm_10shot-bm25_test.jsonl
+  # Whole test set (3,000 sentences) for the two supervised branches: more stable error counts.
+  full:
+    models:
+      BiLSTM-CRF: outputs/predictions/bilstm_crf_test.jsonl
+      PhoBERT: outputs/predictions/exp15_phobert_phoner_word_test.jsonl
+
+output:
+  table_path: outputs/tables/cross_branch_{scope}             # -> .json / .md / .tex
+  confusion_figure: outputs/figures/cross_branch_confusion_{scope}.png
+  errors_figure: outputs/figures/cross_branch_error_types_{scope}.png

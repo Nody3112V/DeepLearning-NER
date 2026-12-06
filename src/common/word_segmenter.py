@@ -151,6 +151,23 @@ class SegmentationStats:
                 f"({self.n_words_with_conflict} từ)")
 
 
+def _has_jvm(java_home: Optional[str]) -> bool:
+    """Thư mục Java (JDK hoặc JRE) có jvm.dll để py_vncorenlp/pyjnius nạp được hay không."""
+    if not java_home:
+        return False
+    home = Path(java_home)
+    return any((home / sub / "server" / "jvm.dll").exists() for sub in ("bin", "jre/bin"))
+
+
+def _find_java_home() -> Optional[str]:
+    """Tìm JDK/JRE trong Program Files\\Java trên Windows; ưu tiên bản mới nhất."""
+    root = Path(r"C:\Program Files\Java")
+    if not root.exists():
+        return None
+    cands = sorted((root / "latest").glob("j*")) + sorted(root.glob("j*"), reverse=True)
+    return next((str(c) for c in cands if _has_jvm(str(c))), None)
+
+
 class WordSegmenter:
     """
     Bọc VnCoreNLP RDRSegmenter. Nạp mô hình lười (lần gọi đầu tiên).
@@ -166,20 +183,11 @@ class WordSegmenter:
 
     def _load(self) -> Callable[[str], List[str]]:
         if self._segment_fn is None:
-            if "JAVA_HOME" not in os.environ and os.name == "nt":
-                for java_dir in [
-                    Path(r"C:\Program Files\Java\jdk-26.0.2"),
-                    Path(r"C:\Program Files\Java\latest"),
-                    Path(r"C:\Program Files\Java"),
-                ]:
-                    if java_dir.exists():
-                        if (java_dir / "bin" / "java.exe").exists():
-                            os.environ["JAVA_HOME"] = str(java_dir)
-                            break
-                        for sub in java_dir.glob("jdk*"):
-                            if (sub / "bin" / "java.exe").exists():
-                                os.environ["JAVA_HOME"] = str(sub)
-                                break
+            if os.name == "nt" and not _has_jvm(os.environ.get("JAVA_HOME")):
+                # JAVA_HOME chưa đặt hoặc trỏ tới bản Java đã bị gỡ (Java tự cập nhật đổi tên thư mục)
+                found = _find_java_home()
+                if found:
+                    os.environ["JAVA_HOME"] = found
             import py_vncorenlp  # import muộn để module vẫn import được khi chưa cài
             save_dir = self.save_dir.resolve()
             _ensure_model(save_dir)

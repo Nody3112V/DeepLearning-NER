@@ -1,0 +1,135 @@
+"""Week 6 demo: LLM predictor interface + demo backend, no model weights or network needed.
+    python -m pytest tests/test_demo_app.py
+"""
+import json
+import sys
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "demo"))
+
+import app as demo  # noqa: E402
+from src.models.llm_ner.api_client import BaseLLMClient, _Raw  # noqa: E402
+from src.models.llm_ner.predictor import (LLMPredictor, align_tokens,  # noqa: E402
+                                          entities_from_tags, simple_tokenize)
+
+
+# ------------------------------------------------------------------ helpers
+def test_simple_tokenize_keeps_dates_and_codes():
+    assert simple_tokenize("BN91 (nam) ngày 12/3, TP.HCM.") == \
+        ["BN91", "(", "nam", ")", "ngày", "12/3", ",", "TP.HCM", "."]
+
+
+def test_entities_from_word_tokens_map_to_raw_text():
+    sent = "Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy."
+    toks = ["Bệnh_nhân", "416", "điều_trị", "tại", "Bệnh_viện", "Chợ_Rẫy", "."]
+    tags = ["O", "B-PATIENT_ID", "O", "O", "B-LOCATION", "I-LOCATION", "O"]
+    assert entities_from_tags(sent, toks, tags) == [
+        {"text": "416", "type": "PATIENT_ID", "start": 10, "end": 13},
+        {"text": "Bệnh viện Chợ Rẫy", "type": "LOCATION", "start": 27, "end": 44}]
+    assert align_tokens(sent, ["không_có"]) == [(0, 0)]
+
+
+def test_detokenize():
+    assert demo.detokenize(["Bệnh_nhân", "91", "(", "nam", ")", ",", "Hà_Nội", "."]) == \
+        "Bệnh nhân 91 (nam), Hà Nội."
+
+
+# ------------------------------------------------------------------ LLM predictor
+class FakeClient(BaseLLMClient):
+    provider = "fake"
+
+    def __init__(self, cache_path):
+        super().__init__("fake-model", None, 0, 0.0, 0.0, cache_path)
+        self.prompts = []
+
+    def _call(self, prompt, system, json_mode, schema, max_tokens):
+        self.prompts.append(prompt)
+        text = json.dumps([{"text": "416", "type": "PATIENT_ID"},
+                           {"text": "Chợ Rẫy", "type": "LOCATION"},
+                           {"text": "không có trong câu", "type": "NAME"}], ensure_ascii=False)
+        return _Raw(text, "STOP", 10, 5, 0)
+
+    def _classify_error(self, exc):
+        return ("fatal", None)
+
+
+def test_llm_predictor_zero_shot(tmp_path):
+    client = FakeClient(tmp_path / "cache.jsonl")
+    p = LLMPredictor(n_shot=0, client=client, use_segmenter=False)
+    d = p.predict_detailed("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")
+    assert d["status"] == "ok"
+    assert [(e["text"], e["type"]) for e in d["entities"]] == [("416", "PATIENT_ID"), ("Chợ Rẫy", "LOCATION")]
+    assert [i["kind"] for i in d["issues"]] == ["hallucinated"]       # invented entity dropped
+    assert p.predict("") == []
+    assert p.get_model_info()["n_shot"] == 0
+
+
+def test_llm_predictor_few_shot_puts_examples_in_prompt(tmp_path):
+    client = FakeClient(tmp_path / "cache.jsonl")
+    p = LLMPredictor(n_shot=2, selection="bm25", client=client, use_segmenter=False)
+    p.predict("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")
+    assert client.prompts[-1].count("Sentence:") == 3
+
+
+# ------------------------------------------------------------------ demo backend
+class FakePredictor:
+    def predict_detailed(self, sentence):
+        i = sentence.find("Hà Nội")
+        ents = [{"text": "Hà Nội", "type": "LOCATION", "start": i, "end": i + 6}] if i >= 0 else []
+        return {"entities": ents, "tokens": sentence.split()}
+
+
+def broken():
+    raise ModuleNotFoundError("No module named 'torch'")
+
+
+@pytest.fixture(scope="module")
+def state():
+    return demo.DemoState(loaders={"bilstm": FakePredictor, "phobert": broken, "llm": FakePredictor})
+
+
+def test_unavailable_branch_does_not_break_others(state):
+    out = state.predict("Bệnh nhân ở Hà Nội.")
+    assert out["results"]["bilstm"]["entities"][0]["text"] == "Hà Nội"
+    assert "torch" in out["results"]["phobert"]["error"]
+    states = {m["key"]: m["state"] for m in state.models()}
+    assert states == {"bilstm": "ready", "phobert": "unavailable", "llm": "ready"}
+
+
+@pytest.mark.skipif(not (ROOT / demo.SUBSET_PATH).exists(), reason="test data not available")
+def test_examples_from_saved_predictions(state):
+    assert len(state.examples) == 100
+    ex = state.example(state.examples[0])
+    assert set(ex["results"]) == {"bilstm", "phobert", "llm"}
+    for e in ex["gold"]:
+        assert ex["sentence"][e["start"]:e["end"]] == e["text"] and e["text"]
+    with pytest.raises(KeyError):
+        state.example("nope")
+
+
+def test_http_api(state):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), demo.make_handler(state))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        html = urllib.request.urlopen(base + "/").read().decode("utf-8")
+        assert "Nhận dạng thực thể" in html
+        models = json.loads(urllib.request.urlopen(base + "/api/models").read())
+        assert [m["key"] for m in models] == ["bilstm", "phobert", "llm"]
+        req = urllib.request.Request(base + "/api/predict", method="POST",
+                                     data=json.dumps({"sentence": "Ở Hà Nội"}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        res = json.loads(urllib.request.urlopen(req).read())
+        assert res["results"]["llm"]["entities"][0]["type"] == "LOCATION"
+        bad = urllib.request.Request(base + "/api/predict", method="POST", data=b'{"sentence": " "}')
+        with pytest.raises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(bad)
+        assert err.value.code == 400
+    finally:
+        server.shutdown()

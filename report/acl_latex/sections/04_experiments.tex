@@ -118,7 +118,7 @@ XLM-R -- Baseline Syl (\texttt{exp02}) & 278,05M (100\%) & 7.249,5 & 1.479,8 & 9
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\textwidth]{../../outputs/figures/training_convergence.png}
+\includegraphics[width=0.96\textwidth]{training_convergence.png}
 \caption{Đường cong mất mát huấn luyện và Dev Micro-F1 qua các epoch của 6 cấu hình cắt bỏ Nhánh 2 trên tập VLSP 2016.}
 \label{fig:plm-convergence}
 \end{figure*}
@@ -164,33 +164,25 @@ Từ Bảng~\ref{tab:plm-ablation} và Hình~\ref{fig:plm-convergence}, ba xu h�
 \paragraph{Đánh đổi thời gian huấn luyện và bộ nhớ (Runtime \& Memory).}
 Bảng~\ref{tab:plm-granularity} cho thấy sự chênh lệch chi phí tính toán rất lớn giữa hai mô hình dù đều cùng cấu hình 12 tầng encoder ($H=768$): ở cấp độ chuẩn của từng mô hình, PhoBERT (Word) nhanh hơn XLM-R (Syllable) \textbf{3,53 lần} trên VLSP 2016 (419,5\,s so với 1.479,8\,s) và \textbf{4,89 lần} trên PhoNER\_COVID19 (327,1\,s so với 1.599,0\,s), đồng thời tiết kiệm \textbf{38--43\% VRAM} (4.482,4 so với 7.249,5\,MB trên VLSP; 5.910,6 so với 10.372,8\,MB trên PhoNER). Nguyên nhân trực tiếp gồm hai yếu tố: (i) bảng nhúng của XLM-R lớn gấp $3{,}9$ lần PhoBERT (250.002 so với 64.000 mục, chiếm 192,0 triệu tham số riêng tầng nhúng) và (ii) khi nhận đầu vào mức từ có dấu gạch dưới \texttt{\_}, bộ tách SentencePiece của XLM-R đẩy hệ số \textit{fertility} lên $1{,}77\times$ trên VLSP và $2{,}04\times$ trên PhoNER, làm tăng độ dài trung bình chuỗi từ phụ lên 60,19 (gây cắt cụt 2 câu / 18 token kiểm thử tại $L_{\max}=256$) và kéo dài thời gian chạy \texttt{exp18} lên tới 3.577,1\,s (gần 60 phút). Phân tích chuyên sâu về kiểm định thống kê và cơ chế ngôn ngữ của các kết quả này được trình bày ở Mục~\ref{sec:analysis}.
 
-\paragraph{Tiến độ Nhánh 3 (LLM) đến mốc Tuần 3.}
-Quy trình không mẫu (Tuần 2) và bộ chọn mẫu ngữ cảnh ngẫu nhiên / BM25 / TF-IDF (Tuần 3) đã hoàn thiện và được kiểm thử đầu-cuối bằng một ``mô hình giả'' trả lời đúng nhãn vàng: trên tập con 100 câu (360 thực thể), chuỗi xử lý tái tạo đúng 100\% nhãn vàng ở cả chế độ không mẫu và 5 mẫu, xác nhận khâu căn chỉnh chuỗi thực thể về token không làm mất điểm. Quá trình kiểm thử này cũng phát hiện và sửa một lỗi tên nhãn trong câu lệnh (\texttt{PERSON\_NAME}/\texttt{OCCUPATION} thay vì \texttt{NAME}/\texttt{JOB}) vốn khiến hai loại thực thể này luôn bị chấm 0 điểm. Bộ chọn mẫu xử lý một câu kiểm thử trong khoảng 5\,ms trên tập mẫu 4.931 câu huấn luyện.
+\paragraph{Nhánh 3 (LLM): số lượng và cách chọn mẫu ví dụ.}
+Chuỗi xử lý được kiểm thử đầu-cuối bằng một mô hình giả trả về đúng nhãn vàng: trên tập con 100 câu (360 thực thể), nó tái tạo 100\% nhãn vàng, nên khâu căn chỉnh không làm mất điểm. Bảng~\ref{tab:llm-fewshot} tổng hợp 9 cấu hình (900 lượt gọi API; số liệu đầy đủ ở Bảng~\ref{tab:llm-fewshot-full}, Phụ lục~\ref{app:extra}). Không mẫu, Gemini đạt 87,50 Micro-F1. Mẫu ngẫu nhiên chỉ cải thiện nhẹ và không tăng theo $k$, còn mẫu BM25 đạt 92,54 ngay từ $k=3$ rồi gần như bão hòa. Bootstrap ghép cặp cho thấy BM25 hơn ngẫu nhiên +2,99 / +4,11 / +3,75 điểm ở $k = 3 / 5 / 10$ ($p \le 0{,}01$); ở $k=1$, mức +1,94 chưa có ý nghĩa. Mức tăng chủ yếu đến từ độ chính xác (83,93 lên 89,1--91,6), còn độ phủ giữ ở 91--95: mẫu tương đồng giúp mô hình biết \emph{không} gán nhãn những cụm nào.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \small
-\begin{tabular}{lrcrrrrr}
+\begin{tabular}{rcc}
 \toprule
-\textbf{Chọn mẫu} & $k$ & \textbf{Micro-F1} [95\% CI] & \textbf{Macro-F1} & \textbf{Sai định dạng} & \textbf{Không khớp} & \textbf{Độ trễ (s)} & \textbf{Token vào} \\
+$k$ & \textbf{Ngẫu nhiên} & \textbf{BM25} \\
 \midrule
--- & 0 & 87,50 {\scriptsize[84,1; 90,7]} & 84,78 & 0,00 & 0,26 & 2,09 & 739 \\
-\midrule
-ngẫu nhiên & 1 & 88,02 {\scriptsize[84,4; 91,4]} & 84,01 & 0,00 & 0,27 & 1,71 & 841 \\
-BM25 & 1 & 89,96 {\scriptsize[86,3; 92,9]} & 85,72 & 0,00 & 4,76 & 1,85 & 846 \\
-ngẫu nhiên & 3 & 89,54 {\scriptsize[86,1; 92,6]} & 85,19 & 0,00 & 0,26 & 1,88 & 1.033 \\
-BM25 & 3 & 92,54 {\scriptsize[89,6; 95,0]} & 85,93 & 0,00 & 0,27 & 1,84 & 1.063 \\
-ngẫu nhiên & 5 & 88,05 {\scriptsize[84,6; 90,9]} & 83,31 & 0,00 & 0,26 & 1,94 & 1.245 \\
-BM25 & 5 & 92,16 {\scriptsize[89,1; 94,8]} & 85,99 & 0,00 & 0,53 & 1,82 & 1.288 \\
-ngẫu nhiên & 10 & 88,98 {\scriptsize[85,3; 92,0]} & 85,32 & 0,00 & 0,27 & 2,31 & 1.754 \\
-BM25 & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,00 & 0,55 & 2,47 & 1.845 \\
+0  & \multicolumn{2}{c}{87,50} \\
+1  & 88,02 & 89,96 \\
+3  & 89,54 & 92,54 \\
+5  & 88,05 & 92,16 \\
+10 & 88,98 & \textbf{92,73} \\
 \bottomrule
 \end{tabular}
-\caption{Nhánh LLM (\texttt{gemini-3.1-flash-lite}, mức suy luận \texttt{low}) trên tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể) theo số mẫu ví dụ $k$ và cách chọn mẫu. F1 mức thực thể (\%) kèm khoảng tin cậy 95\% bằng bootstrap theo câu (1.000 lần lấy mẫu lại); sai định dạng: \% câu không đọc được thành danh sách thực thể; không khớp: \% thực thể sinh ra không căn được về token; độ trễ: trung vị mỗi câu, không tính thời gian chờ thử lại; token vào: độ dài câu lệnh trung bình.}
+\caption{Micro-F1 (\%) của Gemini trên tập con 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể) theo số mẫu $k$ và cách chọn mẫu.}
 \label{tab:llm-fewshot}
-\end{table*}
+\end{table}
 
-\paragraph{Nhánh 3 (LLM): số lượng và cách chọn mẫu ví dụ (Tuần 4).}
-Bảng~\ref{tab:llm-fewshot} tổng hợp 9 cấu hình ($k \in \{0, 1, 3, 5, 10\}$, chọn ngẫu nhiên hoặc theo BM25), tổng cộng 900 lượt gọi API. Ở chế độ không mẫu, Gemini đạt 87,50 Micro-F1. Thêm mẫu chọn ngẫu nhiên chỉ cải thiện nhẹ và không tăng theo $k$ (88,0--89,5), trong khi mẫu chọn theo BM25 tăng lên 92,54 ngay từ $k=3$ rồi gần như bão hòa (92,16 ở $k=5$; 92,73 ở $k=10$). Kiểm định bootstrap ghép cặp trên cùng 100 câu cho thấy BM25 hơn ngẫu nhiên +2,99 / +4,11 / +3,75 điểm F1 ở $k = 3 / 5 / 10$ với khoảng tin cậy 95\% không chứa 0 ($p \le 0{,}01$); ở $k=1$, mức chênh +1,94 chưa có ý nghĩa thống kê. Phần lớn mức tăng đến từ độ chính xác (83,93 ở không mẫu lên 89,1--91,6 với BM25), còn độ phủ giữ ở khoảng 91--95: mẫu tương đồng chủ yếu giúp mô hình biết \emph{không} gán nhãn những cụm từ nào theo quy ước của PhoNER\_COVID19. Macro-F1 dao động mạnh hơn do các loại hiếm có rất ít thực thể trong tập con (\texttt{JOB}: 4, \texttt{TRANSPORTATION}: 5, \texttt{NAME}: 7); ví dụ mức 90,45 của BM25 $k=10$ phần lớn đến từ \texttt{JOB} (80,0 so với 57,1 ở không mẫu).
-
-Với chế độ JSON, không có phản hồi nào sai định dạng hoặc bị cắt trong cả 900 lượt gọi. Tỷ lệ thực thể không khớp câu đầu vào dưới 0,6\%, trừ BM25 $k=1$ (4,76\%): ở 3 câu, mô hình trả về mã bệnh nhân, tuổi và giới tính không có trong câu, như thể đang trả lời cho một câu khác. Bước hậu xử lý loại bỏ các thực thể này nên chúng không trở thành nhãn sai, nhưng đây là dạng lỗi riêng của LLM và sẽ được phân tích ở Tuần 5. Về chi phí, mỗi mẫu ví dụ làm câu lệnh dài thêm khoảng 100--110 token (739 lên 1.845 token ở $k=10$, gấp 2,5 lần), trong khi độ trễ trung vị gần như không đổi (1,7--2,5\,s/câu, khoảng 115--166 token suy luận mỗi câu). Lưu ý rằng các số liệu này đo trên tập con 100 câu, nên chưa so sánh trực tiếp được với Bảng~\ref{tab:milestone-results} (toàn bộ 3.000 câu kiểm thử); phép đối chiếu ba nhánh trên cùng tập câu sẽ được thực hiện trong phân tích lỗi ở Tuần 5.
+Với chế độ JSON, không phản hồi nào sai định dạng; dưới 0,6\% thực thể sinh ra không khớp câu, trừ BM25 $k=1$ (4,76\%: mô hình trả về mã bệnh nhân, tuổi không có trong câu). Đây là dạng lỗi chỉ LLM mắc phải và được hậu xử lý loại bỏ. Mỗi mẫu làm câu lệnh dài thêm khoảng 100--110 token (739 lên 1.845 ở $k=10$) nhưng độ trễ trung vị gần như không đổi (1,7--2,5\,s/câu). Các số liệu này đo trên tập con nên không so trực tiếp được với Bảng~\ref{tab:milestone-results}; phép đối chiếu ba nhánh trên cùng tập câu ở Mục~\ref{sec:analysis-cross}.

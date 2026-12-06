@@ -326,7 +326,10 @@ def main() -> int:
                     all_errors.append(f"[{f.name}] Khóa trích dẫn '{key}' không tồn tại trong references.bib.")
         for img_rel in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", clean):
             img_count += 1
-            img_abs = (REPORT_DIR / img_rel).resolve()
+            # preamble.tex: \graphicspath{{../../outputs/figures/}...} -> thử cả đường dẫn gốc lẫn thư mục hình
+            img_abs = next((p for p in ((REPORT_DIR / img_rel).resolve(),
+                                        (REPORT_DIR / "../../outputs/figures" / img_rel).resolve())
+                            if p.exists()), (REPORT_DIR / img_rel).resolve())
             if not img_abs.exists() or img_abs.stat().st_size == 0:
                 all_errors.append(f"[{f.name}] Không tìm thấy hình ảnh: {img_rel} (resolved: {img_abs})")
 

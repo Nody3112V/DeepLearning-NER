@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NER tiếng Việt — so sánh ba nhánh</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #667085; --line: #e3e6eb;
+    --accent: #2f5bd3; --ok: #1f8a4c; --bad: #c4372f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { border: 0; background: none; padding: 9px 14px; font: inherit; color: var(--muted);
+         cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .panel[hidden] { display: none; }
+  textarea { width: 100%; min-height: 84px; padding: 10px 12px; font: inherit; border: 1px solid var(--line);
+             border-radius: 8px; resize: vertical; background: var(--card); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 18px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px;
+                   font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary:disabled { opacity: .55; cursor: progress; }
+  button.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 11px;
+                font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+  select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; max-width: 100%;
+           background: var(--card); }
+  .grid { display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .card .meta { color: var(--muted); font-size: 13px; margin-left: 6px; font-weight: 400; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .score { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .text { font-size: 16px; line-height: 2.1; }
+  .ent { border-radius: 4px; padding: 2px 4px; margin: 0 1px; white-space: nowrap; }
+  .ent sup { font-size: 10px; font-weight: 600; margin-left: 3px; opacity: .8; letter-spacing: .02em; }
+  .ent.wrong { outline: 2px dashed var(--bad); outline-offset: 1px; }
+  .missed { margin-top: 6px; font-size: 13px; color: var(--bad); }
+  .err { color: var(--bad); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; font-size: 12px; }
+  .legend span { padding: 2px 7px; border-radius: 4px; }
+  .status { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .status b { font-weight: 600; }
+  .t-PATIENT_ID { background: #dbe7ff; } .t-NAME { background: #ffe0e6; } .t-AGE { background: #fff0c7; }
+  .t-GENDER { background: #f1defa; } .t-JOB { background: #d9f3ee; } .t-LOCATION { background: #dff3d6; }
+  .t-ORGANIZATION { background: #ffe3cc; } .t-SYMPTOM_AND_DISEASE { background: #fbd9d4; }
+  .t-TRANSPORTATION { background: #dcecf7; } .t-DATE { background: #ece9e2; }
+  .t-PER { background: #ffe0e6; } .t-LOC { background: #dff3d6; } .t-ORG { background: #ffe3cc; }
+  .t-MISC { background: #ece9e2; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhận dạng thực thể có tên tiếng Việt</h1>
+  <p class="sub">So sánh ba nhánh trên miền PhoNER_COVID19: BiLSTM-CharLSTM-CRF, PhoBERT và Gemini học trong ngữ cảnh.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-live" aria-selected="true" aria-controls="panel-live">Nhập câu</button>
+    <button class="tab" role="tab" id="tab-test" aria-selected="false" aria-controls="panel-test">Câu kiểm thử</button>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <section class="panel" id="panel-live" role="tabpanel" aria-labelledby="tab-live">
+    <div class="status" id="status">Đang kiểm tra mô hình…</div>
+    <label for="sentence" class="sub" style="display:block;margin:0 0 6px">Câu tiếng Việt</label>
+    <textarea id="sentence">Bệnh nhân 416, nam, 35 tuổi, là kỹ sư tại Công ty Samsung, điều trị tại Bệnh viện Chợ Rẫy từ ngày 12/3.</textarea>
+    <div class="row">
+      <button class="primary" id="run">Gán nhãn</button>
+      <button class="chip" data-s="Ngày 26/7, Sở Y tế Đà Nẵng ghi nhận bệnh nhân 418 là nữ nhân viên bán hàng ở siêu thị Vinmart.">Ví dụ 1</button>
+      <button class="chip" data-s="Chuyến bay VN0054 từ London hạ cánh xuống sân bay Nội Bài, chở 3 hành khách có triệu chứng ho, sốt.">Ví dụ 2</button>
+      <button class="chip" data-s="Ông Nguyễn Văn Bình, 62 tuổi, ở quận Hoàng Mai, Hà Nội được chẩn đoán viêm phổi.">Ví dụ 3</button>
+    </div>
+    <div class="grid" id="live-out"></div>
+  </section>
+
+  <section class="panel" id="panel-test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <p class="sub">100 câu kiểm thử mà cả ba nhánh đều đã dự đoán (đọc từ tệp dự đoán đã lưu, không cần nạp mô hình).
+      Viền đỏ nét đứt: thực thể không khớp nhãn vàng cả biên lẫn loại.</p>
+    <div class="row">
+      <select id="example" aria-label="Chọn câu kiểm thử"></select>
+      <button class="chip" id="rand">Câu ngẫu nhiên</button>
+    </div>
+    <div class="grid" id="test-out"></div>
+  </section>
+</main>
+
+<script>
+const TYPES = ["PATIENT_ID","NAME","AGE","GENDER","JOB","LOCATION","ORGANIZATION","SYMPTOM_AND_DISEASE","TRANSPORTATION","DATE"];
+const SHORT = {PATIENT_ID:"PID", SYMPTOM_AND_DISEASE:"SYMPTOM", TRANSPORTATION:"TRANSP", ORGANIZATION:"ORG", LOCATION:"LOC"};
+let MODELS = [];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key = (e) => `${e.start}:${e.end}:${e.type}`;
+
+$("legend").innerHTML = TYPES.map((t) => `<span class="t-${t}">${t}</span>`).join("");
+
+function highlight(sentence, ents, gold) {
+  const goldSet = gold ? new Set(gold.map(key)) : null;
+  let html = "", cur = 0;
+  for (const e of [...ents].sort((a, b) => a.start - b.start)) {
+    if (e.start < cur || e.end <= e.start) continue;
+    html += esc(sentence.slice(cur, e.start));
+    const wrong = goldSet && !goldSet.has(key(e)) ? " wrong" : "";
+    html += `<span class="ent t-${e.type}${wrong}" title="${e.type}">${esc(sentence.slice(e.start, e.end))}` +
+            `<sup>${SHORT[e.type] || e.type}</sup></span>`;
+    cur = e.end;
+  }
+  return html + esc(sentence.slice(cur));
+}
+
+function prf(pred, gold) {
+  const g = new Set(gold.map(key)), p = new Set(pred.map(key));
+  const tp = [...p].filter((k) => g.has(k)).length;
+  const P = p.size ? tp / p.size : 0, R = g.size ? tp / g.size : 0;
+  return {tp, P, R, F: P + R ? 2 * P * R / (P + R) : 0};
+}
+
+function card(title, meta, body, right = "") {
+  return `<div class="card"><div class="head"><h3>${title}<span class="meta">${meta}</span></h3>` +
+         `<span class="score">${right}</span></div>${body}</div>`;
+}
+
+async function loadModels() {
+  MODELS = await (await fetch("/api/models")).json();
+  $("status").innerHTML = MODELS.map((m) => {
+    const st = {ready: "sẵn sàng", not_loaded: "nạp khi dùng lần đầu", unavailable: "không khả dụng"}[m.state];
+    return `<b>${m.branch}</b> ${esc(m.label)}: ${st}`;
+  }).join(" · ");
+}
+
+async function runLive(sentence) {
+  if (!sentence.trim()) return;
+  $("run").disabled = true;
+  $("live-out").innerHTML = MODELS.map((m) => card(esc(m.label), m.branch, `<div class="sub">Đang chạy…</div>`)).join("");
+  try {
+    const r = await fetch("/api/predict", {method: "POST", headers: {"Content-Type": "application/json"},
+                                           body: JSON.stringify({sentence})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    $("live-out").innerHTML = MODELS.map((m) => {
+      const res = data.results[m.key] || {error: "không có kết quả"};
+      if (res.error) return card(esc(m.label), m.branch, `<div class="err">Không khả dụng — ${esc(res.error)}</div>`);
+      const right = `${res.entities.length} thực thể · ${res.latency_s}s`;
+      return card(esc(m.label), m.branch, `<div class="text">${highlight(data.sentence, res.entities)}</div>`, right);
+    }).join("");
+  } catch (e) {
+    $("live-out").innerHTML = `<div class="err">Lỗi: ${esc(e.message)}</div>`;
+  } finally {
+    $("run").disabled = false;
+    loadModels();
+  }
+}
+
+async function showExample(id) {
+  const d = await (await fetch(`/api/example?id=${encodeURIComponent(id)}`)).json();
+  let html = card("Nhãn vàng", d.id, `<div class="text">${highlight(d.sentence, d.gold)}</div>`, `${d.gold.length} thực thể`);
+  for (const m of MODELS) {
+    const ents = d.results[m.key].entities, s = prf(ents, d.gold);
+    const found = new Set(ents.map(key));
+    const missed = d.gold.filter((g) => !found.has(key(g)));
+    const miss = missed.length ? `<div class="missed">Chưa khớp nhãn vàng: ` +
+      missed.map((g) => `${esc(g.text)} (${SHORT[g.type] || g.type})`).join(", ") + `</div>` : "";
+    html += card(esc(m.label), m.branch, `<div class="text">${highlight(d.sentence, ents, d.gold)}</div>${miss}`,
+                 `F1 ${(100 * s.F).toFixed(1)} · đúng ${s.tp}/${d.gold.length}`);
+  }
+  $("test-out").innerHTML = html;
+}
+
+async function loadExamples() {
+  const list = await (await fetch("/api/examples")).json();
+  $("example").innerHTML = list.map((e) =>
+    `<option value="${e.id}">${esc(e.id.replace("phoner_word_test_", "#"))} — ${esc(e.sentence.slice(0, 90))}${e.sentence.length > 90 ? "…" : ""}</option>`).join("");
+  if (list.length) showExample(list[0].id);
+  else $("test-out").innerHTML = `<div class="err">Không tìm thấy tệp dữ liệu kiểm thử hoặc tệp dự đoán.</div>`;
+}
+
+function selectTab(which) {
+  for (const t of ["live", "test"]) {
+    $(`tab-${t}`).setAttribute("aria-selected", String(t === which));
+    $(`panel-${t}`).hidden = t !== which;
+  }
+}
+
+$("tab-live").onclick = () => selectTab("live");
+$("tab-test").onclick = () => selectTab("test");
+$("run").onclick = () => runLive($("sentence").value);
+$("sentence").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runLive($("sentence").value); });
+document.querySelectorAll("button.chip[data-s]").forEach((b) => b.onclick = () => { $("sentence").value = b.dataset.s; runLive(b.dataset.s); });
+$("example").onchange = (e) => showExample(e.target.value);
+$("rand").onclick = () => { const s = $("example"); s.selectedIndex = Math.floor(Math.random() * s.options.length); showExample(s.value); };
+
+loadModels().then(loadExamples);
+</script>
+</body>
+</html>

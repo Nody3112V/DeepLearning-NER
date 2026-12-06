@@ -1,0 +1,1186 @@
+{
+  "models": [
+    "BiLSTM-CRF",
+    "PhoBERT",
+    "LLM-0shot",
+    "LLM-10shot-BM25"
+  ],
+  "n_sentences": 100,
+  "labels": [
+    "AGE",
+    "DATE",
+    "GENDER",
+    "JOB",
+    "LOCATION",
+    "NAME",
+    "ORGANIZATION",
+    "PATIENT_ID",
+    "SYMPTOM_AND_DISEASE",
+    "TRANSPORTATION",
+    "O"
+  ],
+  "per_model": {
+    "BiLSTM-CRF": {
+      "precision": 0.9575070821529745,
+      "recall": 0.9388888888888889,
+      "f1": 0.9481065918653576,
+      "macro_f1": 0.9333021092281747,
+      "support": 360,
+      "per_type_f1": {
+        "AGE": 0.975609756097561,
+        "DATE": 1.0,
+        "GENDER": 0.967741935483871,
+        "JOB": 0.75,
+        "LOCATION": 0.9337748344370861,
+        "NAME": 0.923076923076923,
+        "ORGANIZATION": 0.9,
+        "PATIENT_ID": 0.9795918367346939,
+        "SYMPTOM_AND_DISEASE": 0.9032258064516129,
+        "TRANSPORTATION": 1.0
+      },
+      "errors": {
+        "boundary": 9,
+        "type": 1,
+        "boundary_type": 1,
+        "missed": 12,
+        "spurious": 4
+      },
+      "n_errors": 27,
+      "errors_by_type": {
+        "AGE": {
+          "missed": 1
+        },
+        "GENDER": {
+          "missed": 1
+        },
+        "JOB": {
+          "missed": 1,
+          "spurious": 1
+        },
+        "LOCATION": {
+          "boundary": 7,
+          "missed": 4,
+          "spurious": 1
+        },
+        "NAME": {
+          "type": 1
+        },
+        "ORGANIZATION": {
+          "boundary_type": 1,
+          "boundary": 1,
+          "spurious": 1
+        },
+        "PATIENT_ID": {
+          "spurious": 1,
+          "missed": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "missed": 4,
+          "boundary": 1
+        }
+      },
+      "confusion": [
+        [
+          20,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          147,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          29,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "LOCATION",
+          "pred": "O",
+          "n": 4
+        },
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 4
+        },
+        {
+          "gold": "ORGANIZATION",
+          "pred": "LOCATION",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "PATIENT_ID",
+          "n": 1
+        },
+        {
+          "gold": "NAME",
+          "pred": "LOCATION",
+          "n": 1
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "O",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "ORGANIZATION",
+          "n": 1
+        },
+        {
+          "gold": "JOB",
+          "pred": "O",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "LOCATION",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
+          "n": 1
+        }
+      ]
+    },
+    "PhoBERT": {
+      "precision": 0.958904109589041,
+      "recall": 0.9722222222222222,
+      "f1": 0.9655172413793104,
+      "macro_f1": 0.9124211387975532,
+      "support": 360,
+      "per_type_f1": {
+        "AGE": 1.0,
+        "DATE": 1.0,
+        "GENDER": 1.0,
+        "JOB": 0.6,
+        "LOCATION": 0.976897689768977,
+        "NAME": 0.7999999999999999,
+        "ORGANIZATION": 0.9523809523809523,
+        "PATIENT_ID": 0.9795918367346939,
+        "SYMPTOM_AND_DISEASE": 0.90625,
+        "TRANSPORTATION": 0.9090909090909091
+      },
+      "errors": {
+        "boundary": 8,
+        "type": 0,
+        "boundary_type": 1,
+        "missed": 4,
+        "spurious": 6
+      },
+      "n_errors": 19,
+      "errors_by_type": {
+        "JOB": {
+          "boundary": 1,
+          "spurious": 2
+        },
+        "LOCATION": {
+          "boundary": 3,
+          "boundary_type": 1,
+          "spurious": 1
+        },
+        "NAME": {
+          "boundary": 2
+        },
+        "ORGANIZATION": {
+          "spurious": 1,
+          "boundary": 1
+        },
+        "PATIENT_ID": {
+          "spurious": 1,
+          "missed": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "missed": 3,
+          "spurious": 1,
+          "boundary": 1
+        }
+      },
+      "confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          150,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          30,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 3
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
+          "n": 2
+        },
+        {
+          "gold": "O",
+          "pred": "PATIENT_ID",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "ORGANIZATION",
+          "n": 1
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "O",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "SYMPTOM_AND_DISEASE",
+          "n": 1
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "TRANSPORTATION",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "LOCATION",
+          "n": 1
+        }
+      ]
+    },
+    "LLM-0shot": {
+      "precision": 0.8392857142857143,
+      "recall": 0.9138888888888889,
+      "f1": 0.875,
+      "macro_f1": 0.8478417122047635,
+      "support": 360,
+      "per_type_f1": {
+        "AGE": 0.8750000000000001,
+        "DATE": 0.9629629629629629,
+        "GENDER": 0.9090909090909091,
+        "JOB": 0.5714285714285715,
+        "LOCATION": 0.8393442622950819,
+        "NAME": 0.7777777777777778,
+        "ORGANIZATION": 0.7906976744186046,
+        "PATIENT_ID": 0.9896907216494846,
+        "SYMPTOM_AND_DISEASE": 0.8533333333333334,
+        "TRANSPORTATION": 0.9090909090909091
+      },
+      "errors": {
+        "boundary": 26,
+        "type": 3,
+        "boundary_type": 2,
+        "missed": 4,
+        "spurious": 32
+      },
+      "n_errors": 67,
+      "errors_by_type": {
+        "AGE": {
+          "spurious": 5
+        },
+        "DATE": {
+          "spurious": 1,
+          "boundary": 1,
+          "missed": 1
+        },
+        "GENDER": {
+          "spurious": 2,
+          "missed": 1
+        },
+        "JOB": {
+          "spurious": 6
+        },
+        "LOCATION": {
+          "boundary": 23,
+          "missed": 1,
+          "spurious": 2,
+          "type": 2,
+          "boundary_type": 1
+        },
+        "NAME": {
+          "spurious": 4
+        },
+        "ORGANIZATION": {
+          "boundary_type": 1,
+          "boundary": 2,
+          "spurious": 2
+        },
+        "PATIENT_ID": {
+          "type": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "spurious": 10,
+          "missed": 1
+        }
+      },
+      "confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          53,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          147,
+          0,
+          2,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          19,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          32,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          5,
+          1,
+          2,
+          6,
+          2,
+          4,
+          2,
+          0,
+          10,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "O",
+          "pred": "SYMPTOM_AND_DISEASE",
+          "n": 10
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
+          "n": 6
+        },
+        {
+          "gold": "O",
+          "pred": "AGE",
+          "n": 5
+        },
+        {
+          "gold": "O",
+          "pred": "NAME",
+          "n": 4
+        },
+        {
+          "gold": "O",
+          "pred": "ORGANIZATION",
+          "n": 2
+        },
+        {
+          "gold": "O",
+          "pred": "LOCATION",
+          "n": 2
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "ORGANIZATION",
+          "n": 2
+        },
+        {
+          "gold": "O",
+          "pred": "GENDER",
+          "n": 2
+        },
+        {
+          "gold": "ORGANIZATION",
+          "pred": "LOCATION",
+          "n": 1
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "AGE",
+          "n": 1
+        }
+      ]
+    },
+    "LLM-10shot-BM25": {
+      "precision": 0.9159891598915989,
+      "recall": 0.9388888888888889,
+      "f1": 0.9272976680384087,
+      "macro_f1": 0.9044517231254297,
+      "support": 360,
+      "per_type_f1": {
+        "AGE": 0.9333333333333333,
+        "DATE": 1.0,
+        "GENDER": 1.0,
+        "JOB": 0.8,
+        "LOCATION": 0.9127516778523491,
+        "NAME": 0.8235294117647058,
+        "ORGANIZATION": 0.7906976744186046,
+        "PATIENT_ID": 0.9795918367346939,
+        "SYMPTOM_AND_DISEASE": 0.8955223880597014,
+        "TRANSPORTATION": 0.9090909090909091
+      },
+      "errors": {
+        "boundary": 12,
+        "type": 3,
+        "boundary_type": 2,
+        "missed": 8,
+        "spurious": 14
+      },
+      "n_errors": 39,
+      "errors_by_type": {
+        "AGE": {
+          "spurious": 3
+        },
+        "JOB": {
+          "spurious": 2
+        },
+        "LOCATION": {
+          "boundary": 10,
+          "missed": 3,
+          "boundary_type": 2,
+          "type": 3,
+          "spurious": 1
+        },
+        "NAME": {
+          "spurious": 3
+        },
+        "ORGANIZATION": {
+          "missed": 2,
+          "spurious": 1,
+          "boundary": 1
+        },
+        "PATIENT_ID": {
+          "missed": 1,
+          "spurious": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "missed": 2,
+          "boundary": 1,
+          "spurious": 3
+        }
+      },
+      "confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          143,
+          0,
+          4,
+          0,
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          18,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          31,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          2,
+          1,
+          3,
+          1,
+          1,
+          3,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "LOCATION",
+          "pred": "ORGANIZATION",
+          "n": 4
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "O",
+          "n": 3
+        },
+        {
+          "gold": "O",
+          "pred": "NAME",
+          "n": 3
+        },
+        {
+          "gold": "O",
+          "pred": "SYMPTOM_AND_DISEASE",
+          "n": 3
+        },
+        {
+          "gold": "O",
+          "pred": "AGE",
+          "n": 3
+        },
+        {
+          "gold": "ORGANIZATION",
+          "pred": "O",
+          "n": 2
+        },
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 2
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
+          "n": 2
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "O",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "PATIENT_ID",
+          "n": 1
+        }
+      ]
+    }
+  },
+  "agreement": {
+    "n_gold": 360,
+    "all_correct": 309,
+    "none_correct": 2,
+    "only": {
+      "BiLSTM-CRF": 2,
+      "PhoBERT": 4,
+      "LLM-0shot": 2,
+      "LLM-10shot-BM25": 0
+    },
+    "oracle_recall": 0.9944444444444445
+  },
+  "pairwise": [
+    {
+      "a": "BiLSTM-CRF",
+      "b": "PhoBERT",
+      "delta_f1": 0.01741064951395277,
+      "ci95": [
+        -0.004684019966870623,
+        0.03906024438343836
+      ],
+      "p_not_better": 0.055,
+      "n_sentences": 100
+    },
+    {
+      "a": "BiLSTM-CRF",
+      "b": "LLM-0shot",
+      "delta_f1": -0.07310659186535762,
+      "ci95": [
+        -0.10938977244006776,
+        -0.0401892184882231
+      ],
+      "p_not_better": 1.0,
+      "n_sentences": 100
+    },
+    {
+      "a": "BiLSTM-CRF",
+      "b": "LLM-10shot-BM25",
+      "delta_f1": -0.020808923826948877,
+      "ci95": [
+        -0.04800103926472021,
+        0.0060834565351178815
+      ],
+      "p_not_better": 0.934,
+      "n_sentences": 100
+    },
+    {
+      "a": "PhoBERT",
+      "b": "LLM-0shot",
+      "delta_f1": -0.09051724137931039,
+      "ci95": [
+        -0.12596385587398362,
+        -0.05754280536080503
+      ],
+      "p_not_better": 1.0,
+      "n_sentences": 100
+    },
+    {
+      "a": "PhoBERT",
+      "b": "LLM-10shot-BM25",
+      "delta_f1": -0.03821957334090165,
+      "ci95": [
+        -0.067187359727085,
+        -0.01114206128133699
+      ],
+      "p_not_better": 1.0,
+      "n_sentences": 100
+    },
+    {
+      "a": "LLM-0shot",
+      "b": "LLM-10shot-BM25",
+      "delta_f1": 0.05229766803840874,
+      "ci95": [
+        0.022928462893386015,
+        0.08270806231319905
+      ],
+      "p_not_better": 0.0,
+      "n_sentences": 100
+    }
+  ],
+  "hard_examples": [
+    {
+      "id": "phoner_word_test_01138",
+      "sentence": "Ngành y_tế Lào_Cai cũng cách_ly 3 người ở huyện Bảo_Thắng do đi chung khoang tàu Livitras với 2 bệnh_nhân người Anh .",
+      "gold_text": "khoang tàu Livitras",
+      "gold_type": "LOCATION",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "PhoBERT": {
+          "kind": "boundary_type",
+          "pred_text": "Livitras",
+          "pred_type": "TRANSPORTATION"
+        },
+        "LLM-0shot": {
+          "kind": "boundary_type",
+          "pred_text": "Livitras",
+          "pred_type": "TRANSPORTATION"
+        },
+        "LLM-10shot-BM25": {
+          "kind": "boundary_type",
+          "pred_text": "Livitras",
+          "pred_type": "TRANSPORTATION"
+        }
+      }
+    },
+    {
+      "id": "phoner_word_test_00413",
+      "sentence": "Đáng chú_ý trong số này có 2 bệnh_nhân nặng , gồm bệnh_nhân 19 ( Lê_Tuyết H. , 64 tuổi ) 3 lần có kết_quả âm_tính , vừa được ngưng dùng thiết_bị thay_thế chức_năng tim và phổi ngày 4 - 4 , và bệnh_nhân 69 tuổi người Anh với 3 kết_quả âm_tính .",
+      "gold_text": "69",
+      "gold_type": "PATIENT_ID",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "PhoBERT": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "LLM-0shot": {
+          "kind": "type",
+          "pred_text": "69",
+          "pred_type": "AGE"
+        },
+        "LLM-10shot-BM25": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        }
+      }
+    }
+  ],
+  "scope": "subset100",
+  "files": {
+    "BiLSTM-CRF": "outputs/predictions/bilstm_crf_test.jsonl",
+    "PhoBERT": "outputs/predictions/exp15_phobert_phoner_word_test.jsonl",
+    "LLM-0shot": "outputs/predictions/llm_zs_test.jsonl",
+    "LLM-10shot-BM25": "outputs/predictions/llm_10shot-bm25_test.jsonl"
+  }
+}

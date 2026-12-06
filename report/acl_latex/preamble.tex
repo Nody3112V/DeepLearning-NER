@@ -6,8 +6,12 @@
 \usepackage[final]{acl}
 
 \usepackage{fontspec}
-\setmainfont{TeX Gyre Termes}            % họ Times, đủ dấu tiếng Việt
-\setmonofont{TeX Gyre Cursor}[Scale=0.9]
+% Họ Times, đủ dấu tiếng Việt. Nạp theo tên tệp (không theo tên font hệ thống) để chạy được
+% cả trên MiKTeX lẫn TeX Live/Overleaf mà không phải cài font vào Windows.
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+                             ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+                             ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=0.9]
 \usepackage[english]{babel}
 \babelprovide[import, main]{vietnamese}  % "Bảng", "Hình", ngắt dòng tiếng Việt
 \usepackage{microtype}
@@ -15,6 +19,10 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
+% Hình được gọi bằng tên tệp (vd {training_convergence.png}, {attention/...png}) và tìm lần lượt ở:
+%   ../../outputs/figures/  khi biên dịch trong repo (cd report/acl_latex)
+%   figures/ hoặc outputs/figures/  khi tải lên Overleaf: đặt thư mục hình cạnh main.tex
+\graphicspath{{../../outputs/figures/}{figures/}{outputs/figures/}}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{xcolor}

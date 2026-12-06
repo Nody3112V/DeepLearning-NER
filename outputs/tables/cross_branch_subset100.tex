@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{F1} & \textbf{Sai biên} & \textbf{Nhầm loại} & \textbf{Sai biên + loại} & \textbf{Bỏ sót} & \textbf{Thừa} \\
+\midrule
+BiLSTM-CRF & 94{,}81 & 9 & 1 & 1 & 12 & 4 \\
+PhoBERT & 96{,}55 & 8 & 0 & 1 & 4 & 6 \\
+LLM-0shot & 87{,}50 & 26 & 3 & 2 & 4 & 32 \\
+LLM-10shot-BM25 & 92{,}73 & 12 & 3 & 2 & 8 & 14 \\
+\bottomrule
+\end{tabular}
+\caption{Phân loại sự kiện lỗi của từng nhánh (100 câu kiểm thử PhoNER\_COVID19 mức từ, 360 thực thể vàng). F1: Micro-F1 (\%).}
+\label{tab:cross-errors-subset100}
+\end{table}

@@ -1,0 +1,20 @@
+% 07_limitations.tex -- Thành viên 3. Bắt buộc theo chuẩn ACL (nằm ngoài giới hạn 8 trang).
+\section*{Giới hạn}
+
+\paragraph{Quy mô đánh giá nhánh LLM.}
+Do hạn mức của gói Gemini miễn phí, nhánh LLM chỉ được đánh giá trên một tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (360 thực thể) và không được chạy trên VLSP 2016. Khoảng tin cậy 95\% của Micro-F1 trên tập con rộng khoảng $\pm 3$ điểm, còn Macro-F1 rất nhạy với các loại hiếm (tập con chỉ có 4 thực thể \texttt{JOB} và 5 thực thể \texttt{TRANSPORTATION}). Tập con này cũng dễ hơn mức trung bình: BiLSTM-CRF và PhoBERT đạt F1 cao hơn trên tập con so với trên toàn bộ 3.000 câu. Vì vậy so sánh giữa LLM và hai nhánh còn lại chỉ có giá trị trên cùng tập con (Mục~\ref{sec:analysis-cross}), không thể suy rộng thành kết quả trên toàn tập.
+
+\paragraph{Một mô hình ngôn ngữ lớn, truy cập qua API đóng.}
+Nhánh LLM chỉ dùng một mô hình (\texttt{gemini-3.1-flash-lite}, mức suy luận \texttt{low}) với một mẫu câu lệnh. Mô hình có thể được nhà cung cấp cập nhật mà không báo trước; các phản hồi đã được lưu đệm trên đĩa để tái tạo đúng các bảng trong báo cáo, nhưng gọi lại API có thể cho kết quả khác. Nhóm chưa thử các mô hình mở có thể tinh chỉnh, chưa khảo sát ảnh hưởng của cách viết hướng dẫn gán nhãn trong câu lệnh, và chưa so sánh chi phí bằng tiền giữa các nhánh.
+
+\paragraph{Một hạt giống ngẫu nhiên.}
+Mọi mô hình có huấn luyện được chạy với một hạt giống (\texttt{seed=42}). Các kiểm định bootstrap ghép cặp chỉ phản ánh độ bất định do lấy mẫu câu kiểm thử, chưa phản ánh dao động giữa các lần huấn luyện; các chênh lệch dưới 1 điểm F1 giữa các cấu hình cần được kiểm chứng lại với nhiều hạt giống.
+
+\paragraph{Phụ thuộc vào bộ tách từ.}
+Kết quả mức từ dùng phân đoạn từ có sẵn trong dữ liệu khi đánh giá, còn ứng dụng trình diễn phải tách từ câu thô bằng VnCoreNLP. Lỗi tách từ khi suy luận trên văn bản thực sẽ lan sang nhãn thực thể nhưng không được đo trong báo cáo này.
+
+\paragraph{Dữ liệu và nhãn vàng.}
+Cả hai tập dữ liệu đều là tin tức (PhoNER\_COVID19 còn giới hạn ở chủ đề COVID-19), nên khả năng tổng quát sang miền khác chưa được kiểm chứng. Phân tích lỗi chéo cho thấy nhãn vàng có chỗ không nhất quán (cùng một tên bệnh viện được gán \texttt{LOCATION}, \texttt{ORGANIZATION} hoặc \texttt{O}), nên một phần sai số còn lại của các mô hình mạnh là do nhiễu nhãn. Bộ phân loại lỗi dựa trên quy tắc ghép chồng lấn tham lam và có thể xếp một số trường hợp nhiều thực thể chồng nhau vào nhóm chưa thật chính xác.
+
+\paragraph{Quyền riêng tư.}
+PhoNER\_COVID19 chứa thông tin về bệnh nhân (đã được ẩn danh một phần như mã bệnh nhân, tên viết tắt). Nhánh LLM gửi các câu này tới một API bên ngoài; với dữ liệu y tế thật chưa ẩn danh, cách làm này cần được cân nhắc về quyền riêng tư và quy định bảo vệ dữ liệu.
