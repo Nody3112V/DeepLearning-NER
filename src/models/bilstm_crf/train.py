@@ -149,6 +149,8 @@ def main() -> None:
     cfg["model"]["use_crf"] = use_crf
     num_epochs = args.epochs or cfg["train"]["num_epochs"]
     exp_name = args.exp_name or cfg["experiment_name"]
+    cfg["train"]["num_epochs"] = num_epochs
+    cfg["experiment_name"] = exp_name
 
     print(f"=== Thiết bị huấn luyện: {device} | Thí nghiệm: {exp_name} ===")
 

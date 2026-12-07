@@ -16,6 +16,7 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from typing import List
 
 import torch
 
@@ -543,6 +544,52 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         # Kiểm tra predict_tokens
         tags = predictor.predict_tokens(["Bệnh_nhân", "18", "tại", "Hà_Nội"])
         self.assertEqual(len(tags), 4)
+
+    def test_tokenize_underscore_codes_still_call_segmenter(self) -> None:
+        from src.models.bilstm_crf.predictor import BiLSTMCRFPredictor
+
+        class _FakeSegmenter:
+            def __init__(self) -> None:
+                self.calls: List[str] = []
+
+            def segment_text(self, text: str) -> List[str]:
+                self.calls.append(text)
+                return ["Bệnh_nhân", "COVID_19", "tại", "Hà_Nội", "."]
+
+        fake_seg = _FakeSegmenter()
+        predictor = BiLSTMCRFPredictor(
+            checkpoint_dir=str(self.tmp_path),
+            config_path=self.cfg_path,
+            granularity="word",
+            device="cpu",
+            use_segmenter=True,
+            segmenter=fake_seg,
+        )
+
+        # Câu chứa mã COVID_19, BN_416 hoặc định danh snake_case dài vẫn phải gọi VnCoreNLP
+        toks_covid = predictor.tokenize("Bệnh nhân COVID_19 điều trị tại Hà Nội.")
+        self.assertEqual(toks_covid, ["Bệnh_nhân", "COVID_19", "tại", "Hà_Nội", "."])
+        self.assertEqual(len(fake_seg.calls), 1)
+
+        predictor.tokenize("Mã BN_416 nhập viện tại Đà Nẵng.")
+        self.assertEqual(len(fake_seg.calls), 2)
+
+        predictor.tokenize("Lỗi ở hàm word_segmenter khi tách câu tại Bệnh viện Bạch Mai.")
+        self.assertEqual(len(fake_seg.calls), 3)
+
+        # Câu đã tách từ sẵn kiểu VnCoreNLP phải bypass segmenter
+        toks_preseg = predictor.tokenize("Bệnh_nhân 18 điều_trị tại Hà_Nội.")
+        self.assertEqual(toks_preseg, ["Bệnh_nhân", "18", "điều_trị", "tại", "Hà_Nội", "."])
+        self.assertEqual(len(fake_seg.calls), 3)
+
+        # Cờ presegmented=False ép gọi segmenter kể cả khi có từ ghép
+        predictor.tokenize("Bệnh_nhân 18 tại Hà_Nội.", presegmented=False)
+        self.assertEqual(len(fake_seg.calls), 4)
+
+        # Cờ presegmented=True ép bỏ qua segmenter kể cả khi không có từ ghép
+        toks_forced = predictor.tokenize("Bệnh nhân COVID_19 tại Hà Nội.", presegmented=True)
+        self.assertEqual(toks_forced, ["Bệnh", "nhân", "COVID_19", "tại", "Hà", "Nội", "."])
+        self.assertEqual(len(fake_seg.calls), 4)
 
 
 if __name__ == "__main__":

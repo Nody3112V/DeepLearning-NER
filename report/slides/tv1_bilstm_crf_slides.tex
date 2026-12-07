@@ -114,7 +114,7 @@ BiLSTM + Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,63 & 88,81 & +4,50 \\
 \begin{itemize}
     \item \textbf{VLSP 2016:} Word vượt mạnh Syllable (\textbf{91,82\%} vs. 89,81\%, $+2{,}01\%$, $p<0{,}001$) nhờ dữ liệu tách từ chuẩn vàng thủ công (riêng \texttt{ORG} $+5{,}71\%$).
     \item \textbf{PhoNER\_COVID19:} Char-Unified F1 chênh nhẹ (\textbf{93,01\%} vs. 92,73\%, $+0{,}28\%$, $p=0{,}114$) do bản mức từ chịu nhiễu tách từ tự động \texttt{RDRSegmenter}.
-    \item \textbf{Hạn chế của mô hình truyền thống:} Nhập nhằng ngữ cảnh \texttt{ORG}$\leftrightarrow$\texttt{LOC} (72,2\% lỗi nhầm loại PhoNER; 66,0\% VLSP) và bỏ sót thực thể hiếm (\texttt{JOB} 62,12\%) $\Rightarrow$ động lực chuyển sang \textbf{Nhánh 2 (PhoBERT \& XLM-R)}.
+    \item \textbf{Hạn chế của mô hình truyền thống:} Nhập nhằng ngữ cảnh \texttt{ORG}$\leftrightarrow$\texttt{LOC} (72,9\% ca nhầm nhãn trên PhoNER; 66,0\% VLSP) và bỏ sót thực thể hiếm (\texttt{JOB} 62,12\%) $\Rightarrow$ động lực chuyển sang \textbf{Nhánh 2 (PhoBERT \& XLM-R)}.
 \end{itemize}
 \end{frame}
 

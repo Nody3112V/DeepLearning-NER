@@ -5,6 +5,51 @@
 \section{Bảng và hình bổ sung}
 \label{app:extra}
 
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Dev F1} & \textbf{Loss} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\midrule
+\multirow{3}{*}{LR ($\eta$)}
+  & $5\times 10^{-4}$          & 92,82 & 2,65 & 92,17 & 87,98 \\
+  & \textbf{$1\times 10^{-3}$*} & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $2\times 10^{-3}$          & 93,63 & 2,56 & 92,84 & 89,67 \\
+\midrule
+\multirow{3}{*}{Dropout}
+  & $0{,}3$                    & 93,22 & 3,42 & 92,46 & 88,92 \\
+  & \textbf{$0{,}5$*}          & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $0{,}6$                    & 93,26 & 2,17 & 92,58 & 89,09 \\
+\midrule
+\multirow{3}{*}{$2d_h$}
+  & $128$                      & 93,17 & 2,27 & 92,28 & 88,09 \\
+  & \textbf{$256$*}            & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $512$                      & 93,65 & 2,86 & 92,87 & 89,62 \\
+\bottomrule
+\end{tabular}
+\caption{Khảo sát độ nhạy siêu tham số của BiLSTM-CharLSTM-CRF trên PhoNER\_COVID19 mức từ (\texttt{seed=42}). Dấu * đánh dấu cấu hình mốc tối ưu chọn theo tập Dev.}
+\label{tab:bilstm-hparam}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lp{5.8cm}llp{3.6cm}}
+\toprule
+\textbf{Lớp} & \textbf{Trích đoạn câu kiểm thử} & \textbf{Nhãn vàng} & \textbf{Dự đoán} & \textbf{Nguyên nhân chính} \\
+\midrule
+\texttt{ORG} (PhoNER) & ``Bác\_sĩ Trần\_Thanh\_Linh, từ \underline{Bệnh\_viện Chợ\_Rẫy} chi\_viện...'' & \texttt{ORGANIZATION} & \texttt{LOCATION} & Nhập nhằng ngữ cảnh (bệnh viện làm chủ thể hành động) \\
+\texttt{JOB} (PhoNER) & ``Oanh là \underline{nhân\_viên quán rượu} tại Bangkok...'' & \texttt{JOB} & \texttt{O} (bỏ sót) & Thực thể hiếm, thiếu ngữ nghĩa tiền huấn luyện \\
+\texttt{TRANSP.} & ``...xe bus mang biển số \underline{43B 011.65} từ Đà\_Nẵng...'' & \texttt{TRANSPORTATION} & \texttt{PATIENT\_ID} (\texttt{43B}) & Trùng mẫu hình thái chữ+số với mã bệnh nhân \\
+\texttt{NAME} & ``Ông \underline{Kim\_Ju\_Deok}, 35 tuổi, từ Việt\_Nam...'' & \texttt{NAME} & \texttt{O} (bỏ sót) & Tên riêng nước ngoài ngoài từ điển (OOV) \\
+\texttt{ORG} (VLSP) & ``\underline{VKSND tỉnh Bến\_Tre} kháng\_nghị.'' & \texttt{ORG} & \texttt{LOC} (\texttt{tỉnh Bến\_Tre}) & Thiếu nhận biết từ viết tắt cơ quan đầu chuỗi \\
+\bottomrule
+\end{tabular}
+\caption{Một số trường hợp dự đoán sai tiêu biểu của BiLSTM-CharLSTM-CRF trên nhóm thực thể hiếm và nhập nhằng ngữ cảnh.}
+\label{tab:bilstm-rare-errors}
+\end{table*}
+
 \begin{table*}[t]
 \centering
 \small
