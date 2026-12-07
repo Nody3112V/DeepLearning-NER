@@ -1,0 +1,208 @@
+% tv3_frames.tex -- Các frame của Thành viên 3 (Nhánh 3 + lỗi chéo + kết luận/demo), ~4 phút.
+% Không biên dịch trực tiếp tệp này: nó được \input bởi
+%   tv3_llm_cross_branch_slides.tex  (bản riêng của TV3)
+%   group_slides.tex                 (bản ghép toàn nhóm)
+% Mọi con số lấy từ outputs/tables/llm_fewshot_sweep.* và outputs/tables/cross_branch_*.json.
+
+% Slide 1: Nhánh 3 -- chuỗi xử lý
+\begin{frame}{Nhánh 3: Học trong ngữ cảnh với Gemini}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+\begin{block}{1. Câu lệnh}
+\begin{itemize}
+    \item Định nghĩa ngắn 10 loại thực thể, đối chiếu với tập huấn luyện.
+    \item Quy tắc: chép nguyên văn, không lồng nhau.
+    \item Trả về một đối tượng JSON chứa danh sách \texttt{entities}.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.32\textwidth}
+\begin{block}{2. Chọn $k$ mẫu ngữ cảnh}
+\begin{itemize}
+    \item \textbf{Ngẫu nhiên} hoặc \textbf{BM25} trên âm tiết.
+    \item Lấy từ tập huấn luyện, bỏ câu trùng nội dung.
+    \item Mẫu giống nhất đặt cuối, sát câu cần gán nhãn.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.32\textwidth}
+\begin{block}{3. Hậu xử lý về BIO}
+\begin{itemize}
+    \item Đọc JSON theo 3 mức nới lỏng.
+    \item Chỉ nhận thực thể khớp đúng biên token.
+    \item Luôn ra chuỗi BIO hợp lệ dài đúng $n$ nhãn.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\vspace{0.15cm}
+\begin{alertblock}{Thiết lập đánh giá}
+\texttt{gemini-3.1-flash-lite}, không cập nhật trọng số. Tập con cố định \textbf{100 câu} kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể); 9 cấu hình = 900 lượt gọi, phản hồi lưu đệm trên đĩa; chấm bằng cùng \texttt{metrics.py} với hai nhánh còn lại. Mô hình giả trả về nhãn vàng tái tạo 100\% nhãn qua toàn bộ chuỗi xử lý.
+\end{alertblock}
+\end{frame}
+
+% Slide 2: Kết quả few-shot
+\begin{frame}{Nhánh 3: Cách chọn mẫu quan trọng hơn số mẫu}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.36\textwidth}
+\centering
+\begin{tabular}{rcc}
+\toprule
+$k$ & \textbf{Ngẫu nhiên} & \textbf{BM25} \\
+\midrule
+0  & \multicolumn{2}{c}{87,50} \\
+1  & 88,02 & 89,96 \\
+3  & 89,54 & 92,54 \\
+5  & 88,05 & 92,16 \\
+10 & 88,98 & \textbf{92,73} \\
+\bottomrule
+\end{tabular}
+
+{\scriptsize Micro-F1 (\%) trên 100 câu, 360 thực thể}
+
+\vspace{0.1cm}
+\includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{../../outputs/figures/llm_fewshot_sweep.png}
+\end{column}
+\begin{column}{0.60\textwidth}
+\begin{itemize}
+    \item \textbf{Không mẫu:} 87,50. \textbf{Mẫu ngẫu nhiên:} chỉ tăng nhẹ, không tăng theo $k$ (88,0--89,5).
+    \item \textbf{Mẫu BM25:} đạt 92,54 ngay từ $k=3$ rồi gần như bão hòa; cao nhất \textbf{92,73} ở $k=10$.
+    \item Bootstrap ghép cặp: BM25 hơn ngẫu nhiên \textbf{+2,99 / +4,11 / +3,75} điểm ở $k = 3 / 5 / 10$ ($p \le 0{,}01$); ở $k=1$, mức +1,94 chưa có ý nghĩa.
+    \item Mức tăng đến từ \textbf{độ chính xác} (83,93 lên 89,1--91,6): mẫu tương đồng cho mô hình biết \emph{không} gán nhãn những cụm nào.
+\end{itemize}
+\begin{block}{Độ tin cậy của đầu ra}
+Chế độ JSON: \textbf{0} phản hồi sai định dạng; dưới 0,6\% thực thể sinh ra không khớp câu (trừ BM25 $k=1$: 4,76\%). Độ trễ trung vị 1,7--2,5\,s/câu.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 3: So sánh ba nhánh trên cùng tập câu
+\begin{frame}{Ba nhánh trên cùng tập câu: phân loại lỗi}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{F1} & \textbf{Biên} & \textbf{Loại} & \textbf{B+L} & \textbf{Sót} & \textbf{Thừa} \\
+\midrule
+\multicolumn{7}{l}{\textit{PhoNER\_COVID19, tập con 100 câu (360 thực thể)}} \\
+BiLSTM-CRF       & 94,81 & 9  & 1 & 1 & 12 & 4  \\
+PhoBERT          & \textbf{96,55} & 8  & 0 & 1 & 4  & 6  \\
+XLM-R            & 95,59 & 12 & 1 & 1 & 4  & 5  \\
+LLM 0 mẫu        & 87,50 & 26 & 3 & 2 & 4  & 32 \\
+LLM 10 mẫu BM25  & 92,73 & 12 & 3 & 2 & 8  & 14 \\
+\midrule
+\multicolumn{7}{l}{\textit{PhoNER\_COVID19, 3.000 câu (11.735 thực thể)}} \\
+BiLSTM-CRF       & 93,07 & 333 & 129 & 41 & 417 & 246 \\
+PhoBERT          & 93,81 & 510 & 78  & 24 & 164 & 259 \\
+XLM-R            & \textbf{93,86} & 446 & 88  & 39 & 190 & 257 \\
+\midrule
+\multicolumn{7}{l}{\textit{VLSP 2016, 1.872 câu (1.804 thực thể)}} \\
+BiLSTM-CRF       & 91,82 & 55 & 33 & 20 & 38 & 45 \\
+PhoBERT          & \textbf{94,21} & 47 & 24 & 10 & 19 & 33 \\
+XLM-R            & 92,95 & 62 & 25 & 10 & 24 & 50 \\
+\bottomrule
+\end{tabular}
+
+{\tiny Mức từ. Biên: sai biên; Loại: nhầm loại; B+L: sai cả hai; Sót: bỏ sót; Thừa: dự đoán thừa.}
+\end{column}
+\begin{column}{0.47\textwidth}
+\textbf{Bootstrap ghép cặp (1.000 lần, CI 95\%):}
+\begin{itemize}
+    \item LLM 10 mẫu BM25 kém PhoBERT \textbf{$-$3,82} $[-6{,}72; -1{,}11]$ và kém XLM-R $-$2,86 $[-5{,}49; -0{,}29]$.
+    \item So với BiLSTM-CRF: $-$2,08 $[-4{,}80; +0{,}61]$, \textbf{chưa} có ý nghĩa.
+    \item Toàn tập PhoNER: PhoBERT và XLM-R hơn BiLSTM-CRF +0,74 và +0,79; hai mô hình này không khác nhau (+0,05).
+    \item VLSP 2016: PhoBERT hơn BiLSTM-CRF +2,39, hơn XLM-R +1,26.
+\end{itemize}
+\begin{alertblock}{Lỗi của các nhánh ít trùng nhau}
+Tập con: chỉ \textbf{2/360} thực thể không mô hình nào nhận đúng; ``oracle'' đạt độ phủ \textbf{99,44\%}.
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 4: Mỗi nhánh sai một kiểu
+\begin{frame}{Mỗi nhánh sai một kiểu}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{block}{Có giám sát: lỗi biên và nhập nhằng nhãn}
+\begin{itemize}
+    \item BiLSTM-CRF chủ yếu \textbf{bỏ sót} (417), ở các cụm dài \texttt{SYMPTOM\_AND\_DISEASE}, \texttt{JOB}.
+    \item PhoBERT, XLM-R giảm bỏ sót còn 164 và 190, nhưng \textbf{sai biên} tăng từ 333 lên 510 và 446.
+    \item \texttt{ORGANIZATION}$\to$\texttt{LOCATION}: 88 / 48 / 41 lỗi. Cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 193 lần, \texttt{ORGANIZATION} 41 lần.
+    \item VLSP 2016 lặp lại hai kiểu lỗi này: \texttt{LOC} sai biên nhiều nhất, \texttt{ORG}$\to$\texttt{LOC} 19 / 9 / 12 lỗi.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{block}{LLM: lỗi do quy ước gán nhãn}
+\begin{itemize}
+    \item Không mẫu: gần nửa số lỗi là \textbf{dự đoán thừa} (32/67): tên quan chức, tuổi của người thân, tên \textit{COVID-19}.
+    \item Sai biên (26): bỏ từ chỉ loại địa điểm mà bộ dữ liệu tính vào thực thể (\textit{huyện}, \textit{đường}, \textit{sân\_bay}).
+    \item 10 mẫu BM25: thừa còn 14, sai biên còn 12.
+\end{itemize}
+\end{block}
+\begin{alertblock}{Nhiễu nhãn vàng}
+Hai thực thể không mô hình nào nhận đúng đều gây tranh cãi (vd \textit{69} trong ``\textit{bệnh\_nhân 69 tuổi}'' mang nhãn \texttt{PATIENT\_ID}). Trên 93 Micro-F1, một phần lỗi còn lại đến từ dữ liệu.
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 5: Kết luận
+\begin{frame}{Kết luận}
+\footnotesize
+\begin{enumerate}
+    \item \textbf{BiLSTM-CharLSTM-CRF tự cài đặt} đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất (XLM-R mức âm tiết, 94,11) khoảng 1 điểm với dưới 170\,MB bộ nhớ GPU; biểu diễn ký tự và CRF cùng đóng góp gần 5 điểm.
+    \item \textbf{PhoBERT cần tách từ:} giảm có ý nghĩa thống kê ở mức âm tiết ($-$1,55 trên VLSP 2016, $-$1,05 trên PhoNER\_COVID19); XLM-RoBERTa ổn định giữa hai mức.
+    \item \textbf{Với LLM, chọn mẫu quan trọng hơn số mẫu:} BM25 nâng Gemini từ 87,50 lên 92,73, hơn chọn ngẫu nhiên 3--4 điểm, nhưng vẫn kém PhoBERT 3,8 điểm trên cùng 100 câu.
+    \item \textbf{Mỗi nhánh sai một kiểu:} có giám sát sai biên và nhầm \texttt{ORGANIZATION}/\texttt{LOCATION}; LLM sai vì quy ước gán nhãn; lỗi ít trùng nhau (oracle 99,44\%).
+\end{enumerate}
+\vspace{0.1cm}
+\begin{block}{Giới hạn và hướng phát triển}
+Nhánh LLM mới chạy trên 100 câu, một mô hình; mọi mô hình huấn luyện với một hạt giống. Hướng tiếp: đánh giá LLM trên toàn tập và VLSP 2016; đưa quy ước gán nhãn thành quy tắc tường minh trong câu lệnh; huấn luyện lại với nhiều hạt giống.
+\end{block}
+\end{frame}
+
+% Slide 6: Demo và khả năng tái tạo
+\begin{frame}[fragile]{Trình diễn và khả năng tái tạo}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{Ứng dụng trình diễn (\texttt{demo/app.py})}
+\begin{itemize}
+    \item Nhập một câu tiếng Việt thô; ba nhánh chạy cạnh nhau trên cùng câu.
+    \item Câu được tách từ bằng VnCoreNLP rồi đưa qua giao diện \texttt{predict()} của từng nhánh.
+    \item Thực thể được tô màu theo loại.
+\end{itemize}
+\end{block}
+\begin{verbatim}
+python demo/app.py
+# http://127.0.0.1:7860
+\end{verbatim}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{block}{Tái tạo kết quả}
+\begin{itemize}
+    \item Bảng kết quả chính: suy luận lại từ checkpoint và bộ đệm LLM (không gọi API), chấm lại, đối chiếu với báo cáo.
+    \item Bảng và hình lỗi chéo: \texttt{src.analysis.cross\_branch}.
+    \item 20 tệp kiểm thử chạy bằng một lệnh.
+\end{itemize}
+\end{block}
+\begin{verbatim}
+bash scripts/reproduce_main_table.sh
+python -m src.analysis.cross_branch \
+    --config configs/cross_branch.yaml
+python -m pytest tests/
+\end{verbatim}
+\end{column}
+\end{columns}
+\end{frame}

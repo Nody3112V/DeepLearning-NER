@@ -9,6 +9,9 @@ Yêu cầu: Java (JDK >= 1.8) và `pip install py_vncorenlp`.
 Mô hình (~28 MB, chỉ jar + mô hình tách từ) tự tải về lần đầu vào
   <repo>/resources/vncorenlp   (đổi bằng biến môi trường VNCORENLP_DIR)
 -> nhớ thêm `resources/vncorenlp/` vào .gitignore.
+Nếu đường dẫn đó có dấu tiếng Việt hoặc dấu cách (vd repo đặt trong thư mục "Học sâu"), JVM
+không nạp được mô hình; khi ấy jar + mô hình được chép sang một bản đệm có đường dẫn an toàn
+(%LOCALAPPDATA%/vncorenlp_cache hay thư mục tạm) - xem resolve_jvm_dir.
 
 Quy ước đầu ra: các âm tiết của một từ nối bằng dấu "_" (vd "Hà_Nội"),
 đúng định dạng PhoBERT yêu cầu.
@@ -30,6 +33,9 @@ import argparse
 import logging
 import os
 import re
+import shutil
+import tempfile
+import threading
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,6 +53,12 @@ _REQUIRED_FILES = [
 ]
 DEFAULT_SAVE_DIR = Path(os.environ.get(
     "VNCORENLP_DIR", Path(__file__).resolve().parents[2] / "resources" / "vncorenlp"))
+
+
+# JVM chỉ khởi động được một lần mỗi tiến trình và py_vncorenlp gọi os.chdir() khi nạp mô hình:
+# mọi thao tác nạp/gọi JVM đi qua khóa này để các luồng của demo (ThreadingHTTPServer) không
+# tranh nhau thư mục làm việc.
+_JVM_LOCK = threading.RLock()
 
 
 class AlignmentError(ValueError):
@@ -137,6 +149,63 @@ def _ensure_model(save_dir: Path) -> None:
         tmp.replace(dest)
 
 
+_JVM_SAFE_RE = re.compile(r"[A-Za-z0-9_.~:/\\-]+")
+
+
+def _jvm_safe(path: Path) -> bool:
+    """Đường dẫn chỉ gồm ký tự mà Java giữ nguyên khi đổi sang URL (không dấu, không dấu cách)."""
+    return _JVM_SAFE_RE.fullmatch(str(path)) is not None
+
+
+def _safe_cache_dir() -> Optional[Path]:
+    """Thư mục đệm ngoài repo có đường dẫn an toàn cho JVM (LOCALAPPDATA, thư mục tạm...)."""
+    cands = []
+    if os.environ.get("LOCALAPPDATA"):
+        cands.append(Path(os.environ["LOCALAPPDATA"]) / "vncorenlp_cache")
+    cands.append(Path(tempfile.gettempdir()) / "vncorenlp_cache")
+    if os.environ.get("PROGRAMDATA"):
+        cands.append(Path(os.environ["PROGRAMDATA"]) / "vncorenlp_cache")
+    for c in cands:
+        if not _jvm_safe(c):
+            continue
+        try:
+            c.mkdir(parents=True, exist_ok=True)
+            return c
+        except OSError:
+            continue
+    return None
+
+
+def resolve_jvm_dir(save_dir: Path) -> Path:
+    """Thư mục thực sự đưa cho JVM.
+
+    VnCoreNLP tìm mô hình theo vị trí của tệp jar lấy từ một URL (`getCodeSource().getLocation()
+    .getPath()`), nên ký tự có dấu và dấu cách trong đường dẫn bị mã hóa thành %xx: repo đặt
+    trong thư mục như "Học sâu" sẽ lỗi `NoClassDefFoundError: vn/pipeline/VnCoreNLP` hoặc
+    `wordsegmenter.rdr is not found`. Đường dẫn rút gọn 8.3 không dùng được vì Java đổi lại
+    thành tên đầy đủ. Khi đường dẫn không an toàn, jar + mô hình tách từ (~28 MB) được chép
+    (hoặc tải) vào một thư mục đệm an toàn ngoài repo.
+    """
+    if _jvm_safe(save_dir):
+        return save_dir
+    cache = _safe_cache_dir()
+    if cache is None:
+        logger.warning("Đường dẫn VnCoreNLP có dấu hoặc dấu cách (%s) và không tìm được thư mục "
+                       "đệm an toàn; JVM có thể không nạp được. Đặt VNCORENLP_DIR tới một "
+                       "đường dẫn không dấu, không dấu cách.", save_dir)
+        return save_dir
+    for rel in _REQUIRED_FILES:                      # tận dụng tệp đã tải sẵn trong repo
+        src, dest = save_dir / rel, cache / rel
+        if src.exists() and src.stat().st_size > 0 and not (
+                dest.exists() and dest.stat().st_size == src.stat().st_size):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_suffix(dest.suffix + ".part")
+            shutil.copyfile(src, tmp)
+            tmp.replace(dest)
+    logger.info("Đường dẫn VnCoreNLP có dấu hoặc dấu cách; dùng bản đệm tại %s", cache)
+    return cache
+
+
 @dataclass
 class SegmentationStats:
     n_samples: int = 0
@@ -182,14 +251,18 @@ class WordSegmenter:
         self._segment_fn = segment_fn
 
     def _load(self) -> Callable[[str], List[str]]:
-        if self._segment_fn is None:
+        if self._segment_fn is not None:
+            return self._segment_fn
+        with _JVM_LOCK:
+            if self._segment_fn is not None:          # luồng khác vừa nạp xong
+                return self._segment_fn
             if os.name == "nt" and not _has_jvm(os.environ.get("JAVA_HOME")):
                 # JAVA_HOME chưa đặt hoặc trỏ tới bản Java đã bị gỡ (Java tự cập nhật đổi tên thư mục)
                 found = _find_java_home()
                 if found:
                     os.environ["JAVA_HOME"] = found
             import py_vncorenlp  # import muộn để module vẫn import được khi chưa cài
-            save_dir = self.save_dir.resolve()
+            save_dir = resolve_jvm_dir(self.save_dir.resolve())
             _ensure_model(save_dir)
             # py_vncorenlp âm thầm os.chdir(save_dir) khi khởi tạo -> làm hỏng mọi đường dẫn
             # tương đối của dự án (data/, configs/...). Khôi phục lại ngay sau khi nạp mô hình.
@@ -199,7 +272,13 @@ class WordSegmenter:
                                                max_heap_size=self.max_heap_size)
             finally:
                 os.chdir(cwd)
-            self._segment_fn = model.word_segment
+            jvm_segment = model.word_segment
+
+            def locked_segment(text: str) -> List[str]:
+                with _JVM_LOCK:                       # một lời gọi JVM tại một thời điểm
+                    return jvm_segment(text)
+
+            self._segment_fn = locked_segment
         return self._segment_fn
 
     # --- API ----------------------------------------------------------------
@@ -235,9 +314,10 @@ _default_segmenter: Optional[WordSegmenter] = None
 def get_segmenter(save_dir: Optional[str] = None) -> WordSegmenter:
     """Singleton: JVM chỉ khởi động được MỘT lần trong mỗi tiến trình Python."""
     global _default_segmenter
-    if _default_segmenter is None:
-        _default_segmenter = WordSegmenter(save_dir=save_dir)
-    return _default_segmenter
+    with _JVM_LOCK:
+        if _default_segmenter is None:
+            _default_segmenter = WordSegmenter(save_dir=save_dir)
+        return _default_segmenter
 
 
 # --------------------------------------------------------------------------- #

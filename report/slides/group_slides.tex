@@ -1,0 +1,57 @@
+% group_slides.tex -- Bản slide ghép toàn nhóm (10--12 phút, khoảng 15--16 slide).
+%
+%   TV1 (~3,5--4 phút): tv1_bilstm_crf_slides.tex     -- slide tiêu đề + Nhánh 1 (5 slide)
+%   TV2 (~3,5--4 phút): tv2_pretrained_plm_slides.tex -- Nhánh 2 (4--5 slide)
+%   TV3 (~4 phút)     : tv3_frames.tex                -- Nhánh 3, lỗi chéo, kết luận, demo (6 slide)
+%
+% Tệp này KHÔNG chép lại nội dung: gói docmute cho phép \input nguyên tệp slide của từng thành
+% viên (bỏ qua phần khai báo, chỉ lấy phần giữa \begin{document} ... \end{document}), nên sửa
+% slide ở tệp gốc là bản ghép tự cập nhật. Khi TV2 thêm tv2_pretrained_plm_slides.tex vào thư
+% mục này (cùng theme Madrid/seahorse như tệp của TV1), phần Nhánh 2 tự được ghép vào; khi
+% chưa có tệp đó, bản ghép hiện một slide giữ chỗ.
+%
+% Biên dịch bằng XeLaTeX (2 lần để có số trang đúng):
+%     cd report/slides
+%     xelatex group_slides.tex && xelatex group_slides.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage{fontspec}
+\setsansfont{DejaVu Sans}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{docmute}
+
+\title[NER Tiếng Việt]{Nhận dạng Thực thể có Tên (NER) Tiếng Việt}
+\subtitle{So sánh BiLSTM-CRF tự cài đặt, Mô hình Tiền huấn luyện và LLM Few-shot}
+\author[Vinh -- Khánh -- Hiển]{Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)}
+\institute[UET -- VNU]{Bài tập lớn môn Học sâu -- Đề tài 07}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Thành viên 1: mở đầu + Nhánh 1
+\input{tv1_bilstm_crf_slides}
+
+% ---------------------------------------------------------------- Thành viên 2: Nhánh 2
+\IfFileExists{tv2_pretrained_plm_slides.tex}{%
+  \input{tv2_pretrained_plm_slides}%
+}{%
+  \begin{frame}{Nhánh 2: Tinh chỉnh PhoBERT và XLM-RoBERTa}
+  \begin{alertblock}{Slide giữ chỗ}
+  Chưa có tệp \texttt{report/slides/tv2\_pretrained\_plm\_slides.tex}. Khi Thành viên 2 thêm tệp này,
+  biên dịch lại \texttt{group\_slides.tex} để ghép phần Nhánh 2 (căn chỉnh từ phụ, ma trận Word/Syllable,
+  \texttt{concat\_4}, bản đồ chú ý) vào đây.
+  \end{alertblock}
+  \end{frame}
+}
+
+% ---------------------------------------------------------------- Thành viên 3: Nhánh 3, lỗi chéo, kết luận, demo
+\input{tv3_frames}
+
+\end{document}

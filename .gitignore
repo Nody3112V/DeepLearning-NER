@@ -73,3 +73,6 @@ outputs/predictions/w5_*_test.jsonl
 # Tài liệu phân công nội bộ & gói nén checkpoint cục bộ
 Phan_cong/
 outputs/checkpoints/*.zip
+
+# Dự đoán sinh lại bởi scripts/reproduce_main_table.sh (không phải tệp nộp)
+outputs/reproduce/

@@ -101,3 +101,25 @@ def test_run_scope_writes_outputs(tmp_path):
     assert {"tab_t.json", "tab_t.md", "tab_t.tex"} <= names
     tex = (tmp_path / "tab_t.tex").read_text(encoding="utf-8")
     assert r"\label{tab:cross-errors-t}" in tex
+
+
+def test_scope_with_its_own_gold_file_and_dataset_name(tmp_path):
+    gold, preds = make_data()
+    files = {}
+    for name, rows in preds.items():
+        p = tmp_path / f"{name}.jsonl"
+        p.write_text("\n".join(json.dumps(r) for r in rows.values()), encoding="utf-8")
+        files[name] = str(p)
+    gold_file = tmp_path / "gold.jsonl"
+    gold_file.write_text("\n".join(json.dumps(r) for r in gold.values()), encoding="utf-8")
+    cfg = {"bootstrap": 20, "dataset": "PhoNER_COVID19",
+           "scopes": {"v": {"models": files, "gold_path": str(gold_file), "dataset": "VLSP 2016"}},
+           "output": {"table_path": str(tmp_path / "tab_{scope}"),
+                      "confusion_figure": str(tmp_path / "cm_{scope}.png"),
+                      "errors_figure": str(tmp_path / "err_{scope}.png")}}
+    run_scope(cfg, "v", {})                      # the default gold (empty here) is not used
+    res = json.loads((tmp_path / "tab_v.json").read_text(encoding="utf-8"))
+    assert res["dataset"] == "VLSP 2016" and res["n_sentences"] == 2
+    assert "VLSP 2016" in (tmp_path / "tab_v.md").read_text(encoding="utf-8")
+    tex = (tmp_path / "tab_v.tex").read_text(encoding="utf-8")
+    assert "VLSP 2016" in tex and "PhoNER" not in tex

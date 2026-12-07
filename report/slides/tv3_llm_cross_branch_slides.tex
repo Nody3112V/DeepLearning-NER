@@ -1,0 +1,36 @@
+% tv3_llm_cross_branch_slides.tex -- Slide Beamer phần Thành viên 3 (~4 phút):
+% Nhánh 3 (LLM) + phân tích lỗi chéo + kết luận + trình diễn. Nội dung nằm ở tv3_frames.tex.
+% Biên dịch bằng XeLaTeX:
+%     cd report/slides
+%     xelatex tv3_llm_cross_branch_slides.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage{fontspec}
+\setsansfont{DejaVu Sans}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\title[NER Tiếng Việt -- Nhánh 3]{Nhận dạng Thực thể có Tên (NER) Tiếng Việt}
+\subtitle{So sánh BiLSTM-CRF tự cài đặt, Mô hình Tiền huấn luyện và LLM Few-shot}
+\author[Nguyễn Thế Hiển (TV3)]{Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)}
+\institute[UET -- VNU]{Bài tập lớn môn Học sâu -- Đề tài 07}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\vspace{-0.4cm}
+\begin{block}{Phạm vi phần trình bày (Thành viên 3 -- Nhánh 3 và tổng kết)}
+Học trong ngữ cảnh với Gemini (không mẫu, vài mẫu ngẫu nhiên / BM25) $\rightarrow$ Phân tích lỗi chéo giữa ba nhánh $\rightarrow$ Kết luận và trình diễn.
+\end{block}
+\end{frame}
+
+\input{tv3_frames}
+
+\end{document}

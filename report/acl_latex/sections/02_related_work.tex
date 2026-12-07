@@ -12,20 +12,18 @@ và bản mức từ (tách bằng RDRSegmenter \citep{nguyen2018rdr} của VnCo
 Nhóm tác giả đã đánh giá BiLSTM-CNN-CRF \citep{ma-hovy-2016-end}, XLM-R \citep{conneau2020xlmr} và
 PhoBERT \citep{nguyen2020phobert}; PhoBERT$_{\text{large}}$ mức từ đạt 0,945 micro-F1 và lỗi khó nhất
 là nhập nhằng \textsc{location}/\textsc{organization}. ViT5 \citep{phan2022vit5} xem NER là bài toán
-sinh văn bản và đạt 94,5. Đây là các mốc tham chiếu của nhóm.
+sinh văn bản và đạt 94,5.
 
 \paragraph{NER bằng mô hình ngôn ngữ lớn.}
 GPT-NER \citep{wang2023gptner} biến NER thành bài toán sinh lại câu có đánh dấu thực thể và đạt kết
 quả gần mô hình có giám sát khi dữ liệu gán nhãn khan hiếm; \citet{xie2023empirical} khảo sát NER
 không mẫu với ChatGPT. \citet{liu-etal-2022-makes} cho thấy chọn mẫu ngữ cảnh gần nghĩa với câu cần
-dự đoán tốt hơn rõ rệt so với chọn ngẫu nhiên. Bằng chứng cho tiếng Việt còn ít: khi xây dựng
-VietMed-NER, \citet{vietmed2024} nhận thấy GPT-4 gán nhãn sơ bộ chưa đạt độ chính xác chấp nhận được,
-và nhóm chưa tìm thấy công trình nào đánh giá LLM học trong ngữ cảnh trên PhoNER\_COVID19.
+dự đoán tốt hơn rõ rệt so với chọn ngẫu nhiên. Bằng chứng cho tiếng Việt còn ít: \citet{vietmed2024}
+nhận thấy GPT-4 gán nhãn sơ bộ chưa đủ chính xác, và nhóm chưa tìm thấy công trình nào đánh giá LLM học
+trong ngữ cảnh trên PhoNER\_COVID19.
 
 \paragraph{Vị trí của nghiên cứu này.}
-Nhóm đặt Gemini \citep{gemini2023} (không mẫu và vài mẫu) cạnh các mô hình có giám sát dưới cùng cách
+Nhóm đặt Gemini \citep{google2026gemini} (không mẫu và vài mẫu) cạnh các mô hình có giám sát dưới cùng cách
 chấm mức thực thể nghiêm ngặt. Khác GPT-NER, mô hình trả về danh sách thực thể kèm loại, được căn về
-token bằng một thủ tục tất định (Mục~\ref{sec:method-llm}), nên tỷ lệ đầu ra sai định dạng và thực
-thể không khớp được báo cáo riêng bên cạnh F1. Nhóm cũng kiểm tra liệu LLM có theo được các quy ước
-phụ thuộc ngữ cảnh của bộ dữ liệu (bệnh viện là \textsc{location} hay \textsc{organization}; tuổi,
-nghề nghiệp chỉ gán nhãn khi gắn với bệnh nhân) chỉ từ câu lệnh và vài câu mẫu hay không.
+token bằng một thủ tục tất định (Mục~\ref{sec:method-llm}). Nhóm cũng kiểm tra liệu LLM có theo được các
+quy ước phụ thuộc ngữ cảnh của bộ dữ liệu chỉ từ câu lệnh và vài câu mẫu hay không.

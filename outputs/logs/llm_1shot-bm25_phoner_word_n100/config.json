@@ -1,0 +1,13 @@
+{
+  "branch": "llm_ner",
+  "model": "gemini-3.1-flash-lite",
+  "thinking": "low",
+  "prompt_version": "v2",
+  "n_shot": 1,
+  "selection": "bm25",
+  "dataset": "phoner",
+  "granularity": "word",
+  "subset_gold": "outputs/subsets/phoner_test_n100_seed42.gold.jsonl",
+  "n_requested": 100,
+  "member": "tv3"
+}

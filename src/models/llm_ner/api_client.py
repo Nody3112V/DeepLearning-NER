@@ -58,6 +58,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_CACHE_DIR = Path(os.environ.get(
     "NER_LLM_CACHE_DIR", Path(__file__).resolve().parents[3] / "outputs" / "llm_cache"))
+DEFAULT_MAX_OUTPUT_TOKENS = 4096
 
 
 # --------------------------------------------------------------------------- #
@@ -296,7 +297,7 @@ class GeminiClient(BaseLLMClient):
                  temperature: Optional[float] = None,
                  seed: Optional[int] = None,
                  thinking: Union[None, int, str] = None,
-                 max_output_tokens: int = 4096,
+                 max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
                  rpm: Optional[float] = None,
                  max_retries: int = 5,
                  base_delay: float = 2.0,
@@ -348,7 +349,13 @@ class GeminiClient(BaseLLMClient):
 
     # --- cấu hình sinh --------------------------------------------------------
     def _cache_params(self) -> Dict[str, Any]:
-        return {"temperature": self.temperature, "seed": self.seed, "thinking": self.thinking}
+        params = {"temperature": self.temperature, "seed": self.seed, "thinking": self.thinking}
+        # Trần token đầu ra của client cũng thuộc cấu hình sinh: đổi nó thì không dùng lại phản
+        # hồi cũ. Giá trị mặc định (4096) không đưa vào khóa để các khóa đã ghi trong
+        # outputs/llm_cache/ (toàn bộ thí nghiệm của báo cáo chạy với 4096) vẫn dùng được.
+        if self.max_output_tokens != DEFAULT_MAX_OUTPUT_TOKENS:
+            params["max_output_tokens"] = self.max_output_tokens
+        return params
 
     def _thinking_config(self):
         t, types = self.thinking, self._types
