@@ -2,6 +2,7 @@
   "models": [
     "BiLSTM-CRF",
     "PhoBERT",
+    "XLM-R",
     "LLM-0shot",
     "LLM-10shot-BM25"
   ],
@@ -514,6 +515,241 @@
         {
           "gold": "O",
           "pred": "LOCATION",
+          "n": 1
+        }
+      ]
+    },
+    "XLM-R": {
+      "precision": 0.9480874316939891,
+      "recall": 0.9638888888888889,
+      "f1": 0.9559228650137741,
+      "macro_f1": 0.9372298312351199,
+      "support": 360,
+      "per_type_f1": {
+        "AGE": 1.0,
+        "DATE": 1.0,
+        "GENDER": 1.0,
+        "JOB": 0.888888888888889,
+        "LOCATION": 0.9570957095709571,
+        "NAME": 0.7999999999999999,
+        "ORGANIZATION": 0.8260869565217392,
+        "PATIENT_ID": 0.9795918367346939,
+        "SYMPTOM_AND_DISEASE": 0.9206349206349207,
+        "TRANSPORTATION": 1.0
+      },
+      "errors": {
+        "boundary": 12,
+        "type": 1,
+        "boundary_type": 1,
+        "missed": 4,
+        "spurious": 5
+      },
+      "n_errors": 23,
+      "errors_by_type": {
+        "JOB": {
+          "spurious": 1
+        },
+        "LOCATION": {
+          "boundary": 6,
+          "type": 1,
+          "boundary_type": 1,
+          "spurious": 1
+        },
+        "NAME": {
+          "boundary": 2
+        },
+        "ORGANIZATION": {
+          "boundary": 3,
+          "spurious": 2
+        },
+        "PATIENT_ID": {
+          "spurious": 1,
+          "missed": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "missed": 3,
+          "boundary": 1
+        }
+      },
+      "confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          149,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          30,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          2,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 3
+        },
+        {
+          "gold": "O",
+          "pred": "ORGANIZATION",
+          "n": 2
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "ORGANIZATION",
+          "n": 2
+        },
+        {
+          "gold": "O",
+          "pred": "PATIENT_ID",
+          "n": 1
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "O",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "LOCATION",
+          "n": 1
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
           "n": 1
         }
       ]
@@ -1040,11 +1276,12 @@
   },
   "agreement": {
     "n_gold": 360,
-    "all_correct": 309,
+    "all_correct": 308,
     "none_correct": 2,
     "only": {
       "BiLSTM-CRF": 2,
-      "PhoBERT": 4,
+      "PhoBERT": 1,
+      "XLM-R": 0,
       "LLM-0shot": 2,
       "LLM-10shot-BM25": 0
     },
@@ -1060,6 +1297,17 @@
         0.03906024438343836
       ],
       "p_not_better": 0.055,
+      "n_sentences": 100
+    },
+    {
+      "a": "BiLSTM-CRF",
+      "b": "XLM-R",
+      "delta_f1": 0.007816273148416486,
+      "ci95": [
+        -0.017479431517987254,
+        0.030824503781983426
+      ],
+      "p_not_better": 0.26,
       "n_sentences": 100
     },
     {
@@ -1086,6 +1334,17 @@
     },
     {
       "a": "PhoBERT",
+      "b": "XLM-R",
+      "delta_f1": -0.009594376365536283,
+      "ci95": [
+        -0.024559948582920432,
+        0.003465019198079289
+      ],
+      "p_not_better": 0.924,
+      "n_sentences": 100
+    },
+    {
+      "a": "PhoBERT",
       "b": "LLM-0shot",
       "delta_f1": -0.09051724137931039,
       "ci95": [
@@ -1104,6 +1363,28 @@
         -0.01114206128133699
       ],
       "p_not_better": 1.0,
+      "n_sentences": 100
+    },
+    {
+      "a": "XLM-R",
+      "b": "LLM-0shot",
+      "delta_f1": -0.0809228650137741,
+      "ci95": [
+        -0.11616330655046792,
+        -0.04637479960996249
+      ],
+      "p_not_better": 1.0,
+      "n_sentences": 100
+    },
+    {
+      "a": "XLM-R",
+      "b": "LLM-10shot-BM25",
+      "delta_f1": -0.028625196975365363,
+      "ci95": [
+        -0.05485280336866705,
+        -0.002859180035650555
+      ],
+      "p_not_better": 0.981,
       "n_sentences": 100
     },
     {
@@ -1135,6 +1416,11 @@
           "pred_text": "Livitras",
           "pred_type": "TRANSPORTATION"
         },
+        "XLM-R": {
+          "kind": "boundary_type",
+          "pred_text": "tàu",
+          "pred_type": "ORGANIZATION"
+        },
         "LLM-0shot": {
           "kind": "boundary_type",
           "pred_text": "Livitras",
@@ -1163,6 +1449,11 @@
           "pred_text": "",
           "pred_type": "O"
         },
+        "XLM-R": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
         "LLM-0shot": {
           "kind": "type",
           "pred_text": "69",
@@ -1177,9 +1468,11 @@
     }
   ],
   "scope": "subset100",
+  "dataset": "PhoNER_COVID19",
   "files": {
     "BiLSTM-CRF": "outputs/predictions/bilstm_crf_test.jsonl",
     "PhoBERT": "outputs/predictions/exp15_phobert_phoner_word_test.jsonl",
+    "XLM-R": "outputs/predictions/exp18_xlmr_phoner_word_test.jsonl",
     "LLM-0shot": "outputs/predictions/llm_zs_test.jsonl",
     "LLM-10shot-BM25": "outputs/predictions/llm_10shot-bm25_test.jsonl"
   }

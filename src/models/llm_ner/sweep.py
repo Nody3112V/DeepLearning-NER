@@ -17,6 +17,9 @@ early (quota / repeated API errors); rows of unfinished runs are marked "partial
 Outputs (sweep.table_path without extension, sweep.figure_path; mock runs get .mock-<mode>):
     <table>.json   all numbers          <table>.md   readable table
     <table>.tex    table for the report <figure>     F1 and latency vs k
+Every real (non-mock) run is also written through src.common.logger.ExperimentLogger, the logger
+shared with branches 1 and 2: outputs/logs/llm_<tag>_.../ and W&B / TensorBoard when available
+(NER_LOGGER selects the backend; --no-log turns it off).
 """
 from __future__ import annotations
 
@@ -299,9 +302,43 @@ def write_outputs(cfg: dict, res: dict) -> list[Path]:
     return out
 
 
+# ------------------------------------------------------------------ logging
+LOGGED_KEYS = ("precision", "recall", "f1", "macro_f1", "malformed_rate", "unmatched_rate",
+               "hallucination_rate", "mean_latency_s", "median_latency_s",
+               "input_tokens_per_sent", "output_tokens_per_sent", "thinking_tokens_per_sent")
+
+
+def log_runs(cfg: dict, res: dict, backends=None, log_dir=None) -> list[str]:
+    """One ExperimentLogger run per sweep row, like the training runs of branches 1 and 2:
+    outputs/logs/llm_<tag>_<dataset>_word_n<N>/ (+ W&B / TensorBoard when available).
+    Re-running rewrites the same runs instead of appending to them."""
+    from src.common.logger import DEFAULT_LOG_DIR, ExperimentLogger
+
+    dataset = cfg["data"]["dataset"]
+    names = []
+    for r in res["rows"]:
+        name = f"llm_{r['tag']}_{dataset}_word_n{r['n_requested']}"
+        (Path(log_dir or DEFAULT_LOG_DIR) / name / "metrics.jsonl").unlink(missing_ok=True)
+        config = {"branch": "llm_ner", "model": r["model"], "thinking": r["thinking"],
+                  "prompt_version": r["prompt_version"], "n_shot": r["n_shot"],
+                  "selection": r["selection"], "dataset": dataset, "granularity": "word",
+                  "subset_gold": res["subset_gold"], "n_requested": r["n_requested"]}
+        with ExperimentLogger(run_name=name, member="tv3", config=config, backends=backends,
+                              log_dir=log_dir, tags=["llm_ner", dataset, "word", r["tag"]],
+                              verbose=False) as lg:
+            metrics = {f"test/{k}": r[k] for k in LOGGED_KEYS if r.get(k) is not None}
+            lg.log(metrics, step=0)
+            summary = dict(metrics, n_scored=r["n_scored"], partial=r["partial"])
+            if r.get("f1_ci95"):
+                summary["test/f1_ci95_low"], summary["test/f1_ci95_high"] = r["f1_ci95"]
+            lg.log_summary(summary)
+        names.append(name)
+    return names
+
+
 # -------------------------------------------------------------------- main
 def sweep(cfg: dict, mock: str | None = None, limit: int | None = None,
-          client=None, aggregate_only: bool = False) -> dict:
+          client=None, aggregate_only: bool = False, log_to_logger: bool = False) -> dict:
     scfg = sweep_cfg(cfg)
     runs = grid(scfg)
     if not aggregate_only:
@@ -320,6 +357,9 @@ def sweep(cfg: dict, mock: str | None = None, limit: int | None = None,
     res = collect(cfg, mock)
     for p in write_outputs(cfg, res):
         print(f"-> {p}")
+    if log_to_logger and not mock:                         # mock runs are not results: never logged
+        for name in log_runs(cfg, res):
+            print(f"-> log: {name}")
     print("\n" + to_markdown(res))
     return res
 
@@ -331,6 +371,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="only the first N sentences of the subset")
     ap.add_argument("--aggregate-only", action="store_true",
                     help="only rebuild the table/figure from existing run files")
+    ap.add_argument("--no-log", action="store_true",
+                    help="do not write the runs to ExperimentLogger (outputs/logs, W&B, TensorBoard)")
     args = ap.parse_args()
     for stream in (sys.stdout, sys.stderr):   # Vietnamese text on a cp1252 Windows console
         if hasattr(stream, "reconfigure"):
@@ -338,7 +380,8 @@ def main() -> None:
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    sweep(cfg, mock=args.mock, limit=args.limit, aggregate_only=args.aggregate_only)
+    sweep(cfg, mock=args.mock, limit=args.limit, aggregate_only=args.aggregate_only,
+          log_to_logger=not args.no_log)
 
 
 if __name__ == "__main__":

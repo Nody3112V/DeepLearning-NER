@@ -4,30 +4,13 @@
 \subsection{Nhánh 1: Mô hình BiLSTM-CRF tự cài đặt từ đầu}
 \label{sec:method-bilstm}
 
-Nhánh 1 xây dựng hoàn toàn từ đầu kiến trúc gán nhãn chuỗi kết hợp mạng hồi quy hai chiều và trường ngẫu nhiên có điều kiện (\textbf{BiLSTM-CRF}) trên thư viện PyTorch \citep{lample-etal-2016-neural, ma-hovy-2016-end} (xem sơ đồ tổng thể tại Hình~\ref{fig:bilstm-arch}). Toàn bộ bộ từ điển (\texttt{vocab.py}), cơ chế đệm động kèm mặt nạ (\texttt{dataset.py}), tầng trích xuất ký tự (\texttt{char\_encoder.py}) và tầng quy hoạch động CRF (\texttt{crf.py}) đều do nhóm tự lập trình nhằm kiểm soát chặt chẽ từng thành phần trong thí nghiệm cắt bỏ (\textit{ablation study}).
+Nhánh 1 xây dựng hoàn toàn từ đầu kiến trúc gán nhãn chuỗi kết hợp mạng hồi quy hai chiều và trường ngẫu nhiên có điều kiện (\textbf{BiLSTM-CRF}) trên thư viện PyTorch \citep{lample-etal-2016-neural, ma-hovy-2016-end} (sơ đồ tổng thể ở Hình~\ref{fig:bilstm-arch}, Phụ lục~\ref{app:branch1}). Toàn bộ bộ từ điển (\texttt{vocab.py}), cơ chế đệm động kèm mặt nạ (\texttt{dataset.py}), tầng trích xuất ký tự (\texttt{char\_encoder.py}) và tầng quy hoạch động CRF (\texttt{crf.py}) đều do nhóm tự lập trình nhằm kiểm soát chặt chẽ từng thành phần trong thí nghiệm cắt bỏ (\textit{ablation study}).
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{bilstm_crf_architecture.pdf}
-\caption{Kiến trúc mô hình BiLSTM-CharLSTM-CRF tự cài đặt từ đầu cho bài toán NER tiếng Việt (Nhánh 1).}
-\label{fig:bilstm-arch}
-\end{figure*}
-
-\paragraph{Tầng biểu diễn từ và ký tự.}
-Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_i$ được ánh xạ sang vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$) thông qua bảng tra cứu học trực tiếp từ tập huấn luyện, trong đó token đệm \texttt{<PAD>} có chỉ số $0$ (\texttt{padding\_idx=0}) và các từ ngoài từ điển được gán về \texttt{<UNK>}. Để xử lý hiện tượng từ hiếm (OOV) và tận dụng hình thái viết hoa hoặc cấu trúc số của thực thể tiếng Việt (ví dụ tên riêng, mã bệnh nhân), vector từ được ghép nối với vector biểu diễn cấp ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất từ \texttt{char\_encoder.py} (hỗ trợ cả \textbf{Char-CNN} với $d_{\text{char}}=30$, $50$ hoặc $100$ bộ lọc kích thước $k=3$ kèm \textit{Max-Pooling} che ký tự đệm, và \textbf{Char-LSTM} hai chiều $50\text{d}\times 2 \Rightarrow d_c=100$, cùng mặt nạ triệt tiêu hoàn toàn các token đệm về $0$ bằng \texttt{torch.where}):
-\begin{equation}
-    \mathbf{u}_i = \left[\,\mathbf{e}^{\text{word}}(x_i) \,;\, \mathbf{e}^{\text{char}}(x_i)\,\right] \in \mathbb{R}^{d_w + d_c}.
-\end{equation}
-
-\paragraph{Tầng mã hóa ngữ cảnh BiLSTM.}
-Chuỗi biểu diễn sau khi đi qua lớp điều chuẩn \textit{Dropout} ($p=0.5$) được nén bằng kỹ thuật \texttt{pack\_padded\_sequence} để triệt tiêu hoàn toàn ảnh hưởng của các vị trí đệm ở cả chiều xuôi và chiều ngược, sau đó đưa qua mạng LSTM hai chiều:
-\begin{equation}
-    \mathbf{h}_i = \left[\,\overrightarrow{\text{LSTM}}(\mathbf{u}_{1:i}) \,;\, \overleftarrow{\text{LSTM}}(\mathbf{u}_{i:n})\,\right] \in \mathbb{R}^{2d_h},
-\end{equation}
-với tổng kích thước ẩn $2d_h = 256$. Một tầng chiếu tuyến tính ánh xạ $\mathbf{h}_i$ sang vector điểm phát xạ (\textit{emission scores}) $\mathbf{P}_i \in \mathbb{R}^{|\mathcal{Y}|}$ tương ứng với $|\mathcal{Y}| = 21$ nhãn BIO trên PhoNER\_COVID19 và $|\mathcal{Y}| = 9$ nhãn trên VLSP 2016.
+\paragraph{Biểu diễn đầu vào và BiLSTM.}
+Mỗi token $x_i$ được biểu diễn bằng vector nhúng từ ($d_w = 100$, học từ tập huấn luyện) ghép với biểu diễn cấp ký tự trích từ \textbf{Char-CNN} hoặc \textbf{Char-LSTM} hai chiều ($d_c = 100$) nhằm xử lý từ ngoài từ điển và khai thác hình thái viết hoa, chữ số. Chuỗi biểu diễn đi qua dropout ($p = 0{,}5$) và BiLSTM ($2d_h = 256$); một tầng tuyến tính cho điểm phát xạ $\mathbf{P}_i \in \mathbb{R}^{|\mathcal{Y}|}$ (công thức và chi tiết đệm, mặt nạ ở Phụ lục~\ref{app:branch1}).
 
 \paragraph{Mô hình cơ sở (Baseline) và Tầng CRF tự cài đặt.}
-Ở cấu hình cơ sở Tuần 2 (\textit{Baseline BiLSTM}), mô hình dự đoán độc lập tại từng bước thời gian và tối ưu hàm mất mát \textit{Masked Cross-Entropy} (bỏ qua vị trí đệm bằng mặt nạ nhị phân \texttt{mask}). Ở cấu hình đầy đủ (\textbf{BiLSTM-Char-CRF}, với biến thể tối ưu sau tinh chỉnh Tuần 4 là \textbf{BiLSTM-CharLSTM-CRF}), tầng \textbf{CRF} (\texttt{crf.py}) bổ sung bộ tham số chuyển tiếp học được gồm $\mathbf{A} \in \mathbb{R}^{|\mathcal{Y}|\times|\mathcal{Y}|}$, $\mathbf{a}_{\text{start}}, \mathbf{a}_{\text{end}} \in \mathbb{R}^{|\mathcal{Y}|}$ để mô hình hóa ràng buộc hợp lệ giữa các nhãn BIO liên tiếp. Điểm của chuỗi nhãn $\mathbf{y}$ và hàm mất mát âm log-hợp lý (NLL) được định nghĩa như sau:
+Ở cấu hình cơ sở (\textit{Baseline BiLSTM}), mô hình dự đoán độc lập tại từng bước thời gian và tối ưu hàm mất mát \textit{Masked Cross-Entropy} (bỏ qua vị trí đệm bằng mặt nạ nhị phân \texttt{mask}). Ở cấu hình đầy đủ (\textbf{BiLSTM-Char-CRF}, với biến thể tối ưu sau tinh chỉnh là \textbf{BiLSTM-CharLSTM-CRF}), tầng \textbf{CRF} (\texttt{crf.py}) bổ sung bộ tham số chuyển tiếp học được gồm $\mathbf{A} \in \mathbb{R}^{|\mathcal{Y}|\times|\mathcal{Y}|}$, $\mathbf{a}_{\text{start}}, \mathbf{a}_{\text{end}} \in \mathbb{R}^{|\mathcal{Y}|}$ để mô hình hóa ràng buộc hợp lệ giữa các nhãn BIO liên tiếp. Điểm của chuỗi nhãn $\mathbf{y}$ và hàm mất mát âm log-hợp lý (NLL) được định nghĩa như sau:
 \begin{align}
     s(\mathbf{x}, \mathbf{y}) &= a_{\text{start}, y_1} + \sum_{t=1}^{n} P_{t, y_t} + \sum_{t=2}^{n} A_{y_{t-1}, y_t} + a_{y_n, \text{end}}, \\
     \mathcal{L}_{\text{CRF}} &= \log \sum_{\tilde{\mathbf{y}} \in \mathcal{Y}^n} \exp s(\mathbf{x}, \tilde{\mathbf{y}}) - s(\mathbf{x}, \mathbf{y}).
@@ -53,36 +36,18 @@ Các bộ tách từ phụ như BPE (PhoBERT) hoặc SentencePiece (XLM-R) có t
         -100 & \text{nếu } j > 1 \text{ hoặc là token đặc biệt / đệm.}
     \end{cases}
 \end{equation}
-Ở pha đánh giá và suy luận, hàm \texttt{recover\_word\_predictions} loại bỏ toàn bộ token đặc biệt (\texttt{<s>}, \texttt{</s>}), token đệm và các từ phụ thứ cấp ($j > 1$), chỉ giữ lại nhãn dự đoán tại từ phụ đầu tiên của mỗi token gốc. Với hai trường hợp biên thực tế là token bị cắt vượt ngưỡng độ dài tối đa ($L_{\max}=256$) hoặc token chứa ký tự trắng vô hình bị SentencePiece triệt tiêu thành chuỗi rỗng (như ký tự \texttt{\textbackslash u200b} xuất hiện trong mẫu \texttt{phoner\_*\_test\_01800}), hàm gán nhãn dự phòng \texttt{O} để bảo toàn tuyệt đối thứ tự câu và ánh xạ 1--1 về độ dài câu nguyên bản trước khi chuyển vào mô-đun đánh giá chung \texttt{src/common/metrics.py}. Ngoài ra, trong giao diện suy luận tích hợp demo (\texttt{predictor.py}), các câu dài vượt $L_{\max}$ được tách tự động theo cơ chế cửa sổ trượt chồng lấn (\textit{sliding-window chunking}, \texttt{overlap=16} token) nhằm tránh mất thực thể ở phần cuối văn bản.
+Ở pha đánh giá và suy luận, hàm \texttt{recover\_word\_predictions} loại bỏ toàn bộ token đặc biệt (\texttt{<s>}, \texttt{</s>}), token đệm và các từ phụ thứ cấp ($j > 1$), chỉ giữ lại nhãn dự đoán tại từ phụ đầu tiên của mỗi token gốc. 
 
-\paragraph{Kết hợp tầng ẩn (\textit{Hidden Layer Combination}) và Tầng phân loại.}
-Với chuỗi đầu vào sau mã hóa có độ dài $L$, encoder Transformer trả về trạng thái ẩn của tầng nhúng và toàn bộ $M=12$ tầng mã hóa $\mathbf{H}^{(0)}, \mathbf{H}^{(1)}, \dots, \mathbf{H}^{(M)} \in \mathbb{R}^{L \times H}$. Lớp \texttt{PretrainedNERModel} (\texttt{model.py}) cài đặt bốn chiến lược gộp tầng ẩn:
-\begin{itemize}
-    \item \texttt{last}: lấy trực tiếp tầng ẩn cuối $\mathbf{z}_t = \mathbf{h}_t^{(M)} \in \mathbb{R}^{H}$;
-    \item \texttt{concat\_4}: ghép nối 4 tầng ẩn cuối $\mathbf{z}_t = [\mathbf{h}_t^{(M-3)}; \mathbf{h}_t^{(M-2)}; \mathbf{h}_t^{(M-1)}; \mathbf{h}_t^{(M)}] \in \mathbb{R}^{4H}$ (nhằm kết hợp thông tin cú pháp ở các tầng cận cuối với thông tin ngữ nghĩa ở tầng cuối);
-    \item \texttt{mean\_4}: trung bình cộng 4 tầng ẩn cuối $\mathbf{z}_t = \frac{1}{4}\sum_{l=M-3}^{M} \mathbf{h}_t^{(l)} \in \mathbb{R}^{H}$;
-    \item \texttt{weighted}: tổ hợp tuyến tính có trọng số học được trên toàn bộ $M+1$ tầng $\mathbf{z}_t = \sum_{l=0}^{M} \alpha_l \mathbf{h}_t^{(l)}$ với $\alpha_l = \text{softmax}(\mathbf{w})_l$.
-\end{itemize}
-Vector biểu diễn $\mathbf{z}_t \in \mathbb{R}^{D}$ ($D=4H=3.072$ với \texttt{concat\_4} và $D=H=768$ với ba chiến lược còn lại) đi qua tầng phân loại (\textit{classification head}) gồm lớp điều chuẩn \textit{Dropout} ($p=0{,}2$) và một phép chiếu tuyến tính $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$ (bổ sung 6.921 tham số ở chế độ \texttt{last} hoặc 27.657 tham số ở chế độ \texttt{concat\_4} trên VLSP 9 nhãn). Mô hình tối ưu hàm mất mát \textit{Cross-Entropy} bỏ qua toàn bộ vị trí mang nhãn $-100$:
-\begin{equation}
-    \mathcal{L}_{\text{PLM}} = -\frac{1}{|\Omega|} \sum_{t \in \Omega} \log \frac{\exp(o_{t, \tilde{y}_t})}{\sum_{c=1}^{|\mathcal{Y}|} \exp(o_{t, c})},
-\end{equation}
-với $\Omega = \{t \in \{1, \dots, L\} \mid \tilde{y}_t \neq -100\}$ là tập các vị trí từ phụ đầu tiên hợp lệ.
+\paragraph{Gộp tầng ẩn và tầng phân loại.}
+\texttt{model.py} cài đặt bốn cách gộp trạng thái ẩn của 12 tầng encoder: \texttt{last} (tầng cuối), \texttt{concat\_4} (ghép 4 tầng cuối), \texttt{mean\_4} (trung bình 4 tầng cuối) và \texttt{weighted} (tổ hợp có trọng số học được trên mọi tầng). Biểu diễn thu được đi qua dropout ($p = 0{,}2$) và một phép chiếu tuyến tính; mô hình tối ưu \textit{Cross-Entropy} trên các vị trí từ phụ đầu tiên, bỏ qua nhãn $-100$. Các trường hợp biên khi căn chỉnh và công thức đầy đủ ở Phụ lục~\ref{app:branch2}.
 
-\paragraph{Chiến lược đóng băng (\textit{Freezing}) và Tinh chỉnh (\textit{Fine-tuning}).}
-Để khảo sát mức độ thích nghi biểu diễn từ miền tiền huấn luyện sang bài toán NER, \texttt{model.py} hỗ trợ linh hoạt bốn cấu hình đóng băng tham số: (i) \textit{đóng băng toàn bộ encoder} (\texttt{freeze\_entire\_encoder=True}, chỉ cập nhật 6.921 tham số của tầng phân loại, tương đương 0,005\% tổng tham số PhoBERT); (ii) \textit{đóng băng tầng nhúng} (\texttt{freeze\_embeddings=True}, chỉ cập nhật 12 tầng encoder và tầng phân loại, tương đương 85,65 triệu / 63,44\% tham số PhoBERT); (iii) \textit{đóng băng từng phần} $K$ tầng encoder thấp nhất (\texttt{freeze\_encoder\_layers=$K$}); và (iv) \textit{tinh chỉnh toàn phần} (mở khóa 100\% tham số). Trong \texttt{trainer.py}, bộ tối ưu \texttt{AdamW} \citep{loshchilov2019decoupled} áp dụng tốc độ học phân biệt (\textit{differential learning rates}: $\eta_{\text{enc}} = 2\times 10^{-5}$ cho encoder và $\eta_{\text{cls}} = 10^{-4}$ cho tầng phân loại), tách nhóm tham số không áp dụng \textit{weight decay} cho các thành phần \texttt{bias} và \texttt{LayerNorm}, hỗ trợ ba lịch trình giảm tốc độ học (\texttt{linear}, \texttt{cosine}, \texttt{constant\_with\_warmup}) với giai đoạn ấm dần 10\%, cắt ngưỡng chuẩn gradient ($1{,}0$), chọn mô hình tốt nhất theo Dev Micro-F1 và huấn luyện độ chính xác hỗn hợp (\textit{Mixed Precision} AMP).
-
-\paragraph{Tổng hợp trọng số chú ý từ phụ về mức từ.}
-Nhằm phục vụ phân tích định tính và định lượng trên câu tiếng Việt trong Mục~\ref{sec:analysis}, mô-đun \texttt{attention\_viz.py} trích xuất tensor trọng số chú ý $\mathbf{A} \in \mathbb{R}^{M \times H_{\text{head}} \times L \times L}$ (với \texttt{output\_attentions=True}, đồng thời bảo toàn nguyên trạng chế độ \texttt{eval()}/\texttt{train()} của mô hình). Để biểu diễn bản đồ chú ý trên đơn vị từ gốc khi một từ $w_i$ gồm tập từ phụ $\mathcal{S}(w_i)$, trước hết mô-đun loại bỏ các vị trí token đặc biệt (\texttt{<s>}, \texttt{</s>}) và ghi nhận riêng tổng khối lượng chú ý bị loại bỏ (\textit{special-token attention sink}), sau đó tổng hợp theo quy tắc \textbf{Key = tổng (\texttt{sum}), Query = trung bình (\texttt{mean})} và chuẩn hóa lại theo hàng:
-\begin{equation}
-    \tilde{A}_{u,v} = \frac{1}{|\mathcal{S}(w_u)|} \sum_{p \in \mathcal{S}(w_u)} \sum_{q \in \mathcal{S}(w_v)} A_{p,q}, \quad \hat{A}_{u,v} = \frac{\tilde{A}_{u,v}}{\sum_{v'=1}^{N} \tilde{A}_{u,v'}}.
-\end{equation}
-Cách cộng theo trục khóa (Key) bảo toàn xác suất cộng dồn của một từ đa từ phụ, còn lấy trung bình theo trục truy vấn (Query) đảm bảo mọi từ gốc có trọng lượng ngang nhau trên bản đồ chú ý.
+\paragraph{Đóng băng, tinh chỉnh và trích xuất chú ý.}
+\texttt{model.py} hỗ trợ đóng băng toàn bộ encoder, đóng băng tầng nhúng, đóng băng $K$ tầng thấp nhất và tinh chỉnh toàn phần; \texttt{trainer.py} dùng \texttt{AdamW} \citep{loshchilov2019decoupled} với tốc độ học phân biệt ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$), ấm dần 10\% và độ chính xác hỗn hợp AMP (Phụ lục~\ref{app:branch2}). \texttt{attention\_viz.py} trích trọng số tự chú ý và quy đổi từ mức từ phụ về mức từ theo quy tắc khóa lấy tổng, truy vấn lấy trung bình (Phụ lục~\ref{app:attention}).
 
 \subsection{Nhánh 3: Học trong ngữ cảnh với mô hình ngôn ngữ lớn}
 \label{sec:method-llm}
 
-Nhánh 3 dùng Gemini \citep{gemini2023} (bản \texttt{gemini-3.1-flash-lite} qua API, mức suy luận \texttt{low}, \texttt{seed}$=42$) và không cập nhật trọng số nào. Ba khâu dưới đây do nhóm tự cài đặt trong \texttt{src/models/llm\_ner/}.
+Nhánh 3 dùng Gemini \citep{google2026gemini} (bản \texttt{gemini-3.1-flash-lite} qua API, mức suy luận \texttt{low}, \texttt{seed}$=42$) và không cập nhật trọng số nào. Ba khâu dưới đây do nhóm tự cài đặt trong \texttt{src/models/llm\_ner/}.
 
 \paragraph{Câu lệnh.}
 Câu lệnh gồm định nghĩa ngắn của từng loại thực thể, viết lại từ hướng dẫn gán nhãn của \citet{truong-etal-2021-covid} và đối chiếu với tập huấn luyện (ví dụ \texttt{AGE} chỉ gồm con số); các quy tắc chép nguyên văn, không lồng nhau; yêu cầu trả về đúng một đối tượng JSON \texttt{\{"entities": [\{"text", "type"\}]\}}; $k$ mẫu ví dụ và câu cần gán nhãn, trong đó dấu \texttt{\_} của dữ liệu mức từ được đổi thành dấu cách.
@@ -95,4 +60,4 @@ Với câu kiểm thử $\mathbf{x}$, bộ chọn mẫu lấy $k$ câu từ tậ
 với $f(t,d)$ là tần suất âm tiết $t$ trong $d$, $\text{IDF}(t)$ là trọng số nghịch đảo tần suất câu, $\lambda_d = 1 - b + b\,|d|/\text{avgdl}$, $k_1=1{,}5$ và $b=0{,}75$. Theo \citet{liu-etal-2022-makes}, mẫu giống nhất được đặt cuối, sát câu cần gán nhãn; nhãn vàng của mẫu được viết đúng dạng JSON mà mô hình phải sinh ra.
 
 \paragraph{Hậu xử lý về chuỗi BIO.}
-Đầu ra được phân tích JSON theo ba mức nới lỏng. Mỗi thực thể được tìm trong câu và chỉ được nhận khi khớp đúng biên token; khoảng chồng lấn ưu tiên khoảng dài hơn. Kết quả luôn là chuỗi BIO hợp lệ dài đúng $n$ nhãn và được chấm bằng cùng \texttt{metrics.py} với hai nhánh còn lại. Các lỗi được đếm riêng: phản hồi sai định dạng (cả câu nhận nhãn \texttt{O}), loại ngoài danh sách, chuỗi không có trong câu (\textit{bịa}) và chuỗi cắt ngang biên token. Do hạn mức API miễn phí, nhánh LLM được đánh giá trên một tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, \texttt{seed}$=42$), và mọi phản hồi được lưu đệm trên đĩa.
+Đầu ra được phân tích JSON theo ba mức nới lỏng. Mỗi thực thể được tìm trong câu và chỉ được nhận khi khớp đúng biên token; khoảng chồng lấn ưu tiên khoảng dài hơn. Kết quả luôn là chuỗi BIO hợp lệ dài đúng $n$ nhãn và được chấm bằng cùng \texttt{metrics.py} với hai nhánh còn lại. Phản hồi sai định dạng và thực thể không khớp câu được đếm riêng. Do hạn mức API miễn phí, nhánh LLM được đánh giá trên một tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, \texttt{seed}$=42$), và mọi phản hồi được lưu đệm trên đĩa.

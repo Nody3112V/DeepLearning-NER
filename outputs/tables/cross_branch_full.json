@@ -1,7 +1,8 @@
 {
   "models": [
     "BiLSTM-CRF",
-    "PhoBERT"
+    "PhoBERT",
+    "XLM-R"
   ],
   "n_sentences": 3000,
   "labels": [
@@ -597,17 +598,306 @@
           "n": 22
         }
       ]
+    },
+    "XLM-R": {
+      "precision": 0.9304974041199129,
+      "recall": 0.9469109501491265,
+      "f1": 0.9386324280947754,
+      "macro_f1": 0.9103723345910282,
+      "support": 11735,
+      "per_type_f1": {
+        "AGE": 0.9630901287553648,
+        "DATE": 0.9876617514294312,
+        "GENDER": 0.9691817215727949,
+        "JOB": 0.6596306068601583,
+        "LOCATION": 0.9403335945371096,
+        "NAME": 0.9009287925696595,
+        "ORGANIZATION": 0.8557089084065245,
+        "PATIENT_ID": 0.9781203381402287,
+        "SYMPTOM_AND_DISEASE": 0.8751091703056768,
+        "TRANSPORTATION": 0.9739583333333333
+      },
+      "errors": {
+        "boundary": 446,
+        "type": 88,
+        "boundary_type": 39,
+        "missed": 190,
+        "spurious": 257
+      },
+      "n_errors": 1020,
+      "errors_by_type": {
+        "AGE": {
+          "spurious": 10,
+          "missed": 9,
+          "type": 5,
+          "boundary_type": 1,
+          "boundary": 11
+        },
+        "DATE": {
+          "boundary": 6,
+          "spurious": 14,
+          "missed": 3,
+          "type": 4
+        },
+        "GENDER": {
+          "spurious": 23,
+          "missed": 5,
+          "type": 1
+        },
+        "JOB": {
+          "missed": 27,
+          "spurious": 51,
+          "boundary": 26,
+          "type": 1
+        },
+        "LOCATION": {
+          "boundary": 198,
+          "missed": 53,
+          "type": 39,
+          "spurious": 47,
+          "boundary_type": 16
+        },
+        "NAME": {
+          "boundary": 22,
+          "spurious": 11,
+          "missed": 13,
+          "type": 2
+        },
+        "ORGANIZATION": {
+          "type": 29,
+          "boundary": 54,
+          "spurious": 35,
+          "missed": 17,
+          "boundary_type": 18
+        },
+        "PATIENT_ID": {
+          "type": 4,
+          "boundary": 23,
+          "spurious": 20,
+          "missed": 12,
+          "boundary_type": 1
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "boundary": 104,
+          "spurious": 46,
+          "missed": 51,
+          "type": 1
+        },
+        "TRANSPORTATION": {
+          "boundary": 2,
+          "type": 2,
+          "boundary_type": 3
+        }
+      },
+      "confusion": [
+        [
+          567,
+          2,
+          0,
+          0,
+          0,
+          1,
+          0,
+          3,
+          0,
+          0,
+          9
+        ],
+        [
+          0,
+          1647,
+          0,
+          0,
+          3,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3
+        ],
+        [
+          1,
+          0,
+          456,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          145,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          27
+        ],
+        [
+          0,
+          2,
+          0,
+          1,
+          4333,
+          2,
+          48,
+          1,
+          1,
+          0,
+          53
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          303,
+          0,
+          0,
+          0,
+          0,
+          13
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          41,
+          0,
+          707,
+          2,
+          1,
+          1,
+          17
+        ],
+        [
+          0,
+          4,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1988,
+          0,
+          0,
+          12
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1084,
+          0,
+          51
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          3,
+          0,
+          0,
+          188,
+          0
+        ],
+        [
+          10,
+          14,
+          23,
+          51,
+          47,
+          11,
+          35,
+          20,
+          46,
+          0,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "LOCATION",
+          "pred": "O",
+          "n": 53
+        },
+        {
+          "gold": "O",
+          "pred": "JOB",
+          "n": 51
+        },
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 51
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "ORGANIZATION",
+          "n": 48
+        },
+        {
+          "gold": "O",
+          "pred": "LOCATION",
+          "n": 47
+        },
+        {
+          "gold": "O",
+          "pred": "SYMPTOM_AND_DISEASE",
+          "n": 46
+        },
+        {
+          "gold": "ORGANIZATION",
+          "pred": "LOCATION",
+          "n": 41
+        },
+        {
+          "gold": "O",
+          "pred": "ORGANIZATION",
+          "n": 35
+        },
+        {
+          "gold": "JOB",
+          "pred": "O",
+          "n": 27
+        },
+        {
+          "gold": "O",
+          "pred": "GENDER",
+          "n": 23
+        }
+      ]
     }
   },
   "agreement": {
     "n_gold": 11735,
-    "all_correct": 10685,
-    "none_correct": 418,
+    "all_correct": 10600,
+    "none_correct": 358,
     "only": {
-      "BiLSTM-CRF": 181,
-      "PhoBERT": 451
+      "BiLSTM-CRF": 84,
+      "PhoBERT": 96,
+      "XLM-R": 60
     },
-    "oracle_recall": 0.9643800596506178
+    "oracle_recall": 0.9694929697486152
   },
   "pairwise": [
     {
@@ -619,6 +909,28 @@
         0.01151713684379585
       ],
       "p_not_better": 0.002,
+      "n_sentences": 3000
+    },
+    {
+      "a": "BiLSTM-CRF",
+      "b": "XLM-R",
+      "delta_f1": 0.007925789979143838,
+      "ci95": [
+        0.0037116844551978723,
+        0.011585826532959698
+      ],
+      "p_not_better": 0.0,
+      "n_sentences": 3000
+    },
+    {
+      "a": "PhoBERT",
+      "b": "XLM-R",
+      "delta_f1": 0.0005480207154477945,
+      "ci95": [
+        -0.0034062492168722702,
+        0.004557720295224499
+      ],
+      "p_not_better": 0.411,
       "n_sentences": 3000
     }
   ],
@@ -635,6 +947,11 @@
           "pred_type": "O"
         },
         "PhoBERT": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "XLM-R": {
           "kind": "missed",
           "pred_text": "",
           "pred_type": "O"
@@ -656,6 +973,11 @@
           "kind": "type",
           "pred_text": "khoa y_học cổ_truyền , Bệnh_viện Đà_Nẵng",
           "pred_type": "LOCATION"
+        },
+        "XLM-R": {
+          "kind": "type",
+          "pred_text": "khoa y_học cổ_truyền , Bệnh_viện Đà_Nẵng",
+          "pred_type": "LOCATION"
         }
       }
     },
@@ -671,6 +993,11 @@
           "pred_type": "LOCATION"
         },
         "PhoBERT": {
+          "kind": "type",
+          "pred_text": "Nhà_máy Thép_Hoà_Phát_Dung Quất",
+          "pred_type": "LOCATION"
+        },
+        "XLM-R": {
           "kind": "type",
           "pred_text": "Nhà_máy Thép_Hoà_Phát_Dung Quất",
           "pred_type": "LOCATION"
@@ -692,24 +1019,11 @@
           "kind": "boundary",
           "pred_text": "quán bar Buddha",
           "pred_type": "LOCATION"
-        }
-      }
-    },
-    {
-      "id": "phoner_word_test_00831",
-      "sentence": "Tuy_nhiên , ông có bệnh tim , thận , ung_thư và đái_tháo_đường .",
-      "gold_text": "tim",
-      "gold_type": "SYMPTOM_AND_DISEASE",
-      "models": {
-        "BiLSTM-CRF": {
-          "kind": "missed",
-          "pred_text": "",
-          "pred_type": "O"
         },
-        "PhoBERT": {
+        "XLM-R": {
           "kind": "boundary",
-          "pred_text": "bệnh tim",
-          "pred_type": "SYMPTOM_AND_DISEASE"
+          "pred_text": "quán bar Buddha",
+          "pred_type": "LOCATION"
         }
       }
     },
@@ -725,6 +1039,11 @@
           "pred_type": "LOCATION"
         },
         "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "cảng Vũng_Tàu",
+          "pred_type": "LOCATION"
+        },
+        "XLM-R": {
           "kind": "boundary",
           "pred_text": "cảng Vũng_Tàu",
           "pred_type": "LOCATION"
@@ -746,6 +1065,11 @@
           "kind": "boundary",
           "pred_text": "khó_chịu trong",
           "pred_type": "SYMPTOM_AND_DISEASE"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "khó_chịu trong người",
+          "pred_type": "SYMPTOM_AND_DISEASE"
         }
       }
     },
@@ -761,6 +1085,34 @@
           "pred_type": "O"
         },
         "PhoBERT": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "XLM-R": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        }
+      }
+    },
+    {
+      "id": "phoner_word_test_01162",
+      "sentence": "Khi khám , bệnh_nhân tỉnh_táo , không sốt , chụp phổi có một vết mờ .",
+      "gold_text": "phổi có một vết mờ",
+      "gold_type": "SYMPTOM_AND_DISEASE",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "PhoBERT": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
+        },
+        "XLM-R": {
           "kind": "missed",
           "pred_text": "",
           "pred_type": "O"
@@ -782,6 +1134,11 @@
           "kind": "missed",
           "pred_text": "",
           "pred_type": "O"
+        },
+        "XLM-R": {
+          "kind": "missed",
+          "pred_text": "",
+          "pred_type": "O"
         }
       }
     },
@@ -800,21 +1157,8 @@
           "kind": "missed",
           "pred_text": "",
           "pred_type": "O"
-        }
-      }
-    },
-    {
-      "id": "phoner_word_test_00238",
-      "sentence": "5 . Nữ bệnh_nhân số 455 , sinh_viên ngành Điều_dưỡng - khoa Y trường Đại_Học Đông Á.",
-      "gold_text": "sinh_viên",
-      "gold_type": "JOB",
-      "models": {
-        "BiLSTM-CRF": {
-          "kind": "missed",
-          "pred_text": "",
-          "pred_type": "O"
         },
-        "PhoBERT": {
+        "XLM-R": {
           "kind": "missed",
           "pred_text": "",
           "pred_type": "O"
@@ -836,13 +1180,43 @@
           "kind": "boundary",
           "pred_text": "857",
           "pred_type": "PATIENT_ID"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "857",
+          "pred_type": "PATIENT_ID"
+        }
+      }
+    },
+    {
+      "id": "phoner_word_test_01066",
+      "sentence": "BN 1052 - 1053 có địa_chỉ ở thị_trấn Phố Ràng , huyện Bảo_Yên , tỉnh Lào_Cai .",
+      "gold_text": "BN 1052",
+      "gold_type": "PATIENT_ID",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary",
+          "pred_text": "1052",
+          "pred_type": "PATIENT_ID"
+        },
+        "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "1052",
+          "pred_type": "PATIENT_ID"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "1052",
+          "pred_type": "PATIENT_ID"
         }
       }
     }
   ],
   "scope": "full",
+  "dataset": "PhoNER_COVID19",
   "files": {
     "BiLSTM-CRF": "outputs/predictions/bilstm_crf_test.jsonl",
-    "PhoBERT": "outputs/predictions/exp15_phobert_phoner_word_test.jsonl"
+    "PhoBERT": "outputs/predictions/exp15_phobert_phoner_word_test.jsonl",
+    "XLM-R": "outputs/predictions/exp18_xlmr_phoner_word_test.jsonl"
   }
 }

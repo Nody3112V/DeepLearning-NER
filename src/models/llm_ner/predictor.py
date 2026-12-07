@@ -7,8 +7,9 @@ Same pipeline as the experiments (run_zeroshot.py): tokens -> BM25 examples from
 set -> prompt -> Gemini (disk cache) -> postprocess -> BIO tags. Raw text is word-segmented with
 VnCoreNLP when it is available, else split into syllables and punctuation.
 
-    from src.models.llm_ner.predictor import LLMPredictor
+    from src.models.llm_ner.predictor import LLMPredictor, load_predictor, predict
     LLMPredictor(n_shot=10).predict("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")
+    predict("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")      # module level, predictor cached
 Needs GEMINI_API_KEY (or an injected client).
 """
 from __future__ import annotations
@@ -33,6 +34,15 @@ DEFAULT_CONFIG = "configs/llm_fewshot.yaml"
 _TOKEN_RE = re.compile(r"\w+(?:[.,:/\-]\w+)*|[^\w\s]", re.UNICODE)
 
 
+_QUOTE_MAP = str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'"})
+
+
+def normalize_quotes(text: str) -> str:
+    """Curly quotes -> straight quotes, one character each. VnCoreNLP returns straight quotes,
+    so without this a token `"` is not found in a sentence typed with “ ” and its span is empty."""
+    return text.translate(_QUOTE_MAP)
+
+
 def simple_tokenize(text: str) -> List[str]:
     """Syllables and punctuation, keeping '12/3', '28-9', 'TP.HCM' together."""
     return _TOKEN_RE.findall(text)
@@ -41,8 +51,10 @@ def simple_tokenize(text: str) -> List[str]:
 def align_tokens(sentence: str, tokens: Sequence[str]) -> List[Tuple[int, int]]:
     """Character span of every token in `sentence` (syllables of a word joined by '_' may be
     separated by spaces in the raw text). A token that cannot be found gets an empty span."""
+    sentence = normalize_quotes(sentence)          # 1 ký tự -> 1 ký tự: tọa độ không đổi
     spans, cur = [], 0
     for tok in tokens:
+        tok = normalize_quotes(tok)
         parts = [p for p in tok.split("_") if p] or [tok]
         pat = r"[\s_]*".join(re.escape(p) for p in parts)
         m = re.compile(pat).search(sentence, cur)
@@ -121,3 +133,29 @@ class LLMPredictor:
         sel = self.cfg["prompt"].get("selection") if self.n_shot else None
         return {"model_name": m["name"], "thinking": m.get("thinking"), "n_shot": self.n_shot,
                 "selection": sel, "dataset": self.cfg["data"]["dataset"]}
+
+
+# ----------------------------------------------------------------- module-level interface
+# Same two entry points as src.models.bilstm_crf.predictor and src.models.pretrained.predictor.
+_DEFAULT_PREDICTOR: Optional[LLMPredictor] = None
+_DEFAULT_KEY: Optional[Tuple[str, Optional[int], Optional[str]]] = None
+
+
+def load_predictor(config_path: str | Path = DEFAULT_CONFIG, n_shot: Optional[int] = 10,
+                   selection: Optional[str] = "bm25", client: Any = None, segmenter: Any = None,
+                   use_segmenter: bool = True) -> LLMPredictor:
+    """Best configuration of the report by default: 10 demonstrations chosen with BM25."""
+    return LLMPredictor(config_path=config_path, n_shot=n_shot, selection=selection,
+                        client=client, segmenter=segmenter, use_segmenter=use_segmenter)
+
+
+def predict(sentence: str, config_path: str | Path = DEFAULT_CONFIG, n_shot: Optional[int] = 10,
+            selection: Optional[str] = "bm25") -> List[Dict[str, Any]]:
+    """predict(sentence) -> [{"text", "type", "start", "end"}]; the predictor is built once and
+    reused while the arguments stay the same. Needs GEMINI_API_KEY."""
+    global _DEFAULT_PREDICTOR, _DEFAULT_KEY
+    key = (str(config_path), n_shot, selection)
+    if _DEFAULT_PREDICTOR is None or _DEFAULT_KEY != key:
+        _DEFAULT_PREDICTOR = load_predictor(config_path, n_shot, selection)
+        _DEFAULT_KEY = key
+    return _DEFAULT_PREDICTOR.predict(sentence)

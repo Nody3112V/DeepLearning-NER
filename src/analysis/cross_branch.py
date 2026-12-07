@@ -19,6 +19,9 @@ For each scope (a set of sentences + one prediction file per model) it reports:
   * paired bootstrap differences of micro-F1 between every pair of models;
   * example sentences whose entity every model got wrong.
 
+A scope may set its own `gold_path` and `dataset` (e.g. VLSP 2016); otherwise the top-level
+ones are used.
+
 Outputs per scope ({scope} in the config paths): <table>.json / .md / .tex and two figures
 (confusion matrices, error kinds per model).
 """
@@ -41,6 +44,7 @@ log = logging.getLogger("analysis.cross_branch")
 
 Span = Tuple[int, int, str]
 ERROR_KINDS = ("boundary", "type", "boundary_type", "missed", "spurious")
+DEFAULT_DATASET = "PhoNER_COVID19"
 KIND_VI = {"boundary": "Sai biên", "type": "Nhầm loại", "boundary_type": "Sai biên + loại",
            "missed": "Bỏ sót", "spurious": "Thừa"}
 SHORT_TYPE = {"PATIENT_ID": "PID", "LOCATION": "LOC", "ORGANIZATION": "ORG",
@@ -230,7 +234,7 @@ def _p(x: float) -> str:
 def to_markdown(scope: str, res: dict) -> str:
     names = res["models"]
     L = [f"# Phân tích lỗi chéo ba nhánh — phạm vi `{scope}`", "",
-         f"{res['n_sentences']} câu kiểm thử PhoNER_COVID19 (mức từ), "
+         f"{res['n_sentences']} câu kiểm thử {res.get('dataset', DEFAULT_DATASET)} (mức từ), "
          f"{res['agreement']['n_gold']} thực thể vàng. Chấm điểm bằng `src.common.metrics`.", "",
          "## Chỉ số tổng", "", "| Mô hình | P | R | Micro-F1 | Macro-F1 | Tổng lỗi | "
          + " | ".join(KIND_VI[k] for k in ERROR_KINDS) + " |",
@@ -289,7 +293,8 @@ def to_latex(scope: str, res: dict) -> str:
                  + " & ".join(str(m["errors"][k]) for k in ERROR_KINDS) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}",
           r"\caption{Phân loại sự kiện lỗi của từng nhánh (" + str(res["n_sentences"])
-          + r" câu kiểm thử PhoNER\_COVID19 mức từ, " + str(res["agreement"]["n_gold"])
+          + " câu kiểm thử " + _tex_name(res.get("dataset", DEFAULT_DATASET)) + " mức từ, "
+          + str(res["agreement"]["n_gold"])
           + r" thực thể vàng). F1: Micro-F1 (\%).}",
           r"\label{tab:cross-errors-" + scope + "}", r"\end{table}"]
     return "\n".join(L) + "\n"
@@ -356,14 +361,21 @@ def plot_error_kinds(res: dict, path: Path) -> bool:
 
 
 # ------------------------------------------------------------------ driver
-def run_scope(cfg: dict, scope: str, gold: Dict[str, dict]) -> List[Path]:
+def run_scope(cfg: dict, scope: str, gold: Optional[Dict[str, dict]] = None) -> List[Path]:
+    """`gold`: rows of the top-level gold_path; a scope with its own gold_path (another dataset)
+    loads that file instead."""
     scfg = cfg["scopes"][scope]
+    if scfg.get("gold_path"):
+        gold = load_jsonl(scfg["gold_path"])
+    elif gold is None:
+        gold = load_jsonl(cfg["gold_path"])
     preds = {name: load_jsonl(p) for name, p in scfg["models"].items()}
     ids = list(load_jsonl(scfg["ids_from"])) if scfg.get("ids_from") else None
     ids = align(gold, preds, ids)
     res = analyze(gold, preds, ids, n_boot=int(cfg.get("bootstrap", 1000)),
                   seed=int(cfg.get("seed", 42)), max_examples=int(cfg.get("max_examples", 12)))
     res["scope"] = scope
+    res["dataset"] = scfg.get("dataset") or cfg.get("dataset") or DEFAULT_DATASET
     res["files"] = scfg["models"]
     ocfg = cfg["output"]
     base = Path(ocfg["table_path"].format(scope=scope))
@@ -388,7 +400,7 @@ def main() -> None:
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    gold = load_jsonl(cfg["gold_path"])
+    gold = load_jsonl(cfg["gold_path"]) if cfg.get("gold_path") else None
     for scope in args.scope or list(cfg["scopes"]):
         for p in run_scope(cfg, scope, gold):
             print(f"{scope}: -> {p}")

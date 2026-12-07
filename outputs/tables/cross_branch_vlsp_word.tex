@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{F1} & \textbf{Sai biên} & \textbf{Nhầm loại} & \textbf{Sai biên + loại} & \textbf{Bỏ sót} & \textbf{Thừa} \\
+\midrule
+BiLSTM-CRF & 91{,}82 & 55 & 33 & 20 & 38 & 45 \\
+PhoBERT & 94{,}21 & 47 & 24 & 10 & 19 & 33 \\
+XLM-R & 92{,}95 & 62 & 25 & 10 & 24 & 50 \\
+\bottomrule
+\end{tabular}
+\caption{Phân loại sự kiện lỗi của từng nhánh (1872 câu kiểm thử VLSP 2016 mức từ, 1804 thực thể vàng). F1: Micro-F1 (\%).}
+\label{tab:cross-errors-vlsp_word}
+\end{table}

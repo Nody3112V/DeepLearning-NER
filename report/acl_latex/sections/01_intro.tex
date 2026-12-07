@@ -18,11 +18,7 @@ Cho một câu tiếng Việt đầu vào biểu diễn dưới dạng chuỗi $
 \end{equation}
 tương ứng với $|\mathcal{Y}| = 21$ nhãn trên PhoNER\_COVID19 và $|\mathcal{Y}| = 9$ nhãn trên VLSP 2016.
 
-Mục tiêu của mô hình gán nhãn chuỗi là tìm ánh xạ $f_{\Theta}: \mathcal{X}^n \to \mathcal{Y}^n$ để dự đoán chuỗi nhãn tối ưu $\hat{\mathbf{y}} = (\hat{y}_1, \hat{y}_2, \dots, \hat{y}_n) \in \mathcal{Y}^n$ thỏa mãn ràng buộc chuyển tiếp hợp lệ của cấu trúc BIO:
-\begin{equation}
-    \forall i \in \{1, \dots, n\}, \quad \hat{y}_i = \text{I-}c \implies i > 1 \;\wedge\; \hat{y}_{i-1} \in \{\text{B-}c, \text{I-}c\}.
-\end{equation}
-Từ chuỗi nhãn $\hat{\mathbf{y}}$, hệ thống khôi phục tập hợp các thực thể dự đoán $\hat{\mathcal{E}} = \{(s_k, e_k, c_k)\}_{k=1}^{m}$, với $1 \le s_k \le e_k \le n$ là chỉ số token bắt đầu và kết thúc của thực thể thứ $k$ thuộc lớp $c_k \in \mathcal{C}$. Chất lượng mô hình được đánh giá nghiêm ngặt bằng chỉ số \textbf{Entity-level $\text{F}_1$} (khớp chính xác đồng thời cả hai biên $[s_k, e_k]$ lẫn loại thực thể $c_k$).
+Mô hình cần dự đoán chuỗi nhãn $\hat{\mathbf{y}} \in \mathcal{Y}^n$ hợp lệ theo BIO, từ đó khôi phục tập thực thể $\hat{\mathcal{E}} = \{(s_k, e_k, c_k)\}$; chất lượng được đo bằng \textbf{Entity-level $\text{F}_1$} (khớp chính xác đồng thời hai biên và loại thực thể; phát biểu đầy đủ ở Phụ lục~\ref{app:setup}).
 
 \subsection{Đóng góp chính}
 Các đóng góp chính của nghiên cứu gồm:

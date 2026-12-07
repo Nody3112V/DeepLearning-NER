@@ -23,7 +23,9 @@ DeepLearning-NER/
 ├── docs/                   # Tài liệu quy ước định dạng dữ liệu chung
 ├── examples/               # Kịch bản ví dụ minh họa suy luận và căn chỉnh từ phụ
 ├── outputs/                # Thống kê, bảng biểu, hình vẽ, dự đoán (checkpoints được loại trừ bởi .gitignore)
-├── report/acl_latex/       # Mã nguồn báo cáo LaTeX chuẩn ACL & slide thuyết trình
+├── demo/                   # Ứng dụng trình diễn 3 nhánh (demo/app.py)
+├── report/acl_latex/       # Mã nguồn báo cáo LaTeX chuẩn ACL
+├── report/slides/          # Slide Beamer của từng thành viên và bản ghép toàn nhóm (group_slides.tex)
 ├── scripts/                # Kịch bản tái tạo bảng kết quả chính
 ├── src/
 │   ├── common/             # Schema JSONL, Entity-level F1 (seqeval), bộ tách từ, logger
@@ -59,16 +61,15 @@ Dữ liệu gốc và dữ liệu đã xử lý không được đẩy lên GitH
 bash data/download_data.sh
 
 # 2. Tiền xử lý về chuẩn JSONL (mức từ & mức âm tiết)
-PYTHONUTF8=1 python src/data_prep/process_phoner.py
-PYTHONUTF8=1 python src/data_prep/process_vlsp.py
+PYTHONUTF8=1 python -m src.data_prep.process_phoner
+PYTHONUTF8=1 python -m src.data_prep.process_vlsp
+# (hoặc: make prep)
 ```
 
 ## 6. Kiểm thử hạ tầng (Unit Tests)
 ```bash
-# Chạy toàn bộ bộ kiểm thử unittest (Nhánh 1, Nhánh 2 & hạ tầng chung)
-PYTHONUTF8=1 python -m unittest discover -s tests -p "tests_*.py" -v
-
-# Hoặc chạy toàn bộ 16 tệp (gồm cả 2 tệp pytest của Nhánh 3) nếu đã cài pytest:
+# Chạy toàn bộ 20 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
+# (pytest.ini thu thập cả test_*.py lẫn tests_*.py; tương đương: make test)
 PYTHONUTF8=1 python -m pytest tests/ -v
 ```
 
@@ -151,6 +152,26 @@ PYTHONUTF8=1 python -m src.models.llm_ner.retriever \
 PYTHONUTF8=1 python -m src.common.metrics \
   --gold outputs/subsets/phoner_test_n100_seed42.gold.jsonl \
   --pred outputs/predictions/llm_5shot-bm25_test.jsonl
+
+# 4. Quét toàn bộ lưới few-shot (k = 0/1/3/5/10 x random/bm25) -> bảng + hình (Tuần 4)
+#    Phản hồi đã lưu trong outputs/llm_cache/ nên chạy lại không gọi API; --aggregate-only chỉ dựng lại bảng.
+#    Mỗi lượt chạy được ghi qua ExperimentLogger vào outputs/logs/llm_*/ (và W&B nếu đã đăng nhập).
+PYTHONUTF8=1 python -m src.models.llm_ner.sweep --config configs/llm_fewshot.yaml
+PYTHONUTF8=1 python -m src.models.llm_ner.sweep --config configs/llm_fewshot.yaml --aggregate-only
+```
+- **Phân tích lỗi chéo giữa ba nhánh (Tuần 5):** so BiLSTM-CRF, PhoBERT, XLM-R và Gemini trên cùng tập câu (tập con 100 câu, toàn bộ 3.000 câu PhoNER_COVID19 và 1.872 câu VLSP 2016), xuất bảng vào `outputs/tables/cross_branch_*.{json,md,tex}` và hình vào `outputs/figures/cross_branch_*.png`.
+```bash
+PYTHONUTF8=1 python -m src.analysis.cross_branch --config configs/cross_branch.yaml
+```
+- **Ứng dụng trình diễn (Tuần 6):** nhập một câu tiếng Việt, xem thực thể do ba nhánh nhận dạng cạnh nhau. Nhánh nào thiếu checkpoint, thư viện hoặc khóa API sẽ được báo là chưa sẵn sàng, các nhánh còn lại vẫn chạy; thẻ "Câu kiểm thử" đọc các tệp dự đoán đã lưu nên chạy được ngoại tuyến.
+```bash
+PYTHONUTF8=1 python demo/app.py            # http://127.0.0.1:7860  (hoặc: make demo)
 ```
 - **Báo cáo LaTeX (ACL):** `report/acl_latex/milestone.tex` (giữa kỳ) và `main.tex` (cuối kỳ) dùng chung `preamble.tex`, `sections/` và `references.bib`. Biên dịch bằng XeLaTeX (`latexmk -xelatex milestone.tex`), cần `acl.sty` và `acl_natbib.bst` từ https://github.com/acl-org/acl-style-files đặt trong `report/acl_latex/`.
-- **Tái tạo kết quả toàn dự án:** Kịch bản tái tạo bảng kết quả chính (`scripts/reproduce_main_table.sh`) sẽ được hoàn thiện sau khi các nhánh hoàn tất thực nghiệm.
+- **Slide thuyết trình:** `report/slides/group_slides.tex` ghép slide của ba thành viên (`tv1_bilstm_crf_slides.tex`, `tv2_pretrained_plm_slides.tex`, `tv3_frames.tex`); biên dịch bằng `xelatex group_slides.tex` trong `report/slides/`.
+- **Tái tạo bảng kết quả chính bằng một lệnh** (không huấn luyện lại; cần dữ liệu đã xử lý ở Mục 5):
+```bash
+bash scripts/reproduce_main_table.sh                 # suy luận lại từ checkpoint / bộ đệm LLM rồi chấm điểm (hoặc: make reproduce)
+bash scripts/reproduce_main_table.sh --no-inference  # chỉ chấm lại các tệp dự đoán đã lưu (vài giây, không cần GPU)
+```
+  Kịch bản nạp checkpoint BiLSTM-CRF và PhoBERT/XLM-R (nếu có trong `outputs/checkpoints/`), dựng lại dự đoán của Gemini từ bộ đệm phản hồi `outputs/llm_cache/` (không gọi API, không cần khóa), chấm mọi tệp bằng `src/common/metrics.py` và đối chiếu từng dòng với số trong báo cáo. Dòng nào thiếu checkpoint thì dùng tệp dự đoán đã lưu trong `outputs/predictions/`; cột "Nguồn" ghi rõ số đến từ đâu. Dự đoán sinh lại nằm trong `outputs/reproduce/`.

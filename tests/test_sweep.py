@@ -5,7 +5,7 @@ import json
 
 from src.common.metrics import compute_metrics
 from src.models.llm_ner.api_client import _Raw
-from src.models.llm_ner.sweep import (bootstrap_f1_ci, grid, paired_bootstrap,
+from src.models.llm_ner.sweep import (bootstrap_f1_ci, grid, log_runs, paired_bootstrap,
                                       sentence_counts, sweep)
 from test_run_zeroshot import FakeClient, QuotaErr, make_env, oracle
 
@@ -90,3 +90,21 @@ def test_mock_sweep_writes_suffixed_outputs(tmp_path):
     assert res["mock"] == "oracle" and len(res["rows"]) == 3
     assert (tmp_path / "tab" / "sweep.mock-oracle.md").exists()
     assert res["rows"][0]["mean_latency_s"] is None      # no API -> no latency
+
+
+def test_log_runs_writes_one_experiment_logger_run_per_row(tmp_path):
+    cfg, by_s = make_env(tmp_path, n=6)
+    cfg = add_sweep(cfg, tmp_path, n_shots=(0, 1))
+    res = sweep(cfg, client=FakeClient(oracle(by_s), tmp_path / "cache.jsonl"))
+    logs = tmp_path / "logs"
+    for _ in range(2):                                   # second call rewrites, does not append
+        names = log_runs(cfg, res, backends="local", log_dir=logs)
+    dataset = cfg["data"]["dataset"]
+    assert names == [f"llm_{t}_{dataset}_word_n6" for t in ("zs", "1shot-random", "1shot-bm25")]
+    run = logs / names[2]
+    rows = [json.loads(line) for line in (run / "metrics.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1 and rows[0]["metrics"]["test/f1"] == 1.0
+    conf = json.loads((run / "config.json").read_text(encoding="utf-8"))
+    assert (conf["member"], conf["n_shot"], conf["selection"]) == ("tv3", 1, "bm25")
+    summary = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    assert summary["test/f1"] == 1.0 and summary["n_scored"] == 6 and summary["partial"] is False

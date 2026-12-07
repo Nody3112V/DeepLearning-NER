@@ -1,0 +1,642 @@
+{
+  "models": [
+    "BiLSTM-CRF",
+    "PhoBERT",
+    "XLM-R"
+  ],
+  "n_sentences": 1872,
+  "labels": [
+    "LOC",
+    "MISC",
+    "ORG",
+    "PER",
+    "O"
+  ],
+  "per_model": {
+    "BiLSTM-CRF": {
+      "precision": 0.9156560088202866,
+      "recall": 0.9207317073170732,
+      "f1": 0.9181868435599779,
+      "macro_f1": 0.8754053362723985,
+      "support": 1804,
+      "per_type_f1": {
+        "LOC": 0.9050715214564369,
+        "MISC": 0.90625,
+        "ORG": 0.7238095238095238,
+        "PER": 0.9664902998236331
+      },
+      "errors": {
+        "boundary": 55,
+        "type": 33,
+        "boundary_type": 20,
+        "missed": 38,
+        "spurious": 45
+      },
+      "n_errors": 191,
+      "errors_by_type": {
+        "LOC": {
+          "type": 13,
+          "boundary": 31,
+          "boundary_type": 13,
+          "spurious": 17,
+          "missed": 18
+        },
+        "MISC": {
+          "boundary": 1
+        },
+        "ORG": {
+          "boundary_type": 5,
+          "spurious": 14,
+          "type": 15,
+          "missed": 14,
+          "boundary": 11
+        },
+        "PER": {
+          "boundary": 12,
+          "spurious": 14,
+          "boundary_type": 2,
+          "type": 5,
+          "missed": 6
+        }
+      },
+      "confusion": [
+        [
+          726,
+          3,
+          16,
+          7,
+          18
+        ],
+        [
+          0,
+          30,
+          0,
+          0,
+          0
+        ],
+        [
+          19,
+          0,
+          125,
+          1,
+          14
+        ],
+        [
+          5,
+          1,
+          1,
+          832,
+          6
+        ],
+        [
+          17,
+          0,
+          14,
+          14,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "ORG",
+          "pred": "LOC",
+          "n": 19
+        },
+        {
+          "gold": "LOC",
+          "pred": "O",
+          "n": 18
+        },
+        {
+          "gold": "O",
+          "pred": "LOC",
+          "n": 17
+        },
+        {
+          "gold": "LOC",
+          "pred": "ORG",
+          "n": 16
+        },
+        {
+          "gold": "O",
+          "pred": "ORG",
+          "n": 14
+        },
+        {
+          "gold": "ORG",
+          "pred": "O",
+          "n": 14
+        },
+        {
+          "gold": "O",
+          "pred": "PER",
+          "n": 14
+        },
+        {
+          "gold": "LOC",
+          "pred": "PER",
+          "n": 7
+        },
+        {
+          "gold": "PER",
+          "pred": "O",
+          "n": 6
+        },
+        {
+          "gold": "PER",
+          "pred": "LOC",
+          "n": 5
+        }
+      ]
+    },
+    "PhoBERT": {
+      "precision": 0.9374313940724479,
+      "recall": 0.9467849223946785,
+      "f1": 0.9420849420849421,
+      "macro_f1": 0.8975809340206655,
+      "support": 1804,
+      "per_type_f1": {
+        "LOC": 0.9347258485639686,
+        "MISC": 0.8656716417910447,
+        "ORG": 0.8134556574923548,
+        "PER": 0.9764705882352941
+      },
+      "errors": {
+        "boundary": 47,
+        "type": 24,
+        "boundary_type": 10,
+        "missed": 19,
+        "spurious": 33
+      },
+      "n_errors": 133,
+      "errors_by_type": {
+        "LOC": {
+          "boundary": 28,
+          "boundary_type": 6,
+          "spurious": 7,
+          "missed": 9,
+          "type": 12
+        },
+        "MISC": {
+          "spurious": 3,
+          "boundary": 1
+        },
+        "ORG": {
+          "spurious": 15,
+          "type": 9,
+          "missed": 6,
+          "boundary": 8,
+          "boundary_type": 4
+        },
+        "PER": {
+          "type": 3,
+          "boundary": 10,
+          "missed": 4,
+          "spurious": 8
+        }
+      },
+      "confusion": [
+        [
+          743,
+          4,
+          11,
+          3,
+          9
+        ],
+        [
+          0,
+          30,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          140,
+          4,
+          6
+        ],
+        [
+          2,
+          0,
+          1,
+          838,
+          4
+        ],
+        [
+          7,
+          3,
+          15,
+          8,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "O",
+          "pred": "ORG",
+          "n": 15
+        },
+        {
+          "gold": "LOC",
+          "pred": "ORG",
+          "n": 11
+        },
+        {
+          "gold": "ORG",
+          "pred": "LOC",
+          "n": 9
+        },
+        {
+          "gold": "LOC",
+          "pred": "O",
+          "n": 9
+        },
+        {
+          "gold": "O",
+          "pred": "PER",
+          "n": 8
+        },
+        {
+          "gold": "O",
+          "pred": "LOC",
+          "n": 7
+        },
+        {
+          "gold": "ORG",
+          "pred": "O",
+          "n": 6
+        },
+        {
+          "gold": "PER",
+          "pred": "O",
+          "n": 4
+        },
+        {
+          "gold": "ORG",
+          "pred": "PER",
+          "n": 4
+        },
+        {
+          "gold": "LOC",
+          "pred": "MISC",
+          "n": 4
+        }
+      ]
+    },
+    "XLM-R": {
+      "precision": 0.9201520912547528,
+      "recall": 0.9390243902439024,
+      "f1": 0.9294924554183812,
+      "macro_f1": 0.8852724478282491,
+      "support": 1804,
+      "per_type_f1": {
+        "LOC": 0.9167204648160103,
+        "MISC": 0.8787878787878789,
+        "ORG": 0.7720364741641337,
+        "PER": 0.9735449735449736
+      },
+      "errors": {
+        "boundary": 62,
+        "type": 25,
+        "boundary_type": 10,
+        "missed": 24,
+        "spurious": 50
+      },
+      "n_errors": 171,
+      "errors_by_type": {
+        "LOC": {
+          "type": 10,
+          "boundary": 39,
+          "spurious": 15,
+          "boundary_type": 6,
+          "missed": 11
+        },
+        "MISC": {
+          "spurious": 3,
+          "boundary": 1
+        },
+        "ORG": {
+          "missed": 9,
+          "spurious": 18,
+          "type": 11,
+          "boundary": 13,
+          "boundary_type": 3
+        },
+        "PER": {
+          "boundary": 9,
+          "spurious": 14,
+          "boundary_type": 1,
+          "type": 4,
+          "missed": 4
+        }
+      },
+      "confusion": [
+        [
+          743,
+          2,
+          11,
+          3,
+          11
+        ],
+        [
+          0,
+          30,
+          0,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          136,
+          2,
+          9
+        ],
+        [
+          3,
+          1,
+          1,
+          836,
+          4
+        ],
+        [
+          15,
+          3,
+          18,
+          14,
+          0
+        ]
+      ],
+      "top_confusions": [
+        {
+          "gold": "O",
+          "pred": "ORG",
+          "n": 18
+        },
+        {
+          "gold": "O",
+          "pred": "LOC",
+          "n": 15
+        },
+        {
+          "gold": "O",
+          "pred": "PER",
+          "n": 14
+        },
+        {
+          "gold": "ORG",
+          "pred": "LOC",
+          "n": 12
+        },
+        {
+          "gold": "LOC",
+          "pred": "ORG",
+          "n": 11
+        },
+        {
+          "gold": "LOC",
+          "pred": "O",
+          "n": 11
+        },
+        {
+          "gold": "ORG",
+          "pred": "O",
+          "n": 9
+        },
+        {
+          "gold": "PER",
+          "pred": "O",
+          "n": 4
+        },
+        {
+          "gold": "LOC",
+          "pred": "PER",
+          "n": 3
+        },
+        {
+          "gold": "PER",
+          "pred": "LOC",
+          "n": 3
+        }
+      ]
+    }
+  },
+  "agreement": {
+    "n_gold": 1804,
+    "all_correct": 1610,
+    "none_correct": 57,
+    "only": {
+      "BiLSTM-CRF": 7,
+      "PhoBERT": 22,
+      "XLM-R": 12
+    },
+    "oracle_recall": 0.9684035476718403
+  },
+  "pairwise": [
+    {
+      "a": "BiLSTM-CRF",
+      "b": "PhoBERT",
+      "delta_f1": 0.023898098524964162,
+      "ci95": [
+        0.013194502669510721,
+        0.03487632189029444
+      ],
+      "p_not_better": 0.0,
+      "n_sentences": 1872
+    },
+    {
+      "a": "BiLSTM-CRF",
+      "b": "XLM-R",
+      "delta_f1": 0.011305611858403397,
+      "ci95": [
+        -0.00024850887164651336,
+        0.02284134604032606
+      ],
+      "p_not_better": 0.029,
+      "n_sentences": 1872
+    },
+    {
+      "a": "PhoBERT",
+      "b": "XLM-R",
+      "delta_f1": -0.012592486666560765,
+      "ci95": [
+        -0.02212062026969186,
+        -0.0030159248381753656
+      ],
+      "p_not_better": 0.994,
+      "n_sentences": 1872
+    }
+  ],
+  "hard_examples": [
+    {
+      "id": "vlsp_word_test_00989",
+      "sentence": "SV kéo vào Trường Nông_lâm_súc phòng_thủ .",
+      "gold_text": "Trường Nông_lâm_súc",
+      "gold_type": "LOC",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary_type",
+          "pred_text": "Trường Nông_lâm_súc phòng_thủ",
+          "pred_type": "ORG"
+        },
+        "PhoBERT": {
+          "kind": "type",
+          "pred_text": "Trường Nông_lâm_súc",
+          "pred_type": "ORG"
+        },
+        "XLM-R": {
+          "kind": "type",
+          "pred_text": "Trường Nông_lâm_súc",
+          "pred_type": "ORG"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_00760",
+      "sentence": "Ngày 10-3-1970 , học_sinh Cao_Thắng tổ_chức cuộc bãi_khoá đầu_tiên của phong_trào năm 1970 .",
+      "gold_text": "Cao_Thắng",
+      "gold_type": "ORG",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "type",
+          "pred_text": "Cao_Thắng",
+          "pred_type": "LOC"
+        },
+        "PhoBERT": {
+          "kind": "type",
+          "pred_text": "Cao_Thắng",
+          "pred_type": "LOC"
+        },
+        "XLM-R": {
+          "kind": "type",
+          "pred_text": "Cao_Thắng",
+          "pred_type": "LOC"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_00232",
+      "sentence": "Tao là Mạnh \" Quảng_Ninh \" ở Berlin với mày đây mà ... \" .",
+      "gold_text": "Mạnh",
+      "gold_type": "PER",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary",
+          "pred_text": "Mạnh \" Quảng_Ninh",
+          "pred_type": "PER"
+        },
+        "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "Mạnh \" Quảng_Ninh \"",
+          "pred_type": "PER"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "Mạnh \"",
+          "pred_type": "PER"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_00741",
+      "sentence": "\" Nhật_Bản đã phát_triển , người Nhật bắt_đầu chê những công_việc dơ_bẩn , nguy_hiểm và nặng_nhọc \" .",
+      "gold_text": "Nhật",
+      "gold_type": "MISC",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary",
+          "pred_text": "người Nhật",
+          "pred_type": "MISC"
+        },
+        "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "người Nhật",
+          "pred_type": "MISC"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "người Nhật",
+          "pred_type": "MISC"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_00069",
+      "sentence": "Cùng các đồng_đẳng_viên ( ĐĐV ) quận 1 , chúng_tôi đến khu công_viên 30-4 ( TP. HCM ) .",
+      "gold_text": "quận 1",
+      "gold_type": "ORG",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "type",
+          "pred_text": "quận 1",
+          "pred_type": "LOC"
+        },
+        "PhoBERT": {
+          "kind": "type",
+          "pred_text": "quận 1",
+          "pred_type": "LOC"
+        },
+        "XLM-R": {
+          "kind": "type",
+          "pred_text": "quận 1",
+          "pred_type": "LOC"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_01624",
+      "sentence": "Tháng 12-1988 , đường lộ 887 hoàn_thành , được nghiệm_thu đúng tiêu_chuẩn , bàn_giao và đưa vào sử_dụng .",
+      "gold_text": "lộ 887",
+      "gold_type": "LOC",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary",
+          "pred_text": "đường lộ 887",
+          "pred_type": "LOC"
+        },
+        "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "đường lộ 887",
+          "pred_type": "LOC"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "đường lộ 887",
+          "pred_type": "LOC"
+        }
+      }
+    },
+    {
+      "id": "vlsp_word_test_00139",
+      "sentence": "“ ... Khi rời Hà_Nội để dấn_thân vào cuộc_chiến , Thuỳ ( Trâm ) chưa biết chiến_tranh là thế_nào .",
+      "gold_text": "Thuỳ ( Trâm )",
+      "gold_type": "PER",
+      "models": {
+        "BiLSTM-CRF": {
+          "kind": "boundary",
+          "pred_text": "Thuỳ",
+          "pred_type": "PER"
+        },
+        "PhoBERT": {
+          "kind": "boundary",
+          "pred_text": "Thuỳ",
+          "pred_type": "PER"
+        },
+        "XLM-R": {
+          "kind": "boundary",
+          "pred_text": "Thuỳ",
+          "pred_type": "PER"
+        }
+      }
+    }
+  ],
+  "scope": "vlsp_word",
+  "dataset": "VLSP 2016",
+  "files": {
+    "BiLSTM-CRF": "outputs/predictions/bilstm_crf_vlsp_test.jsonl",
+    "PhoBERT": "outputs/predictions/exp01_phobert_baseline_test.jsonl",
+    "XLM-R": "outputs/predictions/exp14_xlmr_vlsp_word_test.jsonl"
+  }
+}
