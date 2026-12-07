@@ -35,6 +35,26 @@ PRESET_CHECKPOINTS: Dict[str, str] = {
 }
 
 _PUNCT_EDGE_RE = re.compile(r"""^([(\[{"'“‘«]+)?(.*?)([)\]},"';:!?…”’»]+)?$""")
+# Từ ghép thuần chữ cái kiểu VnCoreNLP (loại mã chứa số như COVID_19, BN_416, _01)
+_COMPOUND_WORD_RE = re.compile(r"^[A-Za-zÀ-ỹĐđ]+(?:_[A-Za-zÀ-ỹĐđ]+)+$")
+_VI_DIACRITIC_RE = re.compile(r"[À-ỹĐđ]")
+
+
+def _is_presegmented_word_text(sentence: str) -> bool:
+    """Nhận diện văn bản đã tách từ sẵn bằng dấu '_' (tránh nhầm mã số như COVID_19, BN_416)."""
+    if "_" not in sentence:
+        return False
+    tokens = _simple_tokenize(sentence)
+    word_tokens = [t for t in tokens if any(ch.isalnum() for ch in t)]
+    if not word_tokens:
+        return False
+    compounds = [t for t in word_tokens if _COMPOUND_WORD_RE.match(t)]
+    if not compounds:
+        return False
+    if len(compounds) >= 2:
+        return True
+    # Chỉ có 1 token chữ_chữ: coi là đã tách từ nếu câu ngắn hoặc token có dấu tiếng Việt
+    return len(word_tokens) <= 4 or bool(_VI_DIACRITIC_RE.search(compounds[0]))
 
 
 def _simple_tokenize(raw_text: str) -> List[str]:
@@ -196,11 +216,16 @@ class BiLSTMCRFPredictor:
         model.eval()
         return model
 
-    def tokenize(self, sentence: str) -> List[str]:
+    def tokenize(self, sentence: str, presegmented: Optional[bool] = None) -> List[str]:
         if not isinstance(sentence, str) or not sentence.strip():
             return []
-        # Nếu đầu vào đã tách từ sẵn dạng "Bệnh_nhân 416 tại Hà_Nội" ở mức word
-        if self.granularity == "word" and "_" in sentence:
+        # Chỉ bỏ qua VnCoreNLP khi người gọi đánh dấu presegmented=True hoặc phát hiện rõ từ ghép dạng từ_ghép
+        is_preseg = (
+            presegmented
+            if presegmented is not None
+            else (self.granularity == "word" and _is_presegmented_word_text(sentence))
+        )
+        if self.granularity == "word" and is_preseg:
             return _simple_tokenize(sentence)
         if self.granularity == "word" and self._segmenter is not None:
             try:
@@ -231,12 +256,14 @@ class BiLSTMCRFPredictor:
         pred_ids = self.model.decode(word_ids, mask, lengths, char_ids=char_ids)[0]
         return self.vocab.decode_tags(pred_ids)
 
-    def predict_detailed(self, sentence: str) -> Dict[str, Any]:
+    def predict_detailed(
+        self, sentence: str, presegmented: Optional[bool] = None
+    ) -> Dict[str, Any]:
         """Trả về đầy đủ tokens, chuỗi nhãn BIO và danh sách thực thể đã căn chỉnh tọa độ."""
         if not isinstance(sentence, str) or not sentence.strip():
             return {"sentence": sentence or "", "tokens": [], "tags": [], "entities": []}
 
-        tokens = self.tokenize(sentence)
+        tokens = self.tokenize(sentence, presegmented=presegmented)
         tags = self.predict_tokens(tokens)
         offsets = _align_tokens_to_offsets(sentence, tokens)
 
@@ -260,9 +287,11 @@ class BiLSTMCRFPredictor:
             "entities": entities,
         }
 
-    def predict(self, sentence: str) -> List[Dict[str, Any]]:
+    def predict(
+        self, sentence: str, presegmented: Optional[bool] = None
+    ) -> List[Dict[str, Any]]:
         """Hàm suy luận chuẩn cho demo/app.py."""
-        return self.predict_detailed(sentence)["entities"]
+        return self.predict_detailed(sentence, presegmented=presegmented)["entities"]
 
     def get_model_info(self) -> Dict[str, Any]:
         """Trả về metadata mô hình phục vụ hiển thị trên giao diện Demo."""

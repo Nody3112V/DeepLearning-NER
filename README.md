@@ -3,7 +3,7 @@
 Bài tập lớn môn **Học sâu (Deep Learning)** — Đề tài 07: Nhận dạng thực thể có tên tiếng Việt theo chuẩn báo cáo hội nghị ACL.
 
 ## 1. Tổng quan đề tài
-Dự án so sánh 3 hướng tiếp cận gán nhãn chuỗi (định dạng BIO) trên 2 bộ dữ liệu tiếng Việt (**PhoNER_COVID19** và **VLSP 2016/2018**) ở cả mức từ (*word-level*) và mức âm tiết (*syllable-level*):
+Dự án so sánh 3 hướng tiếp cận gán nhãn chuỗi (định dạng BIO) trên 2 bộ dữ liệu tiếng Việt (**PhoNER_COVID19** và **VLSP 2016**) ở cả mức từ (*word-level*) và mức âm tiết (*syllable-level*):
 1. **Nhánh 1 — BiLSTM-CRF (tự cài đặt từ đầu):** Kết hợp biểu diễn ký tự (Char-CNN/Char-LSTM) và tầng CRF (Forward-Backward & Viterbi).
 2. **Nhánh 2 — Pretrained Language Models:** Tinh chỉnh **PhoBERT** và **XLM-R** với căn chỉnh nhãn từ phụ (`-100`).
 3. **Nhánh 3 — LLM Few-shot:** Học từ vài mẫu (Zero-shot / Few-shot In-Context Learning) kèm hậu xử lý về chuẩn BIO.
@@ -87,7 +87,7 @@ PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
 PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
   --config configs/bilstm_crf.yaml
 
-# 3. Tái tạo toàn bộ 5 thí nghiệm cắt bỏ & 6 lượt tinh chỉnh siêu tham số (Tuần 4)
+# 3. Tái tạo toàn bộ 7 thí nghiệm cắt bỏ & 6 lượt tinh chỉnh siêu tham số (Tuần 4)
 bash scripts/run_ablations.sh
 
 # 4. So sánh mức từ vs. mức âm tiết trên PhoNER_COVID19 và VLSP 2016 (Tuần 5)

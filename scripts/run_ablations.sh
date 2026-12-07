@@ -16,7 +16,7 @@ echo "  Tập dữ liệu: PhoNER_COVID19 (word-level) | Seed cố định: $SEE
 echo "======================================================================"
 
 echo ""
-echo ">>> [1/2] CHẠY 5 CẤU HÌNH THÍ NGHIỆM CẮT BỎ (ABLATION STUDY)"
+echo ">>> [1/2] CHẠY 7 CẤU HÌNH THÍ NGHIỆM CẮT BỎ (ABLATION STUDY)"
 
 # 1. BiLSTM thuần (bỏ CharEncoder, bỏ CRF)
 PYTHONUTF8=1 $PYTHON -m src.models.bilstm_crf.train \
