@@ -171,7 +171,7 @@ bash scripts/reproduce_tv2_pretrained.sh --mode eval
 | `phobert_phoner_word` | `outputs/checkpoints/pretrained/exp15_phobert_phoner_word/best_model.pt` | PhoNER_COVID19 (Word) | 93,81% | 89,05% |
 | `xlmr_phoner_syllable` | `outputs/checkpoints/pretrained/exp17_xlmr_phoner_syllable/best_model.pt` | PhoNER_COVID19 (Syllable) | **94,11%** | **91,45%** |
 
-> **Lưu ý quan trọng về Git:** Toàn bộ tệp `.pt` (tổng 9,89 GB cho 12 checkpoint cục bộ) đều nằm trong `.gitignore` theo quy ước nhóm để tránh làm phình kho Git. Khi bàn giao cho TV3 tích hợp `demo/app.py`, TV2 sẽ chuyển giao tối thiểu 2--4 thư mục checkpoint chính (`exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, và tùy chọn `exp15_phobert_phoner_word`, `exp02_xlmr_baseline` kèm tệp tokenizer trong cùng thư mục) qua Google Drive / thư mục chia sẻ của nhóm.
+> **Lưu ý quan trọng về Git & Cloud Checkpoint:** Toàn bộ tệp `.pt` nằm trong `.gitignore` theo quy ước nhóm để tránh làm phình kho Git. Gói 4 checkpoint cốt lõi dạng FP16 (`exp15_phobert_phoner_word`, `exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, `exp02_xlmr_baseline`, kèm đầy đủ tệp tokenizer) đã được đăng tải tại [Google Drive](https://drive.google.com/file/d/1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne/view?usp=sharing) và tích hợp tải tự động vào `bash data/download_data.sh` (giải nén trực tiếp vào `outputs/checkpoints/pretrained/`).
 
 ### Nạp Checkpoint bằng Code Python
 ```python
@@ -248,8 +248,8 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 ## 10. Các Dependency Cần Thành viên Khác Phối hợp
 
 1. **Từ Thành viên 3 (Tích hợp Demo & Ghép báo cáo cuối):**
-   - `demo/app.py`, `05_analysis.tex` (§5.4), `09_appendix.tex`, `main.tex` và `group_slides.tex` đã tích hợp sẵn toàn bộ Nhánh 2.
-   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/main.tex` và `report/slides/group_slides.tex`) bằng XeLaTeX trên Overleaf và gắn link Google Drive checkpoint Nhánh 2 vào `data/download_data.sh` sau khi tải gói checkpoint lên Cloud.
+   - `demo/app.py`, `05_analysis.tex` (§5.4), `09_appendix.tex`, `main.tex`, `group_slides.tex` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
+   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/main.tex` và `report/slides/group_slides.tex`) bằng XeLaTeX trên Overleaf.
 2. **Từ Thành viên 1 (Dữ liệu PhoNER & Thống nhất giao diện):**
    - Không còn dependency chặn: dữ liệu `data/processed/phoner_covid19/` và `src/models/bilstm_crf/predictor.py` đã đồng bộ hoàn toàn.
 
