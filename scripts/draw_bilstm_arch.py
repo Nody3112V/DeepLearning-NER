@@ -117,7 +117,8 @@ def main() -> None:
         8.60,
         0.72,
         "Tầng mã hóa ngữ cảnh BiLSTM 2 chiều (model.py — pack_padded_sequence)\n"
-        r"Forward LSTM (128d)  $\oplus$  Backward LSTM (128d)  →  Ngữ cảnh trái-phải $\mathbf{h}_t \in \mathbb{R}^{256}$",
+        "Ghép nối [Forward LSTM (128d) ; Backward LSTM (128d)]  →  Ngữ cảnh trái-phải "
+        + r"$\mathbf{h}_t \in \mathbb{R}^{256}$",
         facecolor="#d6eaf8",
         edgecolor="#2471a3",
         fontsize=8.9,

@@ -13,6 +13,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\graphicspath{{../../outputs/figures/}{figures/}{outputs/figures/}}
 
 \title[NER Tiếng Việt -- Nhánh 1]{Nhận dạng Thực thể có Tên (NER) Tiếng Việt}
 \subtitle{So sánh BiLSTM-CRF tự cài đặt, Mô hình Tiền huấn luyện và LLM Few-shot}
@@ -65,7 +66,7 @@ Phát biểu bài toán $\rightarrow$ Kiến trúc \textbf{BiLSTM-CharLSTM-CRF} 
 \begin{columns}[c]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=\textwidth]{../../outputs/figures/bilstm_crf_architecture.pdf}
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{bilstm_crf_architecture.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \small
@@ -83,7 +84,7 @@ Phát biểu bài toán $\rightarrow$ Kiến trúc \textbf{BiLSTM-CharLSTM-CRF} 
 % Slide 4: Thí nghiệm Cắt bỏ (Ablation) & Tinh chỉnh siêu tham số
 \begin{frame}{Thí nghiệm Cắt bỏ (Ablation) \& Tinh chỉnh Siêu tham số}
 \centering
-\small
+\resizebox{0.98\textwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Cấu hình (PhoNER\_COVID19, Word, \texttt{seed=42})} & \textbf{Dev F1} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{$\Delta$ Micro} \\
@@ -96,9 +97,12 @@ BiLSTM + Char-CNN ($d_c=50$) + CRF            & 93,66 & 92,79 & 88,92 & +4,66 \\
 BiLSTM + Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,63 & 88,81 & +4,50 \\
 \textbf{BiLSTM + Char-LSTM ($d_c=100$) + CRF} & \textbf{93,67} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
 \bottomrule
-\end{tabular}
-\vspace{0.25cm}
+\end{tabular}%
+}
+\vspace{0.15cm}
+\footnotesize
 \begin{itemize}
+    \setlength{\itemsep}{2pt}
     \item \textbf{CharEncoder} kéo mạnh lớp OOV (\texttt{NAME}: $+21{,}64\%$); \textbf{CRF} khóa biên thực thể dài (\texttt{ORGANIZATION}: $+8{,}21\%$, tăng ròng $+2{,}06\%$ trên Char-LSTM).
     \item Khi kiểm soát cùng chiều $d_c=100$, \textbf{Char-LSTM vượt Char-CNN-100 có ý nghĩa thống kê} ($+0{,}45\%$, Paired Bootstrap $p=0{,}008$).
     \item Tinh chỉnh \textit{one-factor-at-a-time} trên Dev chốt $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$.
@@ -108,10 +112,11 @@ BiLSTM + Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,63 & 88,81 & +4,50 \\
 % Slide 5: So sánh Word vs. Syllable & Phân tích Lỗi Nhánh 1
 \begin{frame}{So sánh Word vs. Syllable \& Phân tích Lỗi Nhánh 1}
 \centering
-\includegraphics[width=0.90\textwidth]{../../outputs/figures/bilstm_word_vs_syllable_f1.png}
-\vspace{0.1cm}
+\includegraphics[width=0.92\textwidth,height=0.48\textheight,keepaspectratio]{bilstm_word_vs_syllable_f1.png}
+\vspace{0.08cm}
 \footnotesize
 \begin{itemize}
+    \setlength{\itemsep}{2pt}
     \item \textbf{VLSP 2016:} Word vượt mạnh Syllable (\textbf{91,82\%} vs. 89,81\%, $+2{,}01\%$, $p<0{,}001$) nhờ dữ liệu tách từ chuẩn vàng thủ công (riêng \texttt{ORG} $+5{,}71\%$).
     \item \textbf{PhoNER\_COVID19:} Char-Unified F1 chênh nhẹ (\textbf{93,01\%} vs. 92,73\%, $+0{,}28\%$, $p=0{,}114$) do bản mức từ chịu nhiễu tách từ tự động \texttt{RDRSegmenter}.
     \item \textbf{Hạn chế của mô hình truyền thống:} Nhập nhằng ngữ cảnh \texttt{ORG}$\leftrightarrow$\texttt{LOC} (72,9\% ca nhầm nhãn trên PhoNER; 66,0\% VLSP) và bỏ sót thực thể hiếm (\texttt{JOB} 62,12\%) $\Rightarrow$ động lực chuyển sang \textbf{Nhánh 2 (PhoBERT \& XLM-R)}.

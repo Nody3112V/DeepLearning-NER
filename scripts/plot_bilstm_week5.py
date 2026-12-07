@@ -91,12 +91,12 @@ def main() -> None:
 
     ax1.set_xticks(x1)
     ax1.set_xticklabels(labels_p1)
-    ax1.set_ylim(80, 97)
+    ax1.set_ylim(80, 98.2)
     ax1.set_ylabel("Entity-level F1 (%)")
     ax1.set_title("(a) Tổng quan Word vs. Syllable (BiLSTM-CharLSTM-CRF)")
     ax1.grid(axis="y", linestyle="--", alpha=0.4)
     ax1.set_axisbelow(True)
-    ax1.legend(loc="lower right", frameon=True)
+    ax1.legend(loc="upper right", frameon=True, framealpha=0.95)
 
     # --- Panel 2: F1 theo từng loại thực thể (PhoNER 10 lớp + VLSP 4 lớp) ---
     phoner_types = sorted(
@@ -138,7 +138,7 @@ def main() -> None:
     )
 
     n_phoner = len(phoner_types)
-    gap = 1.1  # Tạo khoảng trống sạch giữa nhóm PhoNER và nhóm VLSP
+    gap = 1.5  # Tạo khoảng trống sạch giữa nhóm PhoNER và nhóm VLSP
     y2 = np.concatenate([
         np.arange(n_phoner, dtype=float),
         np.arange(n_phoner, len(ent_labels), dtype=float) + gap,
@@ -150,8 +150,8 @@ def main() -> None:
     # Đường phân tách và nhãn nhóm nằm gọn trong khoảng trống giữa 2 bộ dữ liệu
     sep_y = n_phoner - 0.5 + gap / 2
     ax2.axhline(sep_y, color="#555555", linestyle=":", linewidth=1.2)
-    ax2.text(56, sep_y - 0.15, "PhoNER_COVID19", fontsize=8.2, color="#444444", style="italic", va="bottom")
-    ax2.text(56, sep_y + 0.15, "VLSP 2016", fontsize=8.2, color="#444444", style="italic", va="top")
+    ax2.text(56, sep_y - 0.14, "PhoNER_COVID19", fontsize=8.2, color="#444444", style="italic", va="bottom")
+    ax2.text(56, sep_y + 0.14, "VLSP 2016", fontsize=8.2, color="#444444", style="italic", va="top")
 
     ax2.set_yticks(y2)
     ax2.set_yticklabels(ent_labels, fontsize=8.5)
@@ -161,7 +161,7 @@ def main() -> None:
     ax2.set_title("(b) So sánh chi tiết theo từng loại thực thể")
     ax2.grid(axis="x", linestyle="--", alpha=0.4)
     ax2.set_axisbelow(True)
-    ax2.legend(loc="lower right", frameon=True)
+    ax2.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.5)
 
     plt.tight_layout()
     out_path = FIGURES_DIR / "bilstm_word_vs_syllable_f1.png"

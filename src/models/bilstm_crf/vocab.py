@@ -40,7 +40,7 @@ class Vocabulary:
             if freq >= min_word_freq and word not in self.word2idx:
                 self.word2idx[word] = len(self.word2idx)
 
-        # 2. Xây từ điển ký tự (phục vụ Char-CNN / Char-LSTM ở Tuần 3)
+        # 2. Xây từ điển ký tự (phục vụ Char-CNN / Char-LSTM)
         for ch in sorted(char_set):
             if ch not in self.char2idx:
                 self.char2idx[ch] = len(self.char2idx)
