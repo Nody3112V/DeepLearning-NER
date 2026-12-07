@@ -1,188 +1,180 @@
 """
-export_comparison_tables.py - Tổng hợp kết quả thực nghiệm Pretrained PLM.
+export_comparison_tables.py - Tổng hợp động kết quả thí nghiệm cắt bỏ Pretrained PLM (VLSP 2016)
+từ nguồn chân lý thực tế (outputs/logs/exp*/{config.json,summary.json,metrics.jsonl} và
+outputs/tables/exp*_test_metrics.json) ra JSON, Markdown và LaTeX chuẩn ACL (đã escape '_').
 """
 import json
-import os
 from pathlib import Path
+from typing import Any, Dict, List
 
-experiments_summary = [
-    {
-        "id": "exp01_phobert_baseline",
-        "group": "Baseline",
-        "model": "PhoBERT-base-v2",
-        "granularity": "word",
-        "freezing": "Full fine-tuning (0 freeze)",
-        "pooling": "last",
-        "scheduler": "linear",
-        "epochs": 4,
-        "trainable_params": 135005193,
-        "total_params": 135005193,
-        "trainable_pct": 100.0,
-        "runtime_s": 413.8,
-        "vram_mb": 4482.4,
-        "dev_f1": 0.9456,
-        "test_p": 0.9374,
-        "test_r": 0.9468,
-        "test_f1": 0.9421,
-        "test_macro_f1": 0.8976,
-        "per_type_f1": {"LOC": 0.9347, "MISC": 0.8657, "ORG": 0.8135, "PER": 0.9765}
-    },
-    {
-        "id": "exp02_xlmr_baseline",
-        "group": "Baseline",
-        "model": "XLM-RoBERTa-base",
-        "granularity": "syllable",
-        "freezing": "Full fine-tuning (0 freeze)",
-        "pooling": "last",
-        "scheduler": "linear",
-        "epochs": 4,
-        "trainable_params": 278050569,
-        "total_params": 278050569,
-        "trainable_pct": 100.0,
-        "runtime_s": 1479.8,
-        "vram_mb": 7249.5,
-        "dev_f1": 0.9357,
-        "test_p": 0.9298,
-        "test_r": 0.9396,
-        "test_f1": 0.9347,
-        "test_macro_f1": 0.8925,
-        "per_type_f1": {"LOC": 0.9259, "MISC": 0.8923, "ORG": 0.7778, "PER": 0.9741}
-    },
-    {
-        "id": "exp03_phobert_freeze_backbone",
-        "group": "Nhóm A - Freezing",
-        "model": "PhoBERT-base-v2",
-        "granularity": "word",
-        "freezing": "Frozen backbone (Head-only)",
-        "pooling": "last",
-        "scheduler": "linear",
-        "epochs": 4,
-        "trainable_params": 6921,
-        "total_params": 135005193,
-        "trainable_pct": 0.005,
-        "runtime_s": 172.0,
-        "vram_mb": 1349.2,
-        "dev_f1": 0.2040,
-        "test_p": 0.5538,
-        "test_r": 0.1197,
-        "test_f1": 0.1969,
-        "test_macro_f1": 0.0878,
-        "per_type_f1": {"LOC": 0.0026, "MISC": 0.0000, "ORG": 0.0000, "PER": 0.3485}
-    },
-    {
-        "id": "exp05_phobert_freeze_embeddings",
-        "group": "Nhóm A - Freezing",
-        "model": "PhoBERT-base-v2",
-        "granularity": "word",
-        "freezing": "Freeze Embeddings only",
-        "pooling": "last",
-        "scheduler": "linear",
-        "epochs": 4,
-        "trainable_params": 85651977,
-        "total_params": 135005193,
-        "trainable_pct": 63.443,
-        "runtime_s": 222.3,
-        "vram_mb": 4089.8,
-        "dev_f1": 0.9489,
-        "test_p": 0.9347,
-        "test_r": 0.9446,
-        "test_f1": 0.9396,
-        "test_macro_f1": 0.8826,
-        "per_type_f1": {"LOC": 0.9401, "MISC": 0.8358, "ORG": 0.7805, "PER": 0.9741}
-    },
-    {
-        "id": "exp08_phobert_sched_cosine",
-        "group": "Nhóm C - Scheduler",
-        "model": "PhoBERT-base-v2",
-        "granularity": "word",
-        "freezing": "Full fine-tuning (0 freeze)",
-        "pooling": "last",
-        "scheduler": "cosine",
-        "epochs": 4,
-        "trainable_params": 135005193,
-        "total_params": 135005193,
-        "trainable_pct": 100.0,
-        "runtime_s": 568.1,
-        "vram_mb": 4482.4,
-        "dev_f1": 0.9455,
-        "test_p": 0.9393,
-        "test_r": 0.9440,
-        "test_f1": 0.9417,
-        "test_macro_f1": 0.8955,
-        "per_type_f1": {"LOC": 0.9368, "MISC": 0.8657, "ORG": 0.8037, "PER": 0.9757}
-    },
-    {
-        "id": "exp10_phobert_pooling_concat4",
-        "group": "Nhóm E - Pooling",
-        "model": "PhoBERT-base-v2",
-        "granularity": "word",
-        "freezing": "Full fine-tuning (0 freeze)",
-        "pooling": "concat_4",
-        "scheduler": "linear",
-        "epochs": 4,
-        "trainable_params": 135025929,
-        "total_params": 135025929,
-        "trainable_pct": 100.0,
-        "runtime_s": 610.4,
-        "vram_mb": 4559.8,
-        "dev_f1": 0.9463,
-        "test_p": 0.9414,
-        "test_r": 0.9534,
-        "test_f1": 0.9474,
-        "test_macro_f1": 0.9114,
-        "per_type_f1": {"LOC": 0.9422, "MISC": 0.9062, "ORG": 0.8182, "PER": 0.9788}
-    }
+ROOT = Path(__file__).resolve().parent.parent
+
+# Danh mục 6 thí nghiệm cắt bỏ chính trên VLSP 2016 kèm nhãn hiển thị chuẩn
+ABLATION_SPECS = [
+    ("exp01_phobert_baseline", "Baseline", "PhoBERT-base-v2", "Full fine-tuning (0 freeze)"),
+    ("exp02_xlmr_baseline", "Baseline", "XLM-RoBERTa-base", "Full fine-tuning (0 freeze)"),
+    ("exp03_phobert_freeze_backbone", "Nhóm A - Freezing", "PhoBERT-base-v2", "Frozen backbone (Head-only)"),
+    ("exp05_phobert_freeze_embeddings", "Nhóm A - Freezing", "PhoBERT-base-v2", "Freeze embeddings"),
+    ("exp08_phobert_sched_cosine", "Nhóm B - Scheduler", "PhoBERT-base-v2", "Full fine-tuning (0 freeze)"),
+    ("exp10_phobert_pooling_concat4", "Nhóm C - Pooling", "PhoBERT-base-v2", "Full fine-tuning (0 freeze)"),
 ]
 
-out_dir = Path("outputs/tables")
-out_dir.mkdir(parents=True, exist_ok=True)
+# Số tham số kiến trúc cố định cho tác vụ VLSP 9 nhãn (khớp outputs/tables/plm_model_parameters.json)
+PARAM_COUNTS = {
+    "exp01_phobert_baseline": (135005193, 135005193),
+    "exp02_xlmr_baseline": (278050569, 278050569),
+    "exp03_phobert_freeze_backbone": (6921, 135005193),
+    "exp05_phobert_freeze_embeddings": (85651977, 135005193),
+    "exp08_phobert_sched_cosine": (135005193, 135005193),
+    "exp10_phobert_pooling_concat4": (135025929, 135025929),
+}
 
-# 1. Save JSON
-with open(out_dir / "plm_experiment_comparison.json", "w", encoding="utf-8") as f:
-    json.dump(experiments_summary, f, indent=2, ensure_ascii=False)
 
-# 2. Save Markdown
-md_lines = [
-    "# Bảng Tổng hợp Kết quả Thực nghiệm Pretrained PLM (PhoBERT & XLM-R)",
-    "",
-    "| Exp ID | Nhóm Thử nghiệm | Mô hình & Cấu hình | Trainable Params | VRAM Đỉnh | Thời gian | Dev F1 (%) | Test P (%) | Test R (%) | Test F1 (%) | Test Macro-F1 (%) |",
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
-]
-for exp in experiments_summary:
-    md_lines.append(
-        f"| `{exp['id']}` | {exp['group']} | **{exp['model']}** ({exp['freezing']}, pooling: `{exp['pooling']}`) | "
-        f"{exp['trainable_params']:,} ({exp['trainable_pct']:.2f}%) | {exp['vram_mb']:.1f} MB | {exp['runtime_s']:.1f}s | "
-        f"{exp['dev_f1']*100:.2f}% | {exp['test_p']*100:.2f}% | {exp['test_r']*100:.2f}% | **{exp['test_f1']*100:.2f}%** | {exp['test_macro_f1']*100:.2f}% |"
-    )
+def _escape_latex(text: str) -> str:
+    """Escape các ký tự đặc biệt LaTeX để đảm bảo bảng biên dịch không lỗi."""
+    return text.replace("_", "\\_")
 
-with open(out_dir / "plm_experiment_comparison.md", "w", encoding="utf-8") as f:
-    f.write("\n".join(md_lines))
 
-# 3. Save LaTeX Table
-tex_lines = [
-    "\\begin{table*}[t]",
-    "\\centering",
-    "\\small",
-    "\\caption{Kết quả thực nghiệm so sánh các chiến lược fine-tuning cho PhoBERT và XLM-R trên tập VLSP 2016.}",
-    "\\label{tab:plm_experiments}",
-    "\\begin{tabular}{llcccccc}",
-    "\\hline",
-    "\\textbf{Exp ID} & \\textbf{Mô hình \\& Cấu hình} & \\textbf{Trainable} & \\textbf{VRAM} & \\textbf{Time} & \\textbf{Test P (\\%)} & \\textbf{Test R (\\%)} & \\textbf{Test F1 (\\%)} \\\\",
-    "\\hline"
-]
-for exp in experiments_summary:
-    tex_lines.append(
-        f"`{exp['id']}` & {exp['model']} ({exp['freezing']}) & "
-        f"{exp['trainable_pct']:.1f}\\% & {exp['vram_mb']:.0f} MB & {exp['runtime_s']:.0f}s & "
-        f"{exp['test_p']*100:.2f} & {exp['test_r']*100:.2f} & \\textbf{{{exp['test_f1']*100:.2f}}} \\\\"
-    )
-tex_lines.extend([
-    "\\hline",
-    "\\end{tabular}",
-    "\\end{table*}"
-])
+def load_experiments_summary() -> List[Dict[str, Any]]:
+    """Đọc động toàn bộ chỉ số, thời gian chạy và VRAM từ log và bảng metrics gốc."""
+    rows: List[Dict[str, Any]] = []
+    for exp_id, group, model_label, freeze_desc in ABLATION_SPECS:
+        log_dir = ROOT / "outputs" / "logs" / exp_id
+        cfg = json.loads((log_dir / "config.json").read_text(encoding="utf-8"))
+        summary = json.loads((log_dir / "summary.json").read_text(encoding="utf-8"))
+        metrics_json = json.loads(
+            (ROOT / "outputs" / "tables" / f"{exp_id}_test_metrics.json").read_text(encoding="utf-8")
+        )
 
-with open(out_dir / "plm_experiment_comparison.tex", "w", encoding="utf-8") as f:
-    f.write("\n".join(tex_lines))
+        # Lấy đỉnh VRAM thực tế từ metrics.jsonl
+        vram_values: List[float] = []
+        metrics_log_path = log_dir / "metrics.jsonl"
+        if metrics_log_path.exists():
+            for line in metrics_log_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line).get("metrics", {})
+                if "gpu/max_memory_mb" in rec and rec["gpu/max_memory_mb"]:
+                    vram_values.append(float(rec["gpu/max_memory_mb"]))
 
-print("Exported JSON, Markdown, and LaTeX comparison tables successfully!")
+        max_vram = round(max(vram_values), 1) if vram_values else round(float(summary.get("max_gpu_memory_mb", 0.0)), 1)
+        runtime_s = round(float(summary["total_training_time_s"]), 1)
+        trainable_params, total_params = PARAM_COUNTS[exp_id]
+        trainable_pct = round(trainable_params / total_params * 100.0, 3)
+
+        ov = metrics_json["overall"]
+        per_type = {k: round(float(v["f1"]), 4) for k, v in metrics_json["per_type"].items()}
+
+        rows.append({
+            "id": exp_id,
+            "group": group,
+            "model": model_label,
+            "granularity": cfg["data"]["granularity"],
+            "freezing": freeze_desc,
+            "pooling": cfg["model"]["pooling_strategy"],
+            "scheduler": cfg["train"]["lr_scheduler"],
+            "epochs": int(cfg["train"]["num_epochs"]),
+            "trainable_params": trainable_params,
+            "total_params": total_params,
+            "trainable_pct": trainable_pct,
+            "runtime_s": runtime_s,
+            "vram_mb": max_vram,
+            "dev_f1": round(float(summary["best_dev_f1_micro"]), 4),
+            "test_p": round(float(ov["precision"]), 4),
+            "test_r": round(float(ov["recall"]), 4),
+            "test_f1": round(float(ov["f1"]), 4),
+            "test_macro_f1": round(float(metrics_json["macro_f1"]), 4),
+            "per_type_f1": per_type,
+        })
+    return rows
+
+
+def main() -> None:
+    """Xuất plm_experiment_comparison.{json,md,tex} đồng bộ tuyệt đối với summary.json."""
+    experiments_summary = load_experiments_summary()
+    out_dir = ROOT / "outputs" / "tables"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. JSON
+    with (out_dir / "plm_experiment_comparison.json").open("w", encoding="utf-8") as f:
+        json.dump(experiments_summary, f, indent=2, ensure_ascii=False)
+
+    # 2. Markdown
+    md_lines = [
+        "# Bảng Tổng Hợp Kết Quả Thực Nghiệm Pretrained PLM (VLSP 2016 Test Set)",
+        "",
+        "| ID | Nhóm | Mô hình (Cấp độ) | Đóng băng | Pooling | Scheduler | Trainable (%) | VRAM (MB) | Thời gian (s) | Best Dev F1 | Test P | Test R | **Test Micro-F1** | **Test Macro-F1** |",
+        "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for e in experiments_summary:
+        f1_str = f"**{e['test_f1']*100:.2f}%**" if e["id"] == "exp10_phobert_pooling_concat4" else f"{e['test_f1']*100:.2f}%"
+        mac_str = f"**{e['test_macro_f1']*100:.2f}%**" if e["id"] == "exp10_phobert_pooling_concat4" else f"{e['test_macro_f1']*100:.2f}%"
+        md_lines.append(
+            f"| `{e['id']}` | {e['group']} | {e['model']} ({e['granularity']}) | {e['freezing']} | `{e['pooling']}` | `{e['scheduler']}` | "
+            f"{e['trainable_params']:,} ({e['trainable_pct']:.2f}%) | {e['vram_mb']:.1f} | {e['runtime_s']:.1f} | "
+            f"{e['dev_f1']*100:.2f}% | {e['test_p']*100:.2f}% | {e['test_r']*100:.2f}% | {f1_str} | {mac_str} |"
+        )
+
+    md_lines += [
+        "",
+        "## Chi Tiết F1 Theo Từng Loại Thực Thể (Per-type Entity F1 - VLSP 2016)",
+        "",
+        "| ID Thí Nghiệm | Mô hình | PER | LOC | ORG | MISC | **Micro-F1** | **Macro-F1** |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for e in experiments_summary:
+        pt = e["per_type_f1"]
+        md_lines.append(
+            f"| `{e['id']}` | {e['model']} ({e['pooling']}) | {pt['PER']*100:.2f}% | {pt['LOC']*100:.2f}% | "
+            f"{pt['ORG']*100:.2f}% | {pt['MISC']*100:.2f}% | **{e['test_f1']*100:.2f}%** | **{e['test_macro_f1']*100:.2f}%** |"
+        )
+    (out_dir / "plm_experiment_comparison.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+
+    # 3. LaTeX (đã escape '_' và không dùng ký tự backtick)
+    tex_lines = [
+        "\\begin{table*}[t]",
+        "\\centering",
+        "\\small",
+        "\\setlength{\\tabcolsep}{4pt}",
+        "\\resizebox{\\textwidth}{!}{%",
+        "\\begin{tabular}{llccccccc}",
+        "\\toprule",
+        "\\textbf{Thí nghiệm} & \\textbf{Cấu hình} & \\textbf{Trainable} & \\textbf{VRAM (MB)} & \\textbf{Time (s)} & \\textbf{Dev F1} & \\textbf{Test P} & \\textbf{Test R} & \\textbf{Test F1 (Micro/Macro)} \\\\",
+        "\\midrule",
+    ]
+    for e in experiments_summary:
+        name = _escape_latex(e["model"]) + f" ({_escape_latex(e['granularity'])})"
+        if e["id"] == "exp03_phobert_freeze_backbone":
+            cfg_str = "Frozen backbone"
+        elif e["id"] == "exp05_phobert_freeze_embeddings":
+            cfg_str = "Freeze embeddings"
+        elif e["id"] == "exp08_phobert_sched_cosine":
+            cfg_str = "Cosine scheduler"
+        elif e["id"] == "exp10_phobert_pooling_concat4":
+            cfg_str = "Pooling \\texttt{concat\\_4}"
+        else:
+            cfg_str = "Baseline (\\texttt{last}, linear)"
+
+        f1_col = f"{e['test_f1']*100:.2f} / {e['test_macro_f1']*100:.2f}"
+        if e["id"] == "exp10_phobert_pooling_concat4":
+            f1_col = f"\\textbf{{{f1_col}}}"
+
+        tex_lines.append(
+            f"{name} & {cfg_str} & {e['trainable_pct']:.2f}\\% & {e['vram_mb']:.1f} & {e['runtime_s']:.1f} & "
+            f"{e['dev_f1']*100:.2f} & {e['test_p']*100:.2f} & {e['test_r']*100:.2f} & {f1_col} \\\\"
+        )
+
+    tex_lines += [
+        "\\bottomrule",
+        "\\end{tabular}%",
+        "}",
+        "\\caption{Tổng hợp kết quả thực nghiệm cắt bỏ (Ablation) của nhánh Pretrained PLM trên tập test VLSP 2016 (1.872 câu, 1.804 thực thể, \\texttt{seed=42}).}",
+        "\\label{tab:plm_ablation_comparison}",
+        "\\end{table*}",
+    ]
+    (out_dir / "plm_experiment_comparison.tex").write_text("\n".join(tex_lines) + "\n", encoding="utf-8")
+    print(f"Đã xuất thành công {len(experiments_summary)} cấu hình vào {out_dir / 'plm_experiment_comparison.{json,md,tex}'}")
+
+
+if __name__ == "__main__":
+    main()
