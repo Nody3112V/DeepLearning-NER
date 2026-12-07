@@ -191,14 +191,14 @@ def main() -> None:
             max_seq_len=None, max_word_len=max_word_len,
         )
 
-    # 3. Khởi tạo CharEncoder và CRF nếu có (Tuần 3 sẽ tự cài đặt 2 module này)
+    # 3. Khởi tạo CharEncoder và CRF theo cấu hình
     char_encoder, char_out_dim = None, 0
     if use_char:
         try:
             from src.models.bilstm_crf.char_encoder import build_char_encoder
             char_encoder, char_out_dim = build_char_encoder(cfg["model"], len(vocab.char2idx))
         except ImportError:
-            print("[Thông báo Tuần 2] Chưa có char_encoder.py -> Chạy Baseline không có CharEncoder.")
+            print("[Thông báo] Chưa có char_encoder.py -> Chạy Baseline không có CharEncoder.")
 
     crf_layer = None
     if use_crf:
@@ -210,7 +210,7 @@ def main() -> None:
                 constrain_bio=cfg["model"].get("constrain_bio_decode", True),
             )
         except ImportError:
-            print("[Thông báo Tuần 2] Chưa có crf.py -> Chạy Baseline với Masked CrossEntropyLoss.")
+            print("[Thông báo] Chưa có crf.py -> Chạy Baseline với Masked CrossEntropyLoss.")
 
     # 4. Khởi tạo mô hình, bộ tối ưu và scheduler
     model = BiLSTMCRF(

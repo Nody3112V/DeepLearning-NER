@@ -11,6 +11,7 @@ cd "$PROJECT_ROOT"
 # Bao gồm:
 #   1. PhoNER_COVID19 (từ GitHub VinAIResearch)
 #   2. VLSP 2016 NER (từ HuggingFace Hub: datnth1709/VLSP2016-NER-data)
+#   3. Trọng số (Checkpoints) Nhánh 1 - BiLSTM-CharLSTM-CRF (Google Drive)
 # ==============================================================================
 
 # 1. Tải PhoNER_COVID19
@@ -18,7 +19,7 @@ PHONER_RAW_DIR="data/raw/phoner_covid19"
 mkdir -p "$PHONER_RAW_DIR"
 
 if [ ! -d "$PHONER_RAW_DIR/data" ]; then
-    echo "=== [1/2] Đang tải PhoNER_COVID19 từ GitHub VinAIResearch... ==="
+    echo "=== [1/3] Đang tải PhoNER_COVID19 từ GitHub VinAIResearch... ==="
     git clone --depth 1 https://github.com/VinAIResearch/PhoNER_COVID19.git "$PHONER_RAW_DIR/repo_tmp"
     mv "$PHONER_RAW_DIR/repo_tmp/data" "$PHONER_RAW_DIR/data"
     rm -rf "$PHONER_RAW_DIR/repo_tmp"
@@ -32,7 +33,7 @@ VLSP_RAW_DIR="data/raw/vlsp"
 mkdir -p "$VLSP_RAW_DIR"
 
 if [ ! -f "$VLSP_RAW_DIR/train.txt" ]; then
-    echo "=== [2/2] Đang tải dữ liệu VLSP 2016 từ HuggingFace Hub... ==="
+    echo "=== [2/3] Đang tải dữ liệu VLSP 2016 từ HuggingFace Hub... ==="
     python data/download_vlsp.py
     echo "-> Đã tải xong VLSP 2016 vào $VLSP_RAW_DIR!"
 else

@@ -7,7 +7,7 @@ from src.models.bilstm_crf.vocab import PAD_IDX
 
 
 class BiLSTMCRF(nn.Module):
-    """Kiến trúc BiLSTM cơ sở (Tuần 2) có sẵn cổng tích hợp CharEncoder và CRF (Tuần 3)."""
+    """Kiến trúc BiLSTM-Char-CRF tự cài đặt từ đầu (hỗ trợ bật/tắt CharEncoder và CRF cho ablation)."""
 
     def __init__(
         self,

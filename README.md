@@ -4,7 +4,7 @@ Bài tập lớn môn **Học sâu (Deep Learning)** — Đề tài 07: Nhận d
 
 ## 1. Tổng quan đề tài
 Dự án so sánh 3 hướng tiếp cận gán nhãn chuỗi (định dạng BIO) trên 2 bộ dữ liệu tiếng Việt (**PhoNER_COVID19** và **VLSP 2016**) ở cả mức từ (*word-level*) và mức âm tiết (*syllable-level*):
-1. **Nhánh 1 — BiLSTM-CRF (tự cài đặt từ đầu):** Kết hợp biểu diễn ký tự (Char-CNN/Char-LSTM) và tầng CRF (Forward-Backward & Viterbi).
+1. **Nhánh 1 — BiLSTM-CRF (tự cài đặt từ đầu):** Kết hợp biểu diễn ký tự (Char-CNN/Char-LSTM) và tầng CRF (Forward log-sum-exp & Viterbi).
 2. **Nhánh 2 — Pretrained Language Models:** Tinh chỉnh **PhoBERT** và **XLM-R** với căn chỉnh nhãn từ phụ (`-100`).
 3. **Nhánh 3 — LLM Few-shot:** Học từ vài mẫu (Zero-shot / Few-shot In-Context Learning) kèm hậu xử lý về chuẩn BIO.
 
