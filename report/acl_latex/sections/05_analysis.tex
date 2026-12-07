@@ -32,51 +32,7 @@ Ba nhận xét chính rút ra từ Bảng~\ref{tab:bilstm-ablation} (phân tích
 Khảo sát thay đổi từng yếu tố một trên tốc độ học, dropout và chiều ẩn, chọn hoàn toàn theo tập Dev, cho cấu hình tối ưu $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$ (Bảng~\ref{tab:bilstm-hparam}, Phụ lục~\ref{app:branch1}).
 
 \paragraph{Mức từ và mức âm tiết.}
-Với cùng cấu hình tối ưu và \texttt{seed=42}, mức từ nhất quán cao hơn mức âm tiết (Bảng~\ref{tab:main-results}), nhưng ý nghĩa thống kê phụ thuộc chất lượng tách từ. Trên VLSP 2016 (tách từ thủ công chuẩn vàng), mức từ hơn $+2{,}01$ Micro-F1 (CI 95\% $[+0{,}87; +3{,}22]$, $p < 0{,}001$); trên PhoNER\_COVID19 (tách từ tự động bằng \texttt{RDRSegmenter}), khi quy về cùng tọa độ ký tự (\textit{Char-Unified} $\text{F}_1$), khoảng cách chỉ còn $+0{,}28$ (93,01 so với 92,73; $p = 0{,}114$). Phân tích đầy đủ, phân loại lỗi của BiLSTM-CharLSTM-CRF và các ví dụ ở nhóm thực thể hiếm (Bảng~\ref{tab:bilstm-granularity} và \ref{tab:bilstm-rare-errors}) ở Phụ lục~\ref{app:branch1}; Mục~\ref{sec:analysis-cross} so sánh các loại lỗi giữa ba nhánh.
-Từ Bảng~\ref{tab:bilstm-ablation}, có thể rút ra ba nhận xét chính:
-\begin{enumerate}
-    \item \textbf{Đóng góp bổ trợ của ký tự và CRF:} So với BiLSTM thuần (88,13\%), bổ sung riêng \textbf{Char-CNN} tăng \textbf{+2,55\%} Micro-F1 (+3,30\% Macro-F1), kéo lớp nhiều từ OOV như \texttt{NAME} từ 67,58\% lên 89,22\% (+21,64\%). Bổ sung riêng \textbf{CRF} tăng \textbf{+2,46\%} Micro-F1, cải thiện mạnh thực thể dài như \texttt{ORGANIZATION} (75,02\% $\to$ 83,23\%, +8,21\%) và \texttt{LOCATION} (88,18\% $\to$ 91,08\%), đồng thời Viterbi ràng buộc BIO giảm lỗi chuyển tiếp bất hợp lệ từ \textbf{380 lỗi} (Softmax) xuống \textbf{0 lỗi}.
-    \item \textbf{Char-LSTM vượt Char-CNN ở cùng số chiều ($d_c = 100$):} \textbf{BiLSTM-CharLSTM-CRF} \citep{lample-etal-2016-neural} đạt đỉnh \textbf{93,07\%} Micro-F1 và \textbf{89,70\%} Macro-F1, vượt Char-CNN $d_c=50$ (+0,28\%, $p=0{,}090$) và vượt có ý nghĩa thống kê Char-CNN $d_c=100$ (+0,45\%, 95\% CI $[+0{,}11\%, +0{,}77\%]$, \textbf{$p=0{,}008$}, Paired Bootstrap 1.000 lần). Khi bỏ CRF, Char-LSTM cũng hơn Char-CNN +0,33\% Micro-F1 (+0,99\% Macro-F1), còn thêm CRF trên Char-LSTM mang lại +2,06\% Micro-F1. Điều này khẳng định lợi thế từ việc mô hình hóa tuần tự tiền tố--hậu tố trên từ ghép và mã dịch tễ.
-    \item \textbf{Cộng hưởng trực giao:} Kết hợp cả hai thành phần mang lại \textbf{+4,94\%} Micro-F1 (+6,70\% Macro-F1), xấp xỉ tổng đóng góp riêng lẻ.
-\end{enumerate}
-
-\paragraph{Khảo sát độ nhạy siêu tham số.}
-Trên cấu hình tốt nhất \textbf{BiLSTM-CharLSTM-CRF}, khảo sát lần lượt từng siêu tham số chọn theo tập Dev (chi tiết tại Bảng~\ref{tab:bilstm-hparam}, Phụ lục~\ref{app:extra}) cho đường cong hình chuông rõ rệt ở cả ba trục: $\eta=5\times 10^{-4}$ hội tụ chưa đủ trong 30 epoch (Dev giảm $-0{,}85\%$); dropout $0{,}3$ gây quá khớp (Test Loss tăng từ $2{,}42$ lên $3{,}42$) còn $0{,}6$ điều chuẩn quá mức; $2d_h=128$ thiếu dung lượng trong khi $512$ bắt đầu quá khớp nhẹ (Test Loss $2{,}86$). Cấu hình tối ưu được chốt là $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$.
-
-\paragraph{So sánh mức từ (Word) và mức âm tiết (Syllable).}
-Đánh giá BiLSTM-CharLSTM-CRF trên cả hai mức biểu diễn của PhoNER\_COVID19 và VLSP 2016 (\texttt{seed=42}) được trình bày tại Bảng~\ref{tab:bilstm-granularity} và Hình~\ref{fig:bilstm-granularity}.
-
-\begin{table*}[t]
-\centering
-\small
-\begin{tabular}{llcccccc}
-\toprule
-\textbf{Bộ dữ liệu} & \textbf{Cấp độ} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{Char-Unified F1 ($p$)} \\
-\midrule
-\multirow{2}{*}{\textbf{PhoNER\_COVID19}}
-  & \textbf{Word}     & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} & \textbf{93,01} \\
-  & Syllable          & 93,64          & 92,91          & 92,56          & 92,73          & 89,12          & 92,73 ($p=0{,}114$) \\
-\midrule
-\multirow{2}{*}{\textbf{VLSP 2016}}
-  & \textbf{Word}     & \textbf{91,97} & \textbf{91,57} & \textbf{92,07} & \textbf{91,82} & \textbf{87,54} & \textbf{91,82} \\
-  & Syllable          & 91,54          & 89,98          & 89,63          & 89,81          & 85,95          & 89,81 ($p<0{,}001$) \\
-\bottomrule
-\end{tabular}
-\caption{So sánh hiệu năng (\%) của BiLSTM-CharLSTM-CRF giữa mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}) trên hai bộ dữ liệu (\texttt{seed=42}), kèm đối chiếu trên tọa độ ký tự thống nhất (\textit{Char-Unified} $\text{F}_1$) và kiểm định \textit{Paired Bootstrap} (1.000 lần).}
-\label{tab:bilstm-granularity}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{bilstm_word_vs_syllable_f1.png}
-\caption{Đối chiếu F1 tổng thể và F1 theo từng loại thực thể giữa mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}) của mô hình BiLSTM-CharLSTM-CRF trên PhoNER\_COVID19 và VLSP 2016.}
-\label{fig:bilstm-granularity}
-\end{figure*}
-
-\textbf{Mức từ vượt mức âm tiết nhất quán nhưng ý nghĩa thống kê phụ thuộc chất lượng tách từ:} trên \textbf{VLSP 2016}, mức từ vượt mạnh \textbf{+2,01\% Micro-F1} (95\% CI $[+0{,}87\%, +3{,}22\%]$, \textbf{$p < 0{,}001$}) và +1,59\% Macro-F1; còn trên \textbf{PhoNER\_COVID19}, quy về cùng tọa độ ký tự (\textit{Char-Unified} $\text{F}_1$) khoảng cách chỉ còn +0,28\% (93,01\% vs. 92,73\%, $p = 0{,}114$). Nguyên nhân gồm: (i) VLSP 2016 dùng tách từ chuẩn vàng (\textit{gold}), còn PhoNER dùng \texttt{RDRSegmenter} tự động nên còn nhiễu biên miền y tế; (ii) tách từ rút ngắn chuỗi ~20\% (36,12 $\to$ 28,56 token trên PhoNER; 27,04 $\to$ 22,79 trên VLSP), giảm gánh nặng ngữ cảnh xa cho BiLSTM; và (iii) biên từ ghép (\texttt{Bệnh\_viện}, \texttt{Bộ\_Y\_tế}) hỗ trợ trực tiếp tầng CRF ở thực thể dài như \texttt{ORG} VLSP (+5,71\%), \texttt{PER} (+2,42\%) và \texttt{TRANSPORTATION} (+2,90\%).
-
-\paragraph{Phân tích lỗi đặc trưng trên nhóm thực thể hiếm và khó.}
-Phân loại toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF (mức từ) theo hệ 5 nhóm thống nhất với Mục~\ref{sec:analysis-cross} cho thấy: trên PhoNER\_COVID19 (1.166 lỗi; Bảng~\ref{tab:cross-errors}), \textbf{bỏ sót} chiếm cao nhất (417 ca; 35,8\%), tiếp đến là sai biên (333 ca; 28,6\%), dự đoán thừa (246 ca; 21,1\%), nhầm loại đúng biên (129 ca; 11,1\%) và sai cả biên lẫn loại (41 ca; 3,5\%); cặp nhập nhằng ngữ cảnh \texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION} chiếm tới \textbf{72,9\%} tổng ca nhầm nhãn có chồng lấn (124/170 ca, trong đó \texttt{ORGANIZATION}$\to$\texttt{LOCATION} là 88 ca). Trên VLSP 2016 (191 lỗi theo phân loại 4 nhóm gộp biên--loại), nhầm loại (27,8\%) và sai biên (27,2\%) là hai nguồn lỗi lớn nhất, với \texttt{ORG}$\leftrightarrow$\texttt{LOC} chiếm \textbf{66,0\%} (35/53 ca). Các ví dụ lỗi tiêu biểu trên nhóm thực thể hiếm và nhập nhằng ngữ cảnh được minh họa tại Bảng~\ref{tab:bilstm-rare-errors}, Phụ lục~\ref{app:extra}.
+Với cùng cấu hình tối ưu và \texttt{seed=42}, mức từ nhất quán cao hơn mức âm tiết (Bảng~\ref{tab:main-results}), nhưng ý nghĩa thống kê phụ thuộc chất lượng tách từ. Trên VLSP 2016 (tách từ thủ công chuẩn vàng), mức từ hơn $+2{,}01$ Micro-F1 (CI 95\% $[+0{,}87; +3{,}22]$, $p < 0{,}001$); trên PhoNER\_COVID19 (tách từ tự động bằng \texttt{RDRSegmenter}), khi quy về cùng tọa độ ký tự (\textit{Char-Unified} $\text{F}_1$), khoảng cách chỉ còn $+0{,}28$ (93,01 so với 92,73; $p = 0{,}114$). Phân tích đầy đủ, phân loại lỗi của BiLSTM-CharLSTM-CRF và các ví dụ ở nhóm thực thể hiếm (Bảng~\ref{tab:bilstm-granularity}, Hình~\ref{fig:bilstm-granularity} và Bảng~\ref{tab:bilstm-rare-errors}) ở Phụ lục~\ref{app:branch1}; Mục~\ref{sec:analysis-cross} so sánh các loại lỗi giữa ba nhánh.
 
 \subsection{So sánh PhoBERT và XLM-RoBERTa theo Mức Biểu diễn và Miền Dữ liệu (Nhánh 2)}
 \label{sec:analysis-plm-granularity}

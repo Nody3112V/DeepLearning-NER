@@ -5,51 +5,6 @@
 \section{Nhánh 3 và phân tích lỗi chéo: bảng và hình bổ sung}
 \label{app:extra}
 
-\begin{table}[t]
-\centering
-\small
-\begin{tabular}{llcccc}
-\toprule
-\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Dev F1} & \textbf{Loss} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
-\midrule
-\multirow{3}{*}{LR ($\eta$)}
-  & $5\times 10^{-4}$          & 92,82 & 2,65 & 92,17 & 87,98 \\
-  & \textbf{$1\times 10^{-3}$*} & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
-  & $2\times 10^{-3}$          & 93,63 & 2,56 & 92,84 & 89,67 \\
-\midrule
-\multirow{3}{*}{Dropout}
-  & $0{,}3$                    & 93,22 & 3,42 & 92,46 & 88,92 \\
-  & \textbf{$0{,}5$*}          & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
-  & $0{,}6$                    & 93,26 & 2,17 & 92,58 & 89,09 \\
-\midrule
-\multirow{3}{*}{$2d_h$}
-  & $128$                      & 93,17 & 2,27 & 92,28 & 88,09 \\
-  & \textbf{$256$*}            & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
-  & $512$                      & 93,65 & 2,86 & 92,87 & 89,62 \\
-\bottomrule
-\end{tabular}
-\caption{Khảo sát độ nhạy siêu tham số của BiLSTM-CharLSTM-CRF trên PhoNER\_COVID19 mức từ (\texttt{seed=42}). Dấu * đánh dấu cấu hình mốc tối ưu chọn theo tập Dev.}
-\label{tab:bilstm-hparam}
-\end{table}
-
-\begin{table*}[t]
-\centering
-\small
-\begin{tabular}{lp{5.8cm}llp{3.6cm}}
-\toprule
-\textbf{Lớp} & \textbf{Trích đoạn câu kiểm thử} & \textbf{Nhãn vàng} & \textbf{Dự đoán} & \textbf{Nguyên nhân chính} \\
-\midrule
-\texttt{ORG} (PhoNER) & ``Bác\_sĩ Trần\_Thanh\_Linh, từ \underline{Bệnh\_viện Chợ\_Rẫy} chi\_viện...'' & \texttt{ORGANIZATION} & \texttt{LOCATION} & Nhập nhằng ngữ cảnh (bệnh viện làm chủ thể hành động) \\
-\texttt{JOB} (PhoNER) & ``Oanh là \underline{nhân\_viên quán rượu} tại Bangkok...'' & \texttt{JOB} & \texttt{O} (bỏ sót) & Thực thể hiếm, thiếu ngữ nghĩa tiền huấn luyện \\
-\texttt{TRANSP.} & ``...xe bus mang biển số \underline{43B 011.65} từ Đà\_Nẵng...'' & \texttt{TRANSPORTATION} & \texttt{PATIENT\_ID} (\texttt{43B}) & Trùng mẫu hình thái chữ+số với mã bệnh nhân \\
-\texttt{NAME} & ``Ông \underline{Kim\_Ju\_Deok}, 35 tuổi, từ Việt\_Nam...'' & \texttt{NAME} & \texttt{O} (bỏ sót) & Tên riêng nước ngoài ngoài từ điển (OOV) \\
-\texttt{ORG} (VLSP) & ``\underline{VKSND tỉnh Bến\_Tre} kháng\_nghị.'' & \texttt{ORG} & \texttt{LOC} (\texttt{tỉnh Bến\_Tre}) & Thiếu nhận biết từ viết tắt cơ quan đầu chuỗi \\
-\bottomrule
-\end{tabular}
-\caption{Một số trường hợp dự đoán sai tiêu biểu của BiLSTM-CharLSTM-CRF trên nhóm thực thể hiếm và nhập nhằng ngữ cảnh.}
-\label{tab:bilstm-rare-errors}
-\end{table*}
-
 \begin{table*}[t]
 \centering
 \small
@@ -113,7 +68,7 @@ Do tập kiểm thử gốc của VLSP 2016 không công khai rộng rãi, nhóm
 
 \paragraph{Cấu hình siêu tham số và phần cứng.}
 \begin{itemize}
-    \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-Char-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, biểu diễn ký tự Char-LSTM hai chiều ($d_{\text{char}} = 30$, $50\text{d}\times 2 = 100\text{d}$; cấu hình tối ưu sau tinh chỉnh) hoặc Char-CNN ($50$/$100$ bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0{,}5$, tầng CRF kèm giải mã Viterbi ràng buộc BIO, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0{,}5$, patience $2$), cắt gradient $5{,}0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (\texttt{seed=42}). Toàn bộ Nhánh 1 được huấn luyện trên GPU NVIDIA RTX 4050 Laptop (6\,GB VRAM), chỉ tiêu thụ \textbf{125--168\,MB VRAM đỉnh} (nhẹ hơn 35--80 lần so với PLM) với thời gian chạy 4--16 phút/lượt.
+    \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-Char-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, biểu diễn ký tự Char-LSTM hai chiều ($d_{\text{char}} = 30$, $50\text{d}\times 2 = 100\text{d}$; cấu hình tối ưu sau tinh chỉnh) hoặc Char-CNN ($50$/$100$ bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0{,}5$, tầng CRF kèm giải mã Viterbi ràng buộc BIO, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0{,}5$, patience $2$), cắt gradient $5{,}0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (\texttt{seed=42}). Toàn bộ Nhánh 1 được huấn luyện trên GPU NVIDIA RTX 4050 Laptop (6\,GB VRAM), đỉnh VRAM đo được là \textbf{125--168\,MB} trên các lượt có bật theo dõi bộ nhớ (nhẹ hơn 35--80 lần so với PLM), với thời gian huấn luyện \textbf{3,9--44,5 phút/lượt} tùy cấu hình và tập dữ liệu (bản tối ưu trên PhoNER\_COVID19 mất 23,9 phút).
     \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Toàn bộ 12 lượt thực nghiệm của Nhánh 2 được huấn luyện trên cùng một GPU NVIDIA GeForce RTX 4060 Laptop (8 GB VRAM chuyên dụng, PyTorch CUDA kèm \textit{Mixed Precision} AMP) với hạt giống cố định \texttt{seed=42}, độ dài chuỗi tối đa $L_{\max} = 256$, \texttt{batch\_size = 32}, tối ưu bằng \texttt{AdamW} ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, \textit{weight decay} $= 0{,}01$, không suy giảm trên \texttt{bias}/\texttt{LayerNorm}), ấm dần (\textit{warmup}) $10\%$, \textit{classifier dropout} $= 0{,}2$ và cắt gradient $1{,}0$. Trên VLSP 2016, các thí nghiệm chạy trong 4 epoch (\textit{early stopping patience} $= 2$); trên PhoNER\_COVID19, các thí nghiệm chạy trong 6 epoch (\textit{patience} $= 3$). Ghi nhận đỉnh bộ nhớ GPU (\texttt{torch.cuda.max\_memory\_allocated}): PhoBERT tinh chỉnh toàn phần tiêu thụ $4.482,4$--$6.765,5$\,MB ($286,1$--$610,4$\,s/lượt), còn XLM-R tiêu thụ $7.249,5$--$10.563,2$\,MB ($1.479,8$--$3.577,1$\,s/lượt; mức vượt 8 GB xảy ra do cơ chế tràn sang bộ nhớ GPU chia sẻ của trình điều khiển Windows khi bộ từ điển 250K và độ dài chuỗi từ phụ tăng cao).
 \end{itemize}
 
@@ -150,7 +105,7 @@ Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_
 \end{equation}
 
 \paragraph{Tầng mã hóa ngữ cảnh BiLSTM.}
-Chuỗi biểu diễn sau khi đi qua lớp điều chuẩn \textit{Dropout} ($p=0.5$) được nén bằng kỹ thuật \texttt{pack\_padded\_sequence} để triệt tiêu hoàn toàn ảnh hưởng của các vị trí đệm ở cả chiều xuôi và chiều ngược, sau đó đưa qua mạng LSTM hai chiều:
+Chuỗi biểu diễn sau khi đi qua lớp điều chuẩn \textit{Dropout} ($p=0{,}5$) được nén bằng kỹ thuật \texttt{pack\_padded\_sequence} để triệt tiêu hoàn toàn ảnh hưởng của các vị trí đệm ở cả chiều xuôi và chiều ngược, sau đó đưa qua mạng LSTM hai chiều:
 \begin{equation}
     \mathbf{h}_i = \left[\,\overrightarrow{\text{LSTM}}(\mathbf{u}_{1:i}) \,;\, \overleftarrow{\text{LSTM}}(\mathbf{u}_{i:n})\,\right] \in \mathbb{R}^{2d_h},
 \end{equation}
@@ -247,7 +202,7 @@ Cả ba trục đều cho đường cong hiệu năng dạng hình chuông rõ r
 Kết quả cho thấy \textbf{mức từ cải thiện nhất quán so với mức âm tiết nhưng mức độ ý nghĩa thống kê phụ thuộc chặt vào chất lượng tách từ}: trên \textbf{VLSP 2016}, mức từ vượt mạnh \textbf{+2,01\% Micro-F1} (95\% CI $[+0{,}87\%, +3{,}22\%]$, \textbf{$p < 0{,}001$}) và +1,59\% Macro-F1; trong khi trên \textbf{PhoNER\_COVID19}, khi quy đổi về cùng hệ tọa độ ký tự chuẩn hóa (\textit{Char-Unified} $\text{F}_1$), khoảng cách thu hẹp còn +0,28\% (93,01\% vs. 92,73\%, $p = 0{,}114$, chưa đạt ý nghĩa thống kê ở ngưỡng $0{,}05$). Sự chênh lệch này xuất phát từ ba cơ chế: (i) dữ liệu mức từ của \textbf{VLSP 2016} được tách từ thủ công chuẩn vàng (\textit{gold segmentation}, không có lỗi tách từ), còn bản mức từ của \textbf{PhoNER\_COVID19} dùng bộ tách từ tự động \texttt{RDRSegmenter} nên chịu nhiễu biên từ trên miền y tế; (ii) tách từ giúp rút ngắn độ dài chuỗi trung bình (~20\%, từ 36,12 xuống 28,56 token trên PhoNER và 27,04 xuống 22,79 token trên VLSP), giảm gánh nặng lưu giữ ngữ cảnh xa của BiLSTM; và (iii) ranh giới từ ghép (\texttt{Bệnh\_viện}, \texttt{Bộ\_Y\_tế}) tạo tín hiệu biên rõ rệt cho tầng CRF ở các thực thể dài đa âm tiết như \texttt{ORG} trên VLSP (+5,71\%), \texttt{PER} (+2,42\%) và \texttt{TRANSPORTATION} (+2,90\%).
 
 \paragraph{Phân tích lỗi đặc trưng trên nhóm thực thể hiếm và khó.}
-Phân loại tự động toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF (mức từ) cho thấy: trên PhoNER\_COVID19 (1.166 lỗi), \textbf{bỏ sót} chiếm cao nhất (35,8\%), tiếp đến là dự đoán thừa (25,5\%), sai biên (24,3\%) và nhầm loại (14,5\%); trên VLSP 2016 (191 lỗi), nhầm loại (27,8\%) và sai biên (27,2\%) là hai nguồn lỗi lớn nhất. Đáng chú ý, cặp nhập nhằng theo vai trò ngữ cảnh \texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION} chiếm tới \textbf{72,2\%} tổng lỗi nhầm loại trên PhoNER (122/169 ca) và \texttt{ORG}$\leftrightarrow$\texttt{LOC} chiếm \textbf{66,0\%} trên VLSP (35/53 ca). Bảng~\ref{tab:bilstm-rare-errors} (Phụ lục~\ref{app:branch1}) minh họa các ví dụ lỗi tiêu biểu ở nhóm thực thể hiếm và khó của mô hình truyền thống.
+Phân loại toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF (mức từ) theo hệ 5 nhóm thống nhất với Mục~\ref{sec:analysis-cross} cho thấy: trên PhoNER\_COVID19 (1.166 lỗi; Bảng~\ref{tab:cross-errors}), \textbf{bỏ sót} chiếm cao nhất (417 ca; 35,8\%), tiếp đến là sai biên (333 ca; 28,6\%), dự đoán thừa (246 ca; 21,1\%), nhầm loại đúng biên (129 ca; 11,1\%) và sai cả biên lẫn loại (41 ca; 3,5\%); cặp nhập nhằng theo vai trò ngữ cảnh \texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION} chiếm tới \textbf{72,9\%} tổng ca nhầm nhãn có chồng lấn (124/170 ca, trong đó \texttt{ORGANIZATION}$\to$\texttt{LOCATION} là 88 ca). Trên VLSP 2016 (191 lỗi theo phân loại 4 nhóm gộp biên--loại), nhầm loại (27,8\%) và sai biên (27,2\%) là hai nguồn lỗi lớn nhất, với \texttt{ORG}$\leftrightarrow$\texttt{LOC} chiếm \textbf{66,0\%} (35/53 ca). Bảng~\ref{tab:bilstm-rare-errors} (Phụ lục~\ref{app:branch1}) minh họa các ví dụ lỗi tiêu biểu ở nhóm thực thể hiếm và khó của mô hình truyền thống.
 
 \section{Nhánh 2 (PhoBERT và XLM-RoBERTa): chi tiết bổ sung}
 \label{app:branch2}
