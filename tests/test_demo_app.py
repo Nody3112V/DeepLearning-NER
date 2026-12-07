@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "demo"))
 
 import app as demo  # noqa: E402
+from src.models.llm_ner import predictor as llm_predictor  # noqa: E402
 from src.models.llm_ner.api_client import BaseLLMClient, _Raw  # noqa: E402
 from src.models.llm_ner.predictor import (LLMPredictor, align_tokens,  # noqa: E402
                                           entities_from_tags, simple_tokenize)
@@ -75,6 +76,40 @@ def test_llm_predictor_few_shot_puts_examples_in_prompt(tmp_path):
     p = LLMPredictor(n_shot=2, selection="bm25", client=client, use_segmenter=False)
     p.predict("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")
     assert client.prompts[-1].count("Sentence:") == 3
+
+
+def test_curly_quotes_keep_character_offsets():
+    # VnCoreNLP returns straight quotes for a sentence typed with curly ones.
+    sent = "Ông nói “Hà Nội” an toàn."
+    toks = ["Ông", "nói", '"', "Hà_Nội", '"', "an_toàn", "."]
+    assert align_tokens(sent, toks)[2:5] == [(8, 9), (9, 15), (15, 16)]
+    tags = ["O", "O", "O", "B-LOCATION", "O", "O", "O"]
+    assert entities_from_tags(sent, toks, tags) == [
+        {"text": "Hà Nội", "type": "LOCATION", "start": 9, "end": 15}]
+
+
+def test_module_level_load_predictor_and_predict(tmp_path, monkeypatch):
+    client = FakeClient(tmp_path / "cache.jsonl")
+    p = llm_predictor.load_predictor(n_shot=0, client=client, use_segmenter=False)
+    assert isinstance(p, LLMPredictor) and p.get_model_info()["n_shot"] == 0
+
+    built = []
+
+    def fake_load(config_path, n_shot, selection):
+        built.append((n_shot, selection))
+        return LLMPredictor(config_path, n_shot=n_shot, selection=selection, client=client,
+                            use_segmenter=False)
+
+    monkeypatch.setattr(llm_predictor, "load_predictor", fake_load)
+    monkeypatch.setattr(llm_predictor, "_DEFAULT_PREDICTOR", None)
+    monkeypatch.setattr(llm_predictor, "_DEFAULT_KEY", None)
+    sent = "Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy."
+    ents = llm_predictor.predict(sent, n_shot=0)
+    assert [(e["text"], e["type"]) for e in ents] == [("416", "PATIENT_ID"), ("Chợ Rẫy", "LOCATION")]
+    llm_predictor.predict(sent, n_shot=0)
+    assert built == [(0, "bm25")]                    # built once, then reused
+    llm_predictor.predict(sent, n_shot=2)
+    assert built == [(0, "bm25"), (2, "bm25")]       # other settings -> new predictor
 
 
 # ------------------------------------------------------------------ demo backend

@@ -3,10 +3,13 @@
 #
 # Every prediction file follows the shared schema {id, tokens, tags}; sentences are matched by id
 # and must have the same tokens as the gold file (same granularity). Branch 2 is represented by
-# PhoBERT (word): it shares the word tokenization of the other branches, so no syllable->word
-# projection is needed (its gap to XLM-R syllable is not significant, Table plm-bootstrap).
+# both of its models at word level: PhoBERT (exp15 / exp01) and XLM-R (exp18 / exp14). They share
+# the word tokenization of the other branches, so no syllable->word projection is needed. XLM-R
+# at syllable level is the best Branch 2 model on PhoNER_COVID19 (94.11), but its gap to the word
+# version used here (93.86) is not significant (Table plm-bootstrap).
 
 gold_path: data/processed/phoner_covid19/word/test.jsonl
+dataset: PhoNER_COVID19     # name printed in the tables; a scope may override gold_path / dataset
 bootstrap: 1000
 seed: 42
 max_examples: 12            # sentences missed by every model, kept for the report
@@ -18,13 +21,24 @@ scopes:
     models:
       BiLSTM-CRF: outputs/predictions/bilstm_crf_test.jsonl
       PhoBERT: outputs/predictions/exp15_phobert_phoner_word_test.jsonl
+      XLM-R: outputs/predictions/exp18_xlmr_phoner_word_test.jsonl
       LLM-0shot: outputs/predictions/llm_zs_test.jsonl
       LLM-10shot-BM25: outputs/predictions/llm_10shot-bm25_test.jsonl
-  # Whole test set (3,000 sentences) for the two supervised branches: more stable error counts.
+  # Whole test set (3,000 sentences) for the supervised branches: more stable error counts.
   full:
     models:
       BiLSTM-CRF: outputs/predictions/bilstm_crf_test.jsonl
       PhoBERT: outputs/predictions/exp15_phobert_phoner_word_test.jsonl
+      XLM-R: outputs/predictions/exp18_xlmr_phoner_word_test.jsonl
+  # VLSP 2016, word level (1,872 test sentences). The LLM branch was not run on VLSP.
+  # Branch 2 uses the same `last` pooling as on PhoNER_COVID19 (exp01, exp14).
+  vlsp_word:
+    gold_path: data/processed/vlsp/word/test.jsonl
+    dataset: VLSP 2016
+    models:
+      BiLSTM-CRF: outputs/predictions/bilstm_crf_vlsp_test.jsonl
+      PhoBERT: outputs/predictions/exp01_phobert_baseline_test.jsonl
+      XLM-R: outputs/predictions/exp14_xlmr_vlsp_word_test.jsonl
 
 output:
   table_path: outputs/tables/cross_branch_{scope}             # -> .json / .md / .tex

@@ -1,0 +1,18 @@
+{
+  "test/precision": 0.8652849740932642,
+  "test/recall": 0.9277777777777778,
+  "test/f1": 0.8954423592493298,
+  "test/macro_f1": 0.8518623161260367,
+  "test/malformed_rate": 0.0,
+  "test/unmatched_rate": 0.0026455026455026454,
+  "test/hallucination_rate": 0.0,
+  "test/mean_latency_s": 4.935761647,
+  "test/median_latency_s": 1.8752441999995426,
+  "test/input_tokens_per_sent": 1032.83,
+  "test/output_tokens_per_sent": 74.57,
+  "test/thinking_tokens_per_sent": 124.6,
+  "n_scored": 100,
+  "partial": false,
+  "test/f1_ci95_low": 0.8614958448753463,
+  "test/f1_ci95_high": 0.9257861635220126
+}
