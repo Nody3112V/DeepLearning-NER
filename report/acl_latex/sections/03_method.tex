@@ -4,35 +4,35 @@
 \subsection{Nhánh 1: Mô hình BiLSTM-CRF tự cài đặt từ đầu}
 \label{sec:method-bilstm}
 
-Nhánh 1 xây dựng hoàn toàn từ đầu kiến trúc gán nhãn chuỗi kết hợp mạng hồi quy hai chiều và trường ngẫu nhiên có điều kiện (\textbf{BiLSTM-CRF}) trên thư viện PyTorch \citep{lample-etal-2016-neural, ma-hovy-2016-end} (xem sơ đồ tổng thể tại Hình~\ref{fig:bilstm-arch}). Toàn bộ bộ từ điển (\texttt{vocab.py}), cơ chế đệm động kèm mặt nạ (\texttt{dataset.py}), tầng trích xuất ký tự (\texttt{char\_encoder.py}) và tầng quy hoạch động CRF (\texttt{crf.py}) đều do nhóm tự lập trình nhằm kiểm soát chặt chẽ từng thành phần trong thí nghiệm cắt bỏ (\textit{ablation study}).
+Nhánh 1 tự cài đặt hoàn toàn bằng PyTorch kiến trúc \textbf{BiLSTM-CRF} \citep{lample-etal-2016-neural, ma-hovy-2016-end} (Hình~\ref{fig:bilstm-arch}), bao gồm từ điển (\texttt{vocab.py}), đệm động kèm mặt nạ (\texttt{dataset.py}), bộ mã hóa ký tự (\texttt{char\_encoder.py}) và tầng CRF (\texttt{crf.py}) để kiểm soát chặt thí nghiệm cắt bỏ.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{bilstm_crf_architecture.pdf}
+\includegraphics[width=0.88\textwidth]{bilstm_crf_architecture.pdf}
 \caption{Kiến trúc mô hình BiLSTM-CharLSTM-CRF tự cài đặt từ đầu cho bài toán NER tiếng Việt (Nhánh 1).}
 \label{fig:bilstm-arch}
 \end{figure*}
 
-\paragraph{Tầng biểu diễn từ và ký tự.}
-Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_i$ được ánh xạ sang vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$) thông qua bảng tra cứu học trực tiếp từ tập huấn luyện, trong đó token đệm \texttt{<PAD>} có chỉ số $0$ (\texttt{padding\_idx=0}) và các từ ngoài từ điển được gán về \texttt{<UNK>}. Để xử lý hiện tượng từ hiếm (OOV) và tận dụng hình thái viết hoa hoặc cấu trúc số của thực thể tiếng Việt (ví dụ tên riêng, mã bệnh nhân), vector từ được ghép nối với vector biểu diễn cấp ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất từ \texttt{char\_encoder.py} (hỗ trợ cả \textbf{Char-CNN} với $d_{\text{char}}=30$, $50$ hoặc $100$ bộ lọc kích thước $k=3$ kèm \textit{Max-Pooling} che ký tự đệm, và \textbf{Char-LSTM} hai chiều $50\text{d}\times 2 \Rightarrow d_c=100$, cùng mặt nạ triệt tiêu hoàn toàn các token đệm về $0$ bằng \texttt{torch.where}):
+\paragraph{Biểu diễn từ và ký tự.}
+Mỗi token $x_i$ trong câu $\mathbf{x} = (x_1, \dots, x_n)$ được ánh xạ sang vector từ học từ đầu $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$, với \texttt{<PAD>} có chỉ số $0$ và từ ngoài từ điển gán về \texttt{<UNK>}). Nhằm xử lý từ hiếm (OOV) và hình thái viết hoa/chữ số (tên riêng, mã bệnh nhân), $\mathbf{e}^{\text{word}}(x_i)$ được nối với vector ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ từ \texttt{char\_encoder.py}, hỗ trợ \textbf{Char-CNN} ($d_{\text{char}}=30$, $50$/$100$ bộ lọc $k=3$, \textit{Max-Pooling} che đệm) và \textbf{Char-LSTM} hai chiều ($50\text{d}\times 2 \Rightarrow d_c=100$), đều triệt tiêu vị trí đệm về $0$ bằng \texttt{torch.where}:
 \begin{equation}
     \mathbf{u}_i = \left[\,\mathbf{e}^{\text{word}}(x_i) \,;\, \mathbf{e}^{\text{char}}(x_i)\,\right] \in \mathbb{R}^{d_w + d_c}.
 \end{equation}
 
-\paragraph{Tầng mã hóa ngữ cảnh BiLSTM.}
-Chuỗi biểu diễn sau khi đi qua lớp điều chuẩn \textit{Dropout} ($p=0.5$) được nén bằng kỹ thuật \texttt{pack\_padded\_sequence} để triệt tiêu hoàn toàn ảnh hưởng của các vị trí đệm ở cả chiều xuôi và chiều ngược, sau đó đưa qua mạng LSTM hai chiều:
+\paragraph{Mã hóa ngữ cảnh BiLSTM.}
+Chuỗi $\mathbf{u}$ đi qua \textit{Dropout} ($p=0{,}5$), nén bằng \texttt{pack\_padded\_sequence} để loại bỏ đệm ở cả hai chiều rồi qua BiLSTM ($2d_h = 256$):
 \begin{equation}
-    \mathbf{h}_i = \left[\,\overrightarrow{\text{LSTM}}(\mathbf{u}_{1:i}) \,;\, \overleftarrow{\text{LSTM}}(\mathbf{u}_{i:n})\,\right] \in \mathbb{R}^{2d_h},
+    \mathbf{h}_i = \left[\,\overrightarrow{\text{LSTM}}(\mathbf{u}_{1:i}) \,;\, \overleftarrow{\text{LSTM}}(\mathbf{u}_{i:n})\,\right] \in \mathbb{R}^{2d_h}.
 \end{equation}
-với tổng kích thước ẩn $2d_h = 256$. Một tầng chiếu tuyến tính ánh xạ $\mathbf{h}_i$ sang vector điểm phát xạ (\textit{emission scores}) $\mathbf{P}_i \in \mathbb{R}^{|\mathcal{Y}|}$ tương ứng với $|\mathcal{Y}| = 21$ nhãn BIO trên PhoNER\_COVID19 và $|\mathcal{Y}| = 9$ nhãn trên VLSP 2016.
+Một tầng tuyến tính chiếu $\mathbf{h}_i$ sang điểm phát xạ $\mathbf{P}_i \in \mathbb{R}^{|\mathcal{Y}|}$ ($|\mathcal{Y}|=21$ trên PhoNER\_COVID19; $|\mathcal{Y}|=9$ trên VLSP 2016).
 
-\paragraph{Mô hình cơ sở (Baseline) và Tầng CRF tự cài đặt.}
-Ở cấu hình cơ sở Tuần 2 (\textit{Baseline BiLSTM}), mô hình dự đoán độc lập tại từng bước thời gian và tối ưu hàm mất mát \textit{Masked Cross-Entropy} (bỏ qua vị trí đệm bằng mặt nạ nhị phân \texttt{mask}). Ở cấu hình đầy đủ (\textbf{BiLSTM-Char-CRF}, với biến thể tối ưu sau tinh chỉnh Tuần 4 là \textbf{BiLSTM-CharLSTM-CRF}), tầng \textbf{CRF} (\texttt{crf.py}) bổ sung bộ tham số chuyển tiếp học được gồm $\mathbf{A} \in \mathbb{R}^{|\mathcal{Y}|\times|\mathcal{Y}|}$, $\mathbf{a}_{\text{start}}, \mathbf{a}_{\text{end}} \in \mathbb{R}^{|\mathcal{Y}|}$ để mô hình hóa ràng buộc hợp lệ giữa các nhãn BIO liên tiếp. Điểm của chuỗi nhãn $\mathbf{y}$ và hàm mất mát âm log-hợp lý (NLL) được định nghĩa như sau:
+\paragraph{Tầng CRF tự cài đặt và giải mã ràng buộc BIO.}
+Mô hình cơ sở (\textit{Baseline BiLSTM}) dự đoán độc lập bằng \textit{Masked Cross-Entropy}. Bản đầy đủ (\textbf{BiLSTM-CharLSTM-CRF}) bổ sung tầng \textbf{CRF} (\texttt{crf.py}) với ma trận chuyển tiếp $\mathbf{A} \in \mathbb{R}^{|\mathcal{Y}|\times|\mathcal{Y}|}$ và vector biên $\mathbf{a}_{\text{start}}, \mathbf{a}_{\text{end}} \in \mathbb{R}^{|\mathcal{Y}|}$:
 \begin{align}
     s(\mathbf{x}, \mathbf{y}) &= a_{\text{start}, y_1} + \sum_{t=1}^{n} P_{t, y_t} + \sum_{t=2}^{n} A_{y_{t-1}, y_t} + a_{y_n, \text{end}}, \\
     \mathcal{L}_{\text{CRF}} &= \log \sum_{\tilde{\mathbf{y}} \in \mathcal{Y}^n} \exp s(\mathbf{x}, \tilde{\mathbf{y}}) - s(\mathbf{x}, \mathbf{y}).
 \end{align}
-Hàm phân hoạch $\log Z(\mathbf{x})$ được tính chính xác bằng thuật toán quy hoạch động \textbf{Forward} trên miền \textit{log-sum-exp} kết hợp mặt nạ \texttt{mask} theo từng bước thời gian (không cưỡng bức cứng khi huấn luyện để ma trận $\mathbf{A}$ học tự nhiên phân bố chuyển tiếp từ dữ liệu), và quá trình suy luận tìm chuỗi nhãn tối ưu $\hat{\mathbf{y}} = \arg\max_{\tilde{\mathbf{y}}} s(\mathbf{x}, \tilde{\mathbf{y}})$ sử dụng thuật toán \textbf{Viterbi} có truy vết ngược (\textit{backtracking}) kèm mặt nạ ràng buộc chuyển tiếp BIO hợp lệ (phạt $-10^4$ cho các cung \texttt{START}$\to$\texttt{I-}, \texttt{O}$\to$\texttt{I-} và \texttt{*-X}$\to$\texttt{I-Y} với $X\neq Y$) với độ phức tạp $\mathcal{O}(n \cdot |\mathcal{Y}|^2)$. Toàn bộ thuật toán Forward, Viterbi và ràng buộc BIO đã được kiểm chứng khớp tuyệt đối với cách tính vét cạn trong bộ kiểm thử đơn vị \texttt{tests\_bilstm.py}.
+Hàm phân hoạch $\log Z(\mathbf{x})$ được tính chính xác bằng quy hoạch động \textbf{Forward} trên miền \textit{log-sum-exp} có mặt nạ \texttt{mask} (không ép cứng lúc huấn luyện để $\mathbf{A}$ học phân bố tự nhiên). Khi suy luận, thuật toán \textbf{Viterbi} ($\mathcal{O}(n \cdot |\mathcal{Y}|^2)$) tìm $\hat{\mathbf{y}} = \arg\max_{\tilde{\mathbf{y}}} s(\mathbf{x}, \tilde{\mathbf{y}})$ kèm mặt nạ phạt $-10^4$ cho mọi chuyển tiếp BIO bất hợp lệ (\texttt{START}$\to$\texttt{I-}, \texttt{O}$\to$\texttt{I-}, \texttt{*-X}$\to$\texttt{I-Y} với $X\neq Y$). Cả Forward, Viterbi và ràng buộc BIO đều đã kiểm chứng khớp vét cạn trong \texttt{tests\_bilstm.py}.
 
 \subsection{Nhánh 2: Tinh chỉnh Mô hình Ngôn ngữ Tiền huấn luyện (PhoBERT và XLM-RoBERTa)}
 \label{sec:method-plm}

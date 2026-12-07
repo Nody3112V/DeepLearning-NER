@@ -1,5 +1,5 @@
 # Cấu hình nhánh 1: BiLSTM-CharLSTM-CRF tối ưu sau tinh chỉnh Tuần 4 (Phụ trách: Thành viên 1)
-experiment_name: "bilstm_char_lstm_crf_phoner_word"
+experiment_name: "ablation_bilstm_char_lstm_crf"
 seed: 42
 
 data:

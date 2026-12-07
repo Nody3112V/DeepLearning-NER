@@ -4,7 +4,7 @@
 \subsection{Động lực nghiên cứu}
 Nhận dạng thực thể có tên (\textit{Named Entity Recognition} -- NER) là bài toán nền tảng trong xử lý ngôn ngữ tự nhiên, đóng vai trò trích xuất các thực thể mang thông tin định danh (như tên người, tổ chức, địa điểm, hay triệu chứng dịch tễ) từ văn bản phi cấu trúc. Khác với các ngôn ngữ biến hình dùng khoảng trắng làm ranh giới từ như tiếng Anh, tiếng Việt là ngôn ngữ đơn lập và phân tích tính, trong đó khoảng trắng chỉ đóng vai trò phân tách âm tiết (\textit{syllable}) thay vì từ vựng (\textit{word}). Đặc trưng này tạo ra thách thức lớn về xác định biên thực thể (\textit{boundary ambiguity}) và hiện tượng từ ngoài từ điển (\textit{Out-of-Vocabulary} -- OOV), đặc biệt trong các miền chuyên biệt như thông tin dịch tễ COVID-19 \citep{truong-etal-2021-covid}.
 
-Trong dự án này, nhóm thực hiện nghiên cứu đối chiếu toàn diện ba hướng tiếp cận tiêu biểu cho bài toán NER tiếng Việt trên hai bộ dữ liệu chuẩn là PhoNER\_COVID19 \citep{truong-etal-2021-covid} và VLSP 2016/2018:
+Trong dự án này, nhóm thực hiện nghiên cứu đối chiếu toàn diện ba hướng tiếp cận tiêu biểu cho bài toán NER tiếng Việt trên hai bộ dữ liệu chuẩn là PhoNER\_COVID19 \citep{truong-etal-2021-covid} và VLSP 2016 \citep{nguyen2016vlsp}:
 \begin{enumerate}
     \item \textbf{Nhánh 1 (Mô hình gán nhãn chuỗi truyền thống):} Tự cài đặt từ đầu kiến trúc \textbf{BiLSTM-CRF} kết hợp biểu diễn ký tự (Char-CNN / Char-LSTM) và quy hoạch động \citep{lample-etal-2016-neural, ma-hovy-2016-end}.
     \item \textbf{Nhánh 2 (Mô hình ngôn ngữ tiền huấn luyện -- PLM):} Tinh chỉnh các mô hình Transformer đơn ngữ và đa ngữ gồm PhoBERT và XLM-RoBERTa.
