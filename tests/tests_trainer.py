@@ -85,8 +85,9 @@ class TestPLMTrainer(unittest.TestCase):
 
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
+        self.log_dir_name = "test_plm_run"
         self.config = {
-            "experiment_name": "test_plm_run",
+            "experiment_name": self.log_dir_name,
             "seed": 42,
             "train": {
                 "batch_size": 4,
@@ -123,6 +124,10 @@ class TestPLMTrainer(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+        # Dọn sạch thư mục log tạm mà ExperimentLogger tạo trong outputs/logs/ để không để lại file rác
+        stale_log_dir = os.path.join("outputs", "logs", self.log_dir_name)
+        if os.path.exists(stale_log_dir):
+            shutil.rmtree(stale_log_dir, ignore_errors=True)
 
     def test_01_trainer_initialization(self):
         """1. Kiểm tra khởi tạo PLMTrainer với mô hình và DataLoader."""

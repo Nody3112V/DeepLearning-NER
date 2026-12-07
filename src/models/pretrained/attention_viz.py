@@ -29,6 +29,7 @@ Lưu ý học thuật:
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -131,6 +132,58 @@ def _resolve_model_device(model: nn.Module, device: Optional[torch.device] = Non
         return torch.device("cpu")
 
 
+@contextmanager
+def _ensure_eager_attention(model: nn.Module):
+    """
+    Ép kiến trúc Transformer dùng backend `eager` khi cần trích xuất `output_attentions=True`
+    (tránh lỗi trả về `attentions=None` trên các phiên bản `transformers` mặc định `sdpa`),
+    sau đó khôi phục lại backend cũ khi thoát khối.
+    """
+    targets: List[nn.Module] = []
+    enc = getattr(model, "encoder", None)
+    if isinstance(enc, nn.Module):
+        targets.append(enc)
+    if model not in targets:
+        targets.append(model)
+
+    saved: List[Tuple[nn.Module, Optional[str]]] = []
+    for mod in targets:
+        cfg = getattr(mod, "config", None)
+        prev_impl = getattr(cfg, "_attn_implementation", None) if cfg is not None else None
+        if prev_impl != "eager":
+            saved.append((mod, prev_impl))
+            if hasattr(mod, "set_attn_implementation"):
+                try:
+                    mod.set_attn_implementation("eager")
+                    continue
+                except Exception:
+                    pass
+            if cfg is not None:
+                try:
+                    cfg._attn_implementation = "eager"
+                except Exception:
+                    pass
+
+    try:
+        yield
+    finally:
+        for mod, prev_impl in saved:
+            if prev_impl is None:
+                continue
+            if hasattr(mod, "set_attn_implementation"):
+                try:
+                    mod.set_attn_implementation(prev_impl)
+                    continue
+                except Exception:
+                    pass
+            cfg = getattr(mod, "config", None)
+            if cfg is not None:
+                try:
+                    cfg._attn_implementation = prev_impl
+                except Exception:
+                    pass
+
+
 def inspect_model_attention_spec(
     model: nn.Module,
     tokenizer: Any,
@@ -160,7 +213,7 @@ def inspect_model_attention_spec(
     attention_mask = torch.tensor([attention_mask_list], dtype=torch.long, device=dev)  # [1, L]
 
     try:
-        with torch.no_grad():
+        with _ensure_eager_attention(model), torch.no_grad():
             outputs = model(input_ids=input_ids, attention_mask=attention_mask, output_attentions=True)
     finally:
         model.train(was_training)
@@ -259,7 +312,7 @@ def extract_attention_weights(
     was_training = model.training
     model.eval()
     try:
-        with torch.no_grad():
+        with _ensure_eager_attention(model), torch.no_grad():
             outputs = model(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
@@ -338,7 +391,7 @@ def extract_sentence_attention(
     was_training = model.training
     model.eval()
     try:
-        with torch.no_grad():
+        with _ensure_eager_attention(model), torch.no_grad():
             outputs = model(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
