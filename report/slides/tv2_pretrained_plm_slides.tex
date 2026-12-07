@@ -1,0 +1,220 @@
+% tv2_pretrained_plm_slides.tex -- Slide thuyết trình LaTeX Beamer phần Thành viên 2 (~3,5 - 4 phút, 5 slide)
+% Có thể biên dịch độc lập HOẶC được ghép tự động vào group_slides.tex qua gói docmute.
+% Biên dịch bằng XeLaTeX:
+%     cd report/slides
+%     xelatex tv2_pretrained_plm_slides.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage{fontspec}
+\setsansfont{DejaVu Sans}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+
+\title[NER Tiếng Việt -- Nhánh 2]{Nhánh 2: Tinh chỉnh Mô hình Ngôn ngữ Tiền huấn luyện}
+\subtitle{PhoBERT-base-v2 và XLM-RoBERTa-base cho NER Tiếng Việt}
+\author[Tạ Duy Khánh (TV2)]{Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)}
+\institute[UET -- VNU]{Bài tập lớn môn Học sâu -- Đề tài 07}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+% Slide 1 (TV2): Kiến trúc Nhánh 2 & Căn chỉnh từ phụ
+\begin{frame}{Nhánh 2: Tinh chỉnh PhoBERT \& XLM-RoBERTa và Căn chỉnh Từ phụ}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{block}{Hai mô hình Transformer Encoder ($M=12$, $H=768$)}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{PhoBERT-base-v2:} đơn ngữ tiếng Việt, Slow BPE 64K (\textbf{135,0M} tham số), tiền huấn luyện ở \textbf{mức từ} (\texttt{RDRSegmenter}).
+    \item \textbf{XLM-RoBERTa-base:} đa ngữ, Fast SentencePiece 250K (\textbf{278,1M} tham số), nhận trực tiếp \textbf{mức âm tiết}.
+\end{itemize}
+\end{block}
+\vspace{0.1cm}
+\begin{block}{Thiết kế tinh chỉnh (\texttt{model.py}, \texttt{trainer.py})}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{4 chiến lược gộp tầng ẩn:} \texttt{last}, \texttt{concat\_4} ($4H=3.072$), \texttt{mean\_4}, \texttt{weighted}.
+    \item \textbf{4 chế độ đóng băng:} toàn encoder, embeddings, $K$ tầng thấp, tinh chỉnh toàn phần.
+    \item \textbf{Tối ưu:} \texttt{AdamW} LR phân biệt ($\eta_{\text{enc}}=2\cdot 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$), \texttt{batch=32}, AMP FP16, \texttt{seed=42}.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{alertblock}{Căn chỉnh nhãn từ gốc -- từ phụ (\texttt{subword\_align.py})}
+Một token $x_i$ có thể tách thành $k \ge 1$ từ phụ $(s_{i,1}, \dots, s_{i,k})$:
+\begin{equation*}
+\tilde{y}_{i,j} = \begin{cases} y_i & \text{nếu } j = 1 \text{ (từ phụ đầu tiên)} \\ -100 & \text{nếu } j > 1 \text{ hoặc \texttt{<s>}/\texttt{</s>}/\texttt{<pad>}} \end{cases}
+\end{equation*}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item Xử lý thống nhất \textbf{Fast} (\texttt{word\_ids()}) và \textbf{Slow} Tokenizer (\texttt{PhobertTokenizer}).
+    \item \texttt{CrossEntropyLoss(ignore\_index=-100)} loại hoàn toàn padding và từ phụ thứ cấp.
+    \item \texttt{recover\_word\_predictions}: phục hồi 1--1 về token gốc (fallback \texttt{O} cho truncation $L_{\max}=256$ và ký tự rỗng \texttt{\textbackslash u200b}).
+\end{itemize}
+\end{alertblock}
+\vspace{0.08cm}
+\begin{block}{Đóng gói Demo (\texttt{predictor.py})}
+API thống nhất \texttt{predict(sentence)} khớp TV1, tự chia cửa sổ trượt (\texttt{overlap=16}) cho câu dài, đã tích hợp vào \texttt{demo/app.py}.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 2 (TV2): Thí nghiệm Cắt bỏ (Ablation) trên VLSP 2016
+\begin{frame}{Nhánh 2: Thí nghiệm Cắt bỏ (Đóng băng, Lịch LR \& Ghép tầng ẩn)}
+\footnotesize
+\begin{columns}[c]
+\begin{column}{0.54\textwidth}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Cấu hình (VLSP 2016, 4 epoch)} & \textbf{HL} & \textbf{VRAM} & \textbf{T.gian} & \textbf{Micro} & \textbf{Macro} \\
+\midrule
+PhoBERT -- Đóng băng thân (\texttt{exp03}) & 0,005\% & 1,35\,GB & 172\,s & 19,69 & 8,78 \\
+PhoBERT -- Đóng băng Emb (\texttt{exp05})  & 63,4\%  & 4,09\,GB & 222\,s & 93,96 & 88,26 \\
+PhoBERT -- Baseline \texttt{last} (\texttt{exp01}) & 100\% & 4,48\,GB & 420\,s & 94,21 & 89,76 \\
+PhoBERT -- Lịch \texttt{cosine} (\texttt{exp08})   & 100\% & 4,48\,GB & 903\,s & 94,17 & 89,55 \\
+\textbf{PhoBERT -- \texttt{concat\_4} (\texttt{exp10})} & 100\% & 4,56\,GB & 610\,s & \textbf{94,74} & \textbf{91,14} \\
+\midrule
+XLM-R -- Baseline Syl (\texttt{exp02})     & 100\%   & 7,25\,GB & 1.480\,s & 93,47 & 89,25 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{0.18cm}
+\begin{itemize}
+    \setlength{\itemsep}{3pt}
+    \item \textbf{Bắt buộc tinh chỉnh thân encoder:} đóng băng thân chỉ đạt 19,69\% F1 (\texttt{ORG}/\texttt{MISC} = 0\%).
+    \item \textbf{Đóng băng tầng nhúng (\texttt{exp05}):} tiết kiệm \textbf{47\%} thời gian (222\,s vs 420\,s), chỉ giảm nhẹ $-0{,}25\%$ Micro-F1.
+    \item \textbf{Ghép 4 tầng ẩn cuối (\texttt{concat\_4}):} đạt đỉnh VLSP \textbf{94,74\% Micro-F1} (+0,53\%) và \textbf{91,14\% Macro-F1} (+1,38\%; \texttt{MISC} +4,05\%), chỉ thêm +20,7K tham số và +77\,MB VRAM.
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{../../outputs/figures/training_convergence.png}
+
+{\scriptsize Đường cong Train Loss và Dev Micro-F1 qua 4 epoch trên VLSP 2016 (RTX 4060 Laptop 8\,GB).}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 3 (TV2): Ma trận đối chứng 2x2 Word vs Syllable & Paired Bootstrap
+\begin{frame}{So sánh Mức Từ (Word) vs. Mức Âm tiết (Syllable): Ma trận $2\times 2$}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Tập} & \textbf{Mô hình (\texttt{last})} & \textbf{Micro} & \textbf{Macro} & \textbf{T.gian} & \textbf{Fert.} \\
+\midrule
+\multirow{4}{*}{\textbf{VLSP}}
+  & \textbf{PhoBERT (Word)} & \textbf{94,21} & \textbf{89,76} & 419,5\,s & 1,04$\times$ \\
+  & PhoBERT (Syl)           & 92,66          & 86,78          & 443,0\,s & 1,02$\times$ \\
+  & XLM-R (Syl)             & 93,47          & 89,25          & 1.479,8\,s & 1,18$\times$ \\
+  & XLM-R (Word)            & 92,95          & 88,53          & 2.664,5\,s & 1,77$\times$ \\
+\midrule
+\multirow{4}{*}{\textbf{PhoNER}}
+  & PhoBERT (Word)          & 93,81          & 89,05          & 327,1\,s & 1,06$\times$ \\
+  & PhoBERT (Syl)           & 92,76          & 86,14          & 286,1\,s & 1,04$\times$ \\
+  & \textbf{XLM-R (Syl)}    & \textbf{94,11} & \textbf{91,45} & 1.599,0\,s & 1,19$\times$ \\
+  & XLM-R (Word)            & 93,86          & 91,04          & 3.577,1\,s & 2,04$\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{0.15cm}
+\begin{alertblock}{Kiểm định Paired Bootstrap (1.000 lần, $\alpha=0{,}05$)}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{PhoBERT Word vs. Syl:} \textbf{+1,55\%} VLSP \& \textbf{+1,05\%} PhoNER (\textbf{$p=0{,}0000$}, có ý nghĩa thống kê).
+    \item \textbf{XLM-R Syl vs. Word:} +0,52\% VLSP ($p=0{,}234$) \& +0,24\% PhoNER ($p=0{,}150$) $\Rightarrow$ \textbf{chưa có ý nghĩa} về F1.
+    \item \textbf{PhoBERT Word vs. XLM-R Syl:} $p=0{,}140$ (VLSP) \& $p=0{,}116$ (PhoNER) trên Micro-F1.
+\end{itemize}
+\end{alertblock}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{../../outputs/figures/granularity_f1_comparison.png}
+\vspace{0.08cm}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item Bỏ dấu \texttt{\_} khiến PhoBERT sụt mạnh ở thực thể chuyên biệt trên PhoNER (\texttt{TRANSPORTATION} $-24{,}2\%$, \texttt{NAME} $-11{,}5\%$).
+    \item XLM-R (Syl) dẫn đầu \textbf{Macro-F1 PhoNER (+2,40\%)} nhờ lớp hiếm \texttt{JOB} (67,6\% vs 50,3\%) và \texttt{NAME} (94,2\% vs 89,4\%).
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 4 (TV2): Phân rã từ phụ (Fertility) & Đánh đổi tài nguyên
+\begin{frame}{Tác động của Bộ tách Từ phụ \& Đánh đổi Tài nguyên (Runtime / VRAM)}
+\footnotesize
+\begin{columns}[c]
+\begin{column}{0.54\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{../../outputs/figures/granularity_sequence_length.png}
+
+{\scriptsize Phân bố độ dài từ phụ và hệ số tách từ phụ (\textit{Subword Fertility}) trên tập kiểm thử.}
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{block}{Hiện tượng phình từ phụ ở XLM-R mức từ}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item Dấu gạch dưới \texttt{\_} khiến SentencePiece băm vụn từ ghép: \textit{fertility} vọt từ \textbf{1,19$\times$ $\to$ 2,04$\times$} trên PhoNER (độ dài TB $28{,}6 \to 60{,}2$ subwords).
+    \item Gây cắt cụt \textbf{2 câu (18 token)} tại $L_{\max}=256$ và đẩy thời gian lên \textbf{3.577\,s (~60 phút)} / \textbf{10,56\,GB VRAM}.
+    \item $\Rightarrow$ Mức âm tiết giúp XLM-R nhanh hơn \textbf{1,8--2,2$\times$} và loại bỏ hoàn toàn cắt cụt.
+\end{itemize}
+\end{block}
+\vspace{0.1cm}
+\begin{block}{Đánh đổi triển khai thực tế}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{PhoBERT (Word)} nhanh hơn XLM-R (Syl) \textbf{3,53$\times$} (VLSP) và \textbf{4,89$\times$} (PhoNER), tiết kiệm \textbf{38--43\% VRAM} (4,5--5,9\,GB vs 7,2--10,4\,GB).
+    \item Tuy nhiên cần \texttt{VnCoreNLP} khi suy luận câu thô.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Slide 5 (TV2): Trực quan hóa Bản đồ Chú ý (Attention Map)
+\begin{frame}{Trực quan hóa Bản đồ Chú ý (Attention Map) \& Ranh giới Diễn giải}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.45\textheight,keepaspectratio]{../../outputs/figures/attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
+
+{\scriptsize Tiến hóa chú ý ($L1 \to L12$, \texttt{Key=sum, Query=mean}) của PhoBERT trên \texttt{vlsp\_00627}.}
+\end{column}
+\begin{column}{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth,height=0.45\textheight,keepaspectratio]{../../outputs/figures/attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+
+{\scriptsize Tầng $L12$: PhoBERT (Word) vs. XLM-R (Syl) trên \texttt{phoner\_00277} (đều đúng 100\% 5 thực thể).}
+\end{column}
+\end{columns}
+\vspace{0.1cm}
+\begin{itemize}
+    \setlength{\itemsep}{2pt}
+    \item \textbf{Phân hóa theo tầng \& head:} $L1$ trải rộng (entropy $2{,}42$\,nats) $\to$ $L4/L8$ gắn cụm cận kề ($i \to i-1$) $\to$ $L12$ co mạnh về đường chéo (0,39) và phân chuyên biệt giữa các heads (Head 0/11 đường chéo, Head 4 nối biên \texttt{Ly}$\to$\texttt{Uyên}).
+    \item \textbf{Khối cụm từ ở XLM-R ($L12$):} đóng khối chặt cụm đa âm tiết (\texttt{thực-tập-sinh}, \texttt{viện-Đà-Nẵng}) và nối xa hai mốc ngày \texttt{22/6} $\leftrightarrow$ \texttt{17/7} ($0{,}38 / 0{,}48$).
+\end{itemize}
+\vspace{-0.08cm}
+\begin{alertblock}{Lưu ý học thuật: Trọng số chú ý KHÔNG phải bằng chứng nhân quả}
+Trên \texttt{phoner\_00277}, dù PhoBERT dự đoán đúng 100\%, tầng $L12$ dồn \textbf{43\%} khối lượng vào \texttt{<s>}/\texttt{</s>} và \textbf{56--74\%} phần còn lại vào dấu chấm ``.'' (\textit{no-op delimiter sink}, Clark et al., 2019) $\Rightarrow$ không thể suy diễn nhân quả đơn giản từ Attention (Jain \& Wallace, 2019).
+\end{alertblock}
+\end{frame}
+
+\end{document}
