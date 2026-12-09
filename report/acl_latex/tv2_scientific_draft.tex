@@ -1,0 +1,579 @@
+% !TeX program = xelatex
+% ============================================================================
+% BẢN THẢO BÁO CÁO NGHIÊN CỨU KHOA HỌC (PREPRINT 1 CỘT) — NHÁNH 2 (TV2)
+% Nhận dạng Thực thể có Tên Tiếng Việt với Mô hình Ngôn ngữ Tiền huấn luyện
+% (PhoBERT-base-v2 & XLM-RoBERTa-base)
+%
+% Biên dịch (XeLaTeX + BibTeX):
+%   cd report/acl_latex
+%   xelatex -interaction=nonstopmode tv2_scientific_draft.tex
+%   bibtex tv2_scientific_draft
+%   xelatex -interaction=nonstopmode tv2_scientific_draft.tex
+%   xelatex -interaction=nonstopmode tv2_scientific_draft.tex
+% Trên Overleaf: Menu -> Compiler -> XeLaTeX -> chọn tv2_scientific_draft.tex
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=2.3cm,bottom=2.4cm,left=2.35cm,right=2.35cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.86]
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
+
+\graphicspath{{../../outputs/figures/}}
+
+% --- Việt hóa các nhãn tự động của LaTeX (tương thích 100% MiKTeX & Overleaf) ---
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\abstractname}{Tóm tắt}
+
+% --- Bảng màu học thuật độ tương phản cao ---
+\definecolor{NavyPrimary}{HTML}{1B365D}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{SlateText}{HTML}{1E293B}
+\definecolor{MutedGray}{HTML}{475569}
+\definecolor{SoftBg}{HTML}{F4F7FA}
+\definecolor{TealBg}{HTML}{F0FDFA}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+
+% --- Khoảng cách dòng thoáng, dễ đọc ---
+\linespread{1.15}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2.5em}
+
+% --- Tiêu đề mục có điểm nhấn màu học thuật ---
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.6ex \@plus -1ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{NavyPrimary}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.0ex \@plus -0.8ex \@minus -.2ex}%
+  {0.8ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{SlateText}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-1.5ex \@plus -0.5ex \@minus -.2ex}%
+  {0.5ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries\color{TealAccent}}}
+\makeatother
+
+% --- Hộp tóm tắt phát hiện chính (không phụ thuộc gói ngoài) ---
+\newcommand{\takeaway}[2]{%
+  \par\medskip
+  \noindent\colorbox{TealBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+      \vspace{4pt}
+      {\color{TealAccent}\rule{3.5pt}{10pt}\hspace{6pt}\textbf{\sffamily #1}}\\[3pt]
+      {\small\color{SlateText} #2}
+      \vspace{4pt}
+    \end{minipage}%
+  }\par\medskip
+}
+
+% --- Khối mã nguồn tối giản ---
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+% ============================================================================
+% KHỐI TIÊU ĐỀ CHUẨN PREPRINT / ARXIV
+% ============================================================================
+\begin{center}
+  {\color{NavyPrimary}\rule{\textwidth}{1.8pt}}\\[0.7em]
+  {\LARGE\bfseries\color{NavyPrimary}
+    Đánh giá Thực nghiệm Mô hình Ngôn ngữ Tiền huấn luyện cho Bài toán\\[0.25em]
+    Nhận dạng Thực thể có Tên Tiếng Việt: Ảnh hưởng của Đơn vị Biểu diễn,\\[0.25em]
+    Chiến lược Tinh chỉnh và Trực quan hóa Cơ chế Tự Chú ý
+  }\\[0.6em]
+  {\color{RuleGray}\rule{\textwidth}{0.7pt}}\\[0.8em]
+
+  {\large\bfseries Tạ Duy Khánh} \quad (\code{MSV: 24022364})\\[0.25em]
+  {\normalsize\color{MutedGray}
+    Thành viên 2 --- Nhánh 2: Mô hình Ngôn ngữ Tiền huấn luyện (\textit{Pretrained PLM})\\
+    Dự án 07: Nhận dạng Thực thể có Tên Tiếng Việt (\textit{Vietnamese NER})\\
+    Học phần Học sâu (\textit{Deep Learning}) --- Trường Đại học Công nghệ, ĐHQGHN (UET--VNU)
+  }\\[0.4em]
+  {\small\color{MutedGray}
+    Bản thảo nghiên cứu khoa học (\textit{Preprint Draft}) \;\textbar\;
+    Nhánh mã nguồn: \code{feat/tv2-pretrained-plm} \;\textbar\;
+    Mốc tái tạo: \code{seed=42}
+  }
+\end{center}
+
+\vspace{0.3em}
+
+% --- Hộp Tóm tắt (Abstract) & Từ khóa ---
+\noindent\colorbox{SoftBg}{%
+  \begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+    \vspace{6pt}
+    \begin{center}
+      {\bfseries\large\color{NavyPrimary} Tóm tắt}
+    \end{center}
+    \vspace{-4pt}
+    \small
+    Nhận dạng Thực thể có Tên (\textit{Named Entity Recognition} --- NER) tiếng Việt đặt ra nhiều thách thức đặc thù do ranh giới từ ghép không trùng với khoảng trắng, sự đa dạng tên riêng viết tắt và hiện tượng nhập nhằng ngữ cảnh theo miền. Nghiên cứu này trình bày một khảo sát thực nghiệm có kiểm soát, tái lập được và đánh giá chặt chẽ cho nhánh Mô hình Ngôn ngữ Tiền huấn luyện (\textit{Pretrained Language Models} --- PLM), đối chiếu trực tiếp hai kiến trúc tiêu biểu là \textbf{PhoBERT-base-v2} (đơn ngữ tiếng Việt, từ điển BPE 64.000 mục) và \textbf{XLM-RoBERTa-base} (đa ngữ 100 ngôn ngữ, SentencePiece 250.002 mục) trên hai bộ dữ liệu chuẩn đối lập về miền: \textbf{VLSP 2016} (miền tin tức tổng quát, 4 loại thực thể) và \textbf{PhoNER\_COVID19} (miền dịch tễ y tế, 10 loại thực thể).
+
+    Toàn bộ thực nghiệm được triển khai trên cùng một khung căn chỉnh từ phụ (\code{-100} ở các từ phụ kế tiếp và phục hồi ánh xạ 1--1 về đơn vị gốc), cùng giao thức chấm điểm khớp chính xác cấp thực thể (\code{metrics.py}) và kiểm định ý nghĩa thống kê bằng \textit{Paired Bootstrap Resampling} (1.000 lần lặp, \code{seed=42}). Kết quả rút ra bốn phát hiện cốt lõi: (1)~Trong thí nghiệm cắt bỏ trên VLSP 2016, đóng băng toàn bộ encoder làm suy giảm mạnh hiệu năng về 19,69\% Micro-F1, đóng băng tầng nhúng giữ được 93,96\% đồng thời rút ngắn 47\% thời gian huấn luyện, còn chiến lược ghép 4 tầng ẩn cuối (\code{concat\_4}) của PhoBERT đạt đỉnh \textbf{94,74\% Micro-F1} và \textbf{91,14\% Macro-F1} (+4,05\% ở lớp hiếm \code{MISC}); (2)~Trong ma trận đối chứng $2\times 2$ mức từ--âm tiết, PhoBERT phụ thuộc có ý nghĩa thống kê vào bước tách từ tiếng Việt (+1,55\% trên VLSP và +1,05\% trên PhoNER, đều $p<0{,}001$), trong khi XLM-RoBERTa ổn định về F1 giữa hai mức ($p\ge 0{,}15$) nhưng tiêu tốn gấp 1,80--2,24 lần thời gian khi đưa đầu vào có dấu gạch dưới do hệ số tách từ phụ tăng tới $2{,}04\times$; (3)~XLM-RoBERTa (Syllable) dẫn đầu trên miền dịch tễ PhoNER\_COVID19 với \textbf{94,11\% Micro-F1} và \textbf{91,45\% Macro-F1} (+2,40\% so với PhoBERT Word nhờ các lớp \code{JOB} và \code{NAME}), đổi lại PhoBERT nhanh hơn 3,53--4,89 lần và tiết kiệm 38--43\% VRAM; (4)~Trực quan hóa bản đồ tự chú ý (\code{attention\_viz.py}) ghi nhận sự phân hóa rõ rệt theo tầng và theo đầu chú ý, song đồng thời phát hiện hiện tượng ``hố chú ý'' (\textit{delimiter sink}) dồn 56--74\% trọng số về dấu chấm ngay cả khi dự đoán đúng 100\%, củng cố lập luận không đồng nhất trọng số chú ý với lời giải thích nhân quả. Cuối cùng, hai mô hình được đóng gói thành giao diện suy luận chuẩn hóa \code{PLMPredictor} hỗ trợ cửa sổ trượt cho văn bản dài và tích hợp trực tiếp vào ứng dụng demo.
+
+    \vspace{5pt}
+    \noindent\textbf{\color{NavyPrimary}Từ khóa:} Nhận dạng Thực thể có Tên tiếng Việt, PhoBERT, XLM-RoBERTa, Căn chỉnh từ phụ, Mức từ và Mức âm tiết, Kiểm định Paired Bootstrap, Trực quan hóa Attention.
+    \vspace{6pt}
+  \end{minipage}%
+}
+
+\vspace{0.8em}
+
+% ============================================================================
+% PHẦN 1: MỞ ĐẦU
+% ============================================================================
+\section{Mở đầu}
+\label{sec:intro}
+
+Nhận dạng Thực thể có Tên (\textit{Named Entity Recognition} --- NER) là tác vụ gán nhãn chuỗi cơ bản trong Xử lý Ngôn ngữ Tự nhiên (NLP), có mục tiêu phát hiện chính xác ranh giới và phân loại các cụm từ chỉ thực thể như tên người, tổ chức, địa điểm hay các khái niệm chuyên ngành y tế. Trong tiếng Việt, NER khó hơn nhiều ngôn ngữ Ấn--Âu do ba đặc thù hình thái và ngôn ngữ học: (i)~khoảng trắng phân tách \textit{âm tiết} chứ không phải \textit{từ} (một từ ghép đa âm tiết như \textit{Bệnh\_viện Đà\_Nẵng} hoặc \textit{nhân\_viên ngân\_hàng} bao gồm nhiều âm tiết nối nhau); (ii)~viết hoa không nhất quán giữa miền báo chí và văn bản dịch tễ; và (iii)~nhiều thực thể cùng hình thức bề mặt nhưng đổi nhãn theo vai trò ngữ cảnh (chẳng hạn \textit{Bệnh\_viện Đà\_Nẵng} có thể là \code{LOCATION} hoặc \code{ORGANIZATION}).
+
+Sự ra đời của các Mô hình Ngôn ngữ Tiền huấn luyện (\textit{Pretrained Language Models} --- PLM) dựa trên kiến trúc Transformer như PhoBERT \citep{nguyen2020phobert} và XLM-RoBERTa \citep{conneau2020xlmr} đã mang lại bước nhảy vọt cho bài toán gán nhãn chuỗi tiếng Việt so với các mô hình mạng hồi quy truyền thống như BiLSTM-CRF \citep{lample-etal-2016-neural, ma-hovy-2016-end}. Tuy nhiên, khi triển khai thực tế trên phần cứng hạn chế bộ nhớ (GPU 8\,GB VRAM), nhiều câu hỏi kỹ thuật cốt lõi vẫn cần được kiểm chứng một cách hệ thống thay vì chỉ dựa trên cảm tính:
+
+\begin{itemize}
+    \item \textbf{RQ1 (Chiến lược tinh chỉnh và kết hợp tầng ẩn):} Việc đóng băng toàn bộ thân encoder, đóng băng bảng nhúng, thay đổi lịch trình tốc độ học hay ghép nối nhiều tầng ẩn cuối (\code{concat\_4}) ảnh hưởng ra sao đến độ chính xác Micro-F1, Macro-F1 và chi phí bộ nhớ/thời gian?
+    \item \textbf{RQ2 (Đơn vị biểu diễn mức từ so với mức âm tiết):} Trong thiết kế đối chứng $2\times 2$ giữa \{PhoBERT, XLM-RoBERTa\} $\times$ \{Word, Syllable\}, mức biểu diễn nào đạt lợi thế có ý nghĩa thống kê, và chi phí phân mảnh từ phụ (\textit{subword fertility}) thay đổi thế nào trên hai bộ tách từ điển BPE và SentencePiece?
+    \item \textbf{RQ3 (Khả năng thích nghi theo miền và nhóm lớp hiếm):} Khi chuyển từ miền tin tức tổng quát (VLSP 2016, 4 lớp) sang miền dịch tễ y tế giàu mã hiệu và thực thể dài (PhoNER\_COVID19, 10 lớp), ưu thế giữa mô hình đơn ngữ tiếng Việt và mô hình đa ngữ dịch chuyển như thế nào?
+    \item \textbf{RQ4 (Hành vi nội tại của cơ chế tự chú ý):} Các tầng và đầu chú ý của PhoBERT và XLM-RoBERTa tổ chức phân bố trọng số trên câu tiếng Việt ra sao, và giới hạn khoa học nào cần tuân thủ khi diễn giải bản đồ chú ý?
+\end{itemize}
+
+\paragraph{Đóng góp chính của nghiên cứu (Nhánh 2).}
+Trong khuôn khổ Dự án 07 của nhóm, nghiên cứu này chịu trách nhiệm trọn vẹn Nhánh 2 (Pretrained PLM) với năm đóng góp thực nghiệm và kỹ thuật có kiểm chứng:
+\begin{enumerate}
+    \item \textbf{Quy trình tiền xử lý và kiểm định dữ liệu chuẩn hóa:} Xây dựng đường ống \code{src/data\_prep/\allowbreak process\_vlsp.py} chuẩn hóa tập VLSP 2016 thành định dạng JSONL hai cấp độ (Word/Syllable) tương thích tuyệt đối với PhoNER\_COVID19 và bảo toàn ánh xạ ID câu 1--1.
+    \item \textbf{Kiến trúc \code{PretrainedNERModel} và cơ chế căn chỉnh từ phụ an toàn:} Triển khai mô hình phân loại token hỗ trợ 4 chiến lược gộp tầng ẩn, 4 chế độ đóng băng tham số, ánh xạ nhãn \code{-100} thống nhất cho cả Fast Tokenizer (XLM-R) và Slow Tokenizer (PhoBERT), xử lý an toàn trường hợp cắt cụt ($L_{\max}=256$) và ký tự trắng vô hình (\code{\textbackslash u200b}).
+    \item \textbf{Hệ thống 12 thực nghiệm có kiểm soát và kiểm định thống kê:} Hoàn tất chuỗi cắt bỏ 6 cấu hình trên VLSP 2016 và ma trận đối chứng $2\times 2$ Word--Syllable trên cả VLSP 2016 lẫn PhoNER\_COVID19, kèm kiểm định \textit{Paired Bootstrap} 1.000 lần lặp, đánh đổi Pareto (F1--Runtime--VRAM) và phân tích sâu theo 14 loại thực thể.
+    \item \textbf{Mô-đun trực quan hóa Attention \code{attention\_viz.py}:} Cài đặt quy tắc tổng hợp \code{Key=sum, Query=mean} quy đổi trọng số từ phụ về mức từ gốc (khắc phục lỗi tương thích SDPA trên PyTorch hiện đại), đồng thời định lượng chỉ số entropy và hiện tượng \textit{attention sink}.
+    \item \textbf{Đóng gói suy luận \code{PLMPredictor} sẵn sàng cho demo và tái tạo hoàn toàn:} Cung cấp API thống nhất \code{predict(sentence) -> List[Dict]} tuân thủ \code{schema.py}, tích hợp cơ chế cửa sổ trượt \code{overlap=16}, vượt qua toàn bộ 73 bài kiểm thử tự động (\code{pytest}), đồng thời công bố checkpoint FP16 và kịch bản tái tạo một lệnh.
+\end{enumerate}
+
+% ============================================================================
+% PHẦN 2: CƠ SỞ LÝ THUYẾT VÀ NGHIÊN CỨU LIÊN QUAN
+% ============================================================================
+\section{Cơ sở Lý thuyết và Nghiên cứu Liên quan}
+\label{sec:background}
+
+\paragraph{Bài toán NER dưới dạng gán nhãn chuỗi BIO.}
+Cho một câu đầu vào gồm $N$ đơn vị ngôn ngữ (từ hoặc âm tiết) $X = (w_1, w_2, \dots, w_N)$, bài toán NER tìm chuỗi nhãn $Y = (y_1, y_2, \dots, y_N)$ với $y_i \in \mathcal{Y}$ tuân theo sơ đồ đánh dấu BIO (\textit{Beginning--Inside--Outside}): \code{B-TYPE} đánh dấu đơn vị mở đầu một thực thể loại \code{TYPE}, \code{I-TYPE} đánh dấu các đơn vị tiếp nối cùng thực thể, và \code{O} đánh dấu đơn vị ngoài thực thể. Độ chính xác được đánh giá ở cấp \textit{thực thể khớp chính xác} (\textit{exact entity-level match}): một thực thể dự đoán chỉ được tính là đúng (\textit{True Positive}) khi trùng khớp đồng thời cả ranh giới bắt đầu, ranh giới kết thúc và nhãn loại thực thể.
+
+\paragraph{Bộ dữ liệu chuẩn NER tiếng Việt.}
+Hai cột mốc học thuật phổ biến nhất cho NER tiếng Việt đại diện cho hai miền văn bản đối lập nhau:
+\begin{itemize}
+    \item \textbf{VLSP 2016} \citep{nguyen2016vlsp, nguyen2018vlsp} thu thập từ báo điện tử tiếng Việt với 4 nhóm thực thể tổng quát (\code{PER}, \code{LOC}, \code{ORG}, \code{MISC}; 9 nhãn BIO). Đặc trưng nổi bật của VLSP 2016 là dữ liệu mức từ đã được tách từ thủ công chuẩn vàng (\textit{gold word segmentation}) và mật độ thực thể tương đối thưa (93,33\% token mang nhãn \code{O} trên tập kiểm thử).
+    \item \textbf{PhoNER\_COVID19} \citep{truong-etal-2021-covid} tập trung vào tin tức dịch tễ COVID-19 với 10 loại thực thể chuyên biệt (\code{PATIENT\_ID}, \code{LOCATION}, \code{DATE}, \code{SYMPTOM\_AND\_DISEASE}, \code{ORGANIZATION}, \code{AGE}, \code{GENDER}, \code{NAME}, \code{TRANSPORTATION}, \code{JOB}; 21 nhãn BIO). Bộ dữ liệu cung cấp song song bản mức âm tiết nguyên gốc và bản mức từ được tách tự động bằng \code{RDRSegmenter} thuộc bộ công cụ VnCoreNLP \citep{nguyen2018rdr, vu2018vncorenlp}, với mật độ thực thể dày đặc hơn gấp gần 4 lần VLSP (74,17\% token là \code{O}).
+\end{itemize}
+
+\paragraph{Mô hình Ngôn ngữ Tiền huấn luyện cho Tiếng Việt.}
+\textbf{PhoBERT} \citep{nguyen2020phobert} là mô hình tiền huấn luyện đơn ngữ tiếng Việt xây dựng theo kiến trúc RoBERTa (12 tầng encoder, 12 đầu chú ý, chiều ẩn $H=768$), sử dụng từ điển BPE 64.000 mục được huấn luyện trên ngữ liệu tiếng Việt \textit{đã tách từ sẵn bằng RDRSegmenter} (phiên bản \code{phobert-base-v2} được mở rộng dữ liệu huấn luyện lên 140\,GB văn bản tiếng Việt). Chính đặc điểm này khiến PhoBERT yêu cầu đầu vào đã nối từ ghép bằng dấu gạch dưới (\code{\_}) để tối ưu phân bố từ vựng. Ngược lại, \textbf{XLM-RoBERTa} \citep{conneau2020xlmr} là mô hình đa ngữ huấn luyện trên 2,5\,TB dữ liệu CommonCrawl của 100 ngôn ngữ (bao gồm 137\,GB văn bản tiếng Việt dạng âm tiết thô không tách từ), sử dụng bộ tách \textit{SentencePiece} với từ điển 250.002 mục. Nhờ phủ đa ngôn ngữ và vốn từ phụ lớn, XLM-RoBERTa có ưu thế tự nhiên với từ mượn, tên riêng nước ngoài, ký hiệu và mã hiệu chuyên ngành, nhưng phải đánh đổi bằng bảng nhúng khổng lồ (192,0 triệu tham số, chiếm gần 70\% tổng tham số mô hình).
+
+\paragraph{Diễn giải cơ chế Tự Chú ý và ranh giới học thuật.}
+Trực quan hóa trọng số tự chú ý (\textit{self-attention}) là công cụ quen thuộc để quan sát hành vi của từng tầng và từng đầu chú ý trong Transformer. Tuy nhiên, \citet{clark-etal-2019-bert} đã chỉ ra rằng nhiều đầu chú ý ở các tầng giữa và cuối thường đổ phần lớn khối lượng xác suất vào các token đặc biệt (\code{[SEP]}, \code{<s>}, \code{</s>}) hoặc dấu chấm cuối câu như một trạng thái nghỉ (\textit{no-op delimiter sink}). Hơn nữa, chuỗi tranh luận kinh điển giữa \citet{jain-wallace-2019-attention} và \citet{wiegreffe-pinter-2019-attention} khẳng định rằng trọng số chú ý \textit{không} đồng nhất với lời giải thích nhân quả duy nhất cho dự đoán cuối cùng, do tín hiệu còn bị biến đổi sâu bởi kết nối dư, mạng truyền thẳng MLP và các tầng chuẩn hóa. Nghiên cứu này tuân thủ nghiêm ngặt ranh giới diễn giải đó khi phân tích bản đồ chú ý của PhoBERT và XLM-RoBERTa.
+
+% ============================================================================
+% PHẦN 3: DỮ LIỆU VÀ PHƯƠNG PHÁP ĐỀ XUẤT
+% ============================================================================
+\section{Dữ liệu và Phương pháp Đề xuất}
+\label{sec:method}
+
+\subsection{Chuẩn hóa Dữ liệu Song song Mức Từ và Mức Âm tiết}
+\label{sec:method-data}
+
+Để đảm bảo so sánh công bằng tuyệt đối trên cùng một giao thức dữ liệu với các nhánh khác trong dự án, nghiên cứu này sử dụng trực tiếp dữ liệu JSONL chuẩn hóa của PhoNER\_COVID19 và phát triển kịch bản \code{src/data\_prep/process\_vlsp.py} cho VLSP 2016 (tải từ kho chuẩn \code{datnth1709/VLSP2016-NER-data}). Quy trình xử lý VLSP 2016 thực hiện bốn bước kiểm định nghiêm ngặt:
+\begin{enumerate}
+    \item \textbf{Làm sạch và chuẩn hóa nhãn BIO:} Chuyển đổi định dạng nhãn BIO về chuẩn 9 lớp (\code{O}, \code{B/I-\{PER, LOC, ORG, MISC\}}), kiểm tra và loại bỏ các câu rỗng hoặc lỗi cấu trúc.
+    \item \textbf{Phân chia nhất quán theo \code{seed=42}:} Tập huấn luyện gốc (14.861 câu hợp lệ sau lọc; 14.986 câu ban đầu) được phân chia cố định thành 13.486 câu huấn luyện (\textit{train}) và 1.500 câu phát triển (\textit{dev}), trong khi tập kiểm thử gốc 1.872 câu (\textit{test}) được bảo toàn nguyên vẹn và không tham gia vào bất kỳ bước chọn mô hình nào.
+    \item \textbf{Dẫn xuất bản mức âm tiết có ánh xạ 1--1:} Từ mỗi câu mức từ $X^{(w)}$ của VLSP 2016, bản mức âm tiết $X^{(s)}$ được tách tường minh theo dấu gạch dưới (\code{\_}) với quy tắc bảo toàn nhãn BIO chuẩn xác: một từ ghép mang nhãn \code{B-TYPE} khi tách thành $k$ âm tiết sẽ nhận chuỗi nhãn $(\code{B-TYPE}, \code{I-TYPE}, \dots, \code{I-TYPE})$; một từ ghép mang nhãn \code{I-TYPE} hoặc \code{O} nhân bản cùng nhãn cho toàn bộ $k$ âm tiết thành phần.
+    \item \textbf{Bảo toàn định danh câu chung:} Cả hai bản mức từ và mức âm tiết dùng chung thứ tự câu và mã định danh tương ứng (\code{vlsp\_word\_test\_00000} $\leftrightarrow$ \code{vlsp\_syllable\_test\_00000}), đảm bảo tổng số thực thể vàng trùng khớp 100\% giữa hai biểu diễn (1.804 thực thể trên VLSP Test và 11.735 thực thể trên PhoNER Test).
+\end{enumerate}
+
+Bảng~\ref{tab:draft-datasets} tóm tắt thống kê chi tiết của hai bộ dữ liệu ở cả hai cấp độ biểu diễn.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Tập} & \textbf{Số câu} & \textbf{Token (Word)} & \textbf{Token (Syl)} & \textbf{TB Word/câu} & \textbf{Số thực thể} & \textbf{Tỷ lệ \code{O}} \\
+\midrule
+\multirow{3}{*}{\textbf{VLSP 2016}}
+  & Train & 13.486 & 294.501 & 348.783 & 21,84 & 12.083 & --- \\
+  & Dev   & 1.500  & 32.233  & 38.279  & 21,49 & 1.333  & --- \\
+  & Test  & 1.872  & 42.666  & 50.612  & 22,79 & 1.804  & 93,33\% \\
+\midrule
+\multirow{3}{*}{\textbf{PhoNER\_COVID19}}
+  & Train & 5.027  & 132.511 & 167.541 & 26,36 & 15.767 & --- \\
+  & Dev   & 2.000  & 56.283  & 71.325  & 28,14 & 7.478  & --- \\
+  & Test  & 3.000  & 85.678  & 108.354 & 28,56 & 11.735 & 74,17\% \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Thống kê chi tiết hai bộ dữ liệu thực nghiệm VLSP 2016 (4 loại thực thể, 9 nhãn BIO) và PhoNER\_COVID19 (10 loại thực thể, 21 nhãn BIO) ở cả mức từ (\textit{Word}) và mức âm tiết (\textit{Syllable}). Tỷ lệ nhãn \code{O} tính trên tập kiểm thử mức từ.}
+\label{tab:draft-datasets}
+\end{table}
+
+\subsection{Kiến trúc \texorpdfstring{\code{PretrainedNERModel}}{PretrainedNERModel}: Gộp Tầng Ẩn và Đóng băng Tham số}
+\label{sec:method-arch}
+
+Lớp \code{PretrainedNERModel} (\code{src/models/pretrained/model.py}) bọc khung mã hóa \code{AutoModel} của HuggingFace (tương thích hoàn toàn cả \code{vinai/phobert-base-v2} và \code{xlm-roberta-base}, đều có $M=12$ tầng Transformer, 12 đầu chú ý, $H=768$, $d_k=64$). Với chuỗi đầu vào đã mã hóa độ dài $L$, bộ mã hóa trả về trạng thái ẩn của tầng nhúng và toàn bộ $M$ tầng mã hóa $\mathbf{H}^{(0)}, \mathbf{H}^{(1)}, \dots, \mathbf{H}^{(M)} \in \mathbb{R}^{L \times H}$.
+
+\paragraph{Bốn chiến lược kết hợp tầng ẩn (\textit{Hidden Layer Combination}).}
+Thay vì mặc định chỉ dùng tầng ẩn cuối cùng, nghiên cứu cài đặt linh hoạt 4 cơ chế trích xuất vector biểu diễn $\mathbf{z}_t$ tại mỗi vị trí $t \in \{1, \dots, L\}$:
+\begin{itemize}
+    \item \code{last}: sử dụng trực tiếp tầng ẩn trên cùng $\mathbf{z}_t = \mathbf{h}_t^{(M)} \in \mathbb{R}^{H}$.
+    \item \code{concat\_4}: ghép nối 4 tầng ẩn cuối cùng $\mathbf{z}_t = \big[\mathbf{h}_t^{(M-3)};\, \mathbf{h}_t^{(M-2)};\, \mathbf{h}_t^{(M-1)};\, \mathbf{h}_t^{(M)}\big] \in \mathbb{R}^{4H}$ ($3.072$ chiều), kết hợp đặc trưng cú pháp ở tầng trung--cao với ngữ nghĩa khái quát ở tầng đỉnh.
+    \item \code{mean\_4}: lấy trung bình cộng đều 4 tầng ẩn cuối $\mathbf{z}_t = \frac{1}{4}\sum_{l=M-3}^{M} \mathbf{h}_t^{(l)} \in \mathbb{R}^{H}$.
+    \item \code{weighted}: tổ hợp tuyến tính có trọng số học được trên toàn bộ $M+1$ tầng $\mathbf{z}_t = \sum_{l=0}^{M} \alpha_l \mathbf{h}_t^{(l)}$ với $\alpha_l = \mathrm{softmax}(\mathbf{w})_l$.
+\end{itemize}
+
+\paragraph{Tầng phân loại và hàm mất mát.}
+Vector $\mathbf{z}_t \in \mathbb{R}^{D}$ ($D=4H$ với \code{concat\_4} và $D=H$ với ba chiến lược còn lại) đi qua lớp điều chuẩn \textit{Dropout} ($p=0{,}2$) và một phép chiếu tuyến tính $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$. Trên bài toán VLSP 9 nhãn, tầng phân loại chỉ bổ sung 6.921 tham số ở chế độ \code{last} và 27.657 tham số ở chế độ \code{concat\_4} (tương ứng tăng chỉ 0,015\% tổng tham số PhoBERT). Toàn bộ mô hình được tối ưu bằng hàm mất mát \textit{Cross-Entropy} bỏ qua mọi vị trí mang nhãn che \code{-100}:
+\begin{equation}
+    \mathcal{L}_{\text{PLM}} = -\frac{1}{|\Omega|} \sum_{t \in \Omega} \log \frac{\exp(o_{t, \tilde{y}_t})}{\sum_{c=1}^{|\mathcal{Y}|} \exp(o_{t, c})}, \qquad \Omega = \{t \in \{1, \dots, L\} \mid \tilde{y}_t \neq -100\}.
+\end{equation}
+
+\paragraph{Bốn chế độ đóng băng tham số (\textit{Freezing}).}
+Để định lượng vai trò thích nghi biểu diễn khi chuyển sang NER tiếng Việt, kiến trúc hỗ trợ 4 chế độ đóng băng có thể cấu hình từ YAML: (i)~\textit{đóng băng toàn bộ encoder} (\code{freeze\_entire\_encoder=True}, chỉ cập nhật 6.921 tham số tầng phân loại, 0,005\% tổng tham số PhoBERT); (ii)~\textit{đóng băng tầng nhúng} (\code{freeze\_embeddings=True}, chỉ cập nhật 12 tầng Transformer và tầng phân loại, 85,65M = 63,44\% tham số); (iii)~\textit{đóng băng $K$ tầng encoder thấp nhất} (\code{freeze\_encoder\_layers=$K$}); và (iv)~\textit{tinh chỉnh toàn phần} (100\% tham số).
+
+\subsection{Căn chỉnh Từ phụ và Phục hồi Nhãn về Đơn vị Gốc}
+\label{sec:method-alignment}
+
+Một nguồn lỗi phổ biến khi huấn luyện Transformer cho NER là lệch căn chỉnh giữa đơn vị từ/âm tiết đầu vào $w_1, \dots, w_N$ và chuỗi từ phụ (\textit{subwords}) do bộ tách từ điển sinh ra, đặc biệt khi PhoBERT dùng \textit{Slow Tokenizer} (không có thuộc tính \code{word\_ids()} mặc định như \textit{Fast Tokenizer} của XLM-RoBERTa). Mô-đun \code{src/models/pretrained/tokenizer\_utils.py} giải quyết thống nhất vấn đề này cho cả hai bộ tách:
+\begin{enumerate}
+    \item \textbf{Ánh xạ \code{first-subword} kết hợp nhãn che \code{-100}:} Mỗi token gốc $w_i$ được mã hóa thành một hoặc nhiều từ phụ $\mathcal{S}(w_i) = (s_{i,1}, \dots, s_{i,k_i})$. Duy nhất từ phụ đầu tiên $s_{i,1}$ nhận nhãn thật $y_i$ và mang chỉ số \code{word\_id = $i$}; toàn bộ các từ phụ nối tiếp $s_{i,2}, \dots, s_{i,k_i}$ cùng các token đặc biệt (\code{<s>}, \code{</s>}, \code{<pad>}) đều được gán nhãn \code{-100} (bị loại khỏi hàm mất mát) và \code{word\_id = None} (với token đặc biệt).
+    \item \textbf{Phục hồi 1--1 trong suy luận (\code{recover\_word\_predictions}):} Từ ma trận logits $\mathbf{O} \in \mathbb{R}^{L \times |\mathcal{Y}|}$, thuật toán chỉ lấy $\arg\max$ tại vị trí từ phụ đầu tiên hợp lệ của từng \code{word\_id} $i \in \{0, \dots, N-1\}$.
+    \item \textbf{Xử lý an toàn hai trường hợp biên thực tế:} (a)~Nếu câu vượt ngưỡng độ dài tối đa $L_{\max}=256$ và bị cắt cụt ở cuối, mọi token gốc nằm sau điểm cắt nhận nhãn dự phòng \code{O} thay vì làm lệch độ dài dự đoán; (b)~Nếu một token chỉ chứa ký tự trắng vô hình bị SentencePiece triệt tiêu thành chuỗi rỗng (như ký tự \code{\textbackslash u200b} xuất hiện thực tế trong mẫu \code{phoner\_*\_test\_01800}), hàm gán nhãn dự phòng \code{O} để bảo toàn tuyệt đối độ dài câu gốc $N$ và thứ tự mẫu trước khi chấm điểm bằng \code{src/common/metrics.py}.
+\end{enumerate}
+
+\subsection{Tổng hợp Trọng số Tự Chú ý và Đóng gói Suy luận Demo}
+\label{sec:method-attn-pred}
+
+\paragraph{Quy tắc tổng hợp bản đồ chú ý về mức từ.}
+Mô-đun \code{src/models/pretrained/attention\_viz.py} ép buộc cấu hình \code{attn\_implementation="eager"} khi trích xuất attention (khắc phục lỗi trả về \code{None} của cơ chế SDPA mặc định trên PyTorch 2.x), trích tensor $\mathbf{A} \in \mathbb{R}^{M \times H_{\text{head}} \times L \times L}$ trong chế độ \code{torch.inference\_mode()} và khôi phục nguyên trạng cờ \code{train()/eval()} của mô hình sau khi trích xuất. Để quy đổi ma trận chú ý từ phụ về mức từ gốc khi mỗi từ $w_u$ gồm tập từ phụ $\mathcal{S}(w_u)$, mô-đun trước tiên tách riêng và báo cáo tỷ lệ khối lượng chú ý đổ vào token đặc biệt (\textit{special-token attention sink} tại \code{<s>}, \code{</s>}), sau đó áp dụng quy tắc \textbf{Key = tổng (\code{sum}), Query = trung bình (\code{mean})} rồi chuẩn hóa lại từng hàng:
+\begin{equation}
+    \tilde{A}_{u,v} = \frac{1}{|\mathcal{S}(w_u)|} \sum_{p \in \mathcal{S}(w_u)} \sum_{q \in \mathcal{S}(w_v)} A_{p,q}, \qquad \hat{A}_{u,v} = \frac{\tilde{A}_{u,v}}{\sum_{v'=1}^{N} \tilde{A}_{u,v'}}.
+\end{equation}
+Lấy tổng theo trục Key bảo toàn khối lượng xác suất gộp của một từ nhiều từ phụ, còn lấy trung bình theo trục Query đảm bảo mọi từ gốc có vai trò đồng đều trên bản đồ nhiệt.
+
+\paragraph{Giao diện suy luận \code{PLMPredictor} cho ứng dụng Demo.}
+Mô-đun \code{src/models/pretrained/predictor.py} đóng gói hai checkpoint tốt nhất thành giao diện thống nhất \code{predict(sentence: str) -> List[Dict]} tuân thủ đúng cấu trúc chuẩn \code{src/common/schema.py} (\code{text}, \code{type}, \code{start}, \code{end}, \code{score}). Đối với văn bản đầu vào dài vượt ngưỡng $L_{\max}=256$ từ phụ, \code{PLMPredictor} tự động chia đoạn bằng \textit{cửa sổ trượt chồng lấn} (\textit{sliding-window chunking}, \code{overlap=16} token) và hợp nhất nhãn ở vùng giao thoa để không đánh rơi thực thể nằm ở phần cuối văn bản; đồng thời tải sẵn mô hình và tokenizer một lần duy nhất, tự động chọn CUDA/CPU, xử lý an toàn câu rỗng/sai kiểu dữ liệu mà không làm sập ứng dụng web demo.
+
+% ============================================================================
+% PHẦN 4: THIẾT LẬP THỰC NGHIỆM VÀ KẾT QUẢ CHÍNH
+% ============================================================================
+\section{Thiết lập Thực nghiệm và Kết quả Chính}
+\label{sec:experiments}
+
+\subsection{Môi trường Phần cứng và Siêu tham số Huấn luyện}
+\label{sec:exp-setup}
+
+Toàn bộ 12 thí nghiệm của Nhánh 2 được thực thi thống nhất trên một GPU NVIDIA GeForce RTX 4060 Laptop (8\,GB VRAM, PyTorch với AMP FP16), cố định \code{seed=42}, \code{batch\_size=32} và $L_{\max}=256$. Bộ tối ưu \code{AdamW} \citep{loshchilov2019decoupled} sử dụng tốc độ học phân biệt (\textit{differential learning rates}: $\eta_{\text{enc}} = 2\times 10^{-5}$ cho encoder và $\eta_{\text{cls}} = 10^{-4}$ cho tầng phân loại), \code{weight\_decay=0.01} (miễn trừ trên \code{bias} và \code{LayerNorm}), khởi động tuyến tính 10\% bước đầu, cắt ngưỡng chuẩn gradient $1{,}0$ và lưu checkpoint có Dev Micro-F1 cao nhất. Bảng~\ref{tab:draft-hparams} tóm tắt đối chiếu kiến trúc và siêu tham số giữa hai mô hình.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Thành phần / Siêu tham số} & \textbf{PhoBERT-base-v2} & \textbf{XLM-RoBERTa-base} \\
+\midrule
+Checkpoint gốc & \code{vinai/phobert-base-v2} & \code{xlm-roberta-base} \\
+Kiến trúc Encoder & 12 tầng, 12 heads, $H=768$, $d_k=64$ & 12 tầng, 12 heads, $H=768$, $d_k=64$ \\
+Bộ tách từ điển & Slow BPE (64.000 mục, tách từ sẵn) & Fast SentencePiece (250.002 mục) \\
+Tổng tham số (\code{last}, VLSP 9 nhãn) & 135.005.193 (135,03M với \code{concat\_4}) & 278.050.569 (192,0M riêng tầng nhúng) \\
+Bộ tối ưu \& Tốc độ học & \multicolumn{2}{c}{\code{AdamW}, $\eta_{\text{enc}}=2\times 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$, \code{wd=0.01}, warmup 10\%} \\
+Siêu tham số chung & \multicolumn{2}{c}{\code{batch\_size=32}, $L_{\max}=256$, \code{dropout=0.2}, \code{grad\_clip=1.0}, AMP FP16, \code{seed=42}} \\
+Số epoch \& Dừng sớm & \multicolumn{2}{c}{VLSP 2016: 4 epoch (\code{patience=2}); \; PhoNER\_COVID19: 6 epoch (\code{patience=3})} \\
+Giao thức chấm điểm & \multicolumn{2}{c}{Khớp chính xác cấp thực thể (\code{src/common/metrics.py}): P, R, Micro-F1, Macro-F1} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Đối chiếu kiến trúc và thiết lập siêu tham số huấn luyện chuẩn hóa cho toàn bộ thí nghiệm Nhánh 2 trên GPU NVIDIA RTX 4060 Laptop (8\,GB VRAM).}
+\label{tab:draft-hparams}
+\end{table}
+
+\subsection{Thí nghiệm Cắt bỏ (Ablation Study) trên VLSP 2016}
+\label{sec:exp-ablation}
+
+Nhằm trả lời \textbf{RQ1}, nghiên cứu tiến hành 6 thí nghiệm cắt bỏ trên VLSP 2016 (1.872 câu kiểm thử, 1.804 thực thể vàng), lần lượt thay đổi chế độ đóng băng tham số (\code{exp03}, \code{exp05}), lịch trình tốc độ học (\code{exp08}), chiến lược ghép 4 tầng ẩn cuối (\code{exp10}) và đối chiếu với mốc XLM-RoBERTa mức âm tiết (\code{exp02}). Kết quả định lượng chi tiết được trình bày trong Bảng~\ref{tab:draft-ablation}, trực quan hóa theo tổng thể lẫn từng loại thực thể tại Hình~\ref{fig:draft-ablation}, và đường cong hội tụ theo epoch minh họa tại Hình~\ref{fig:draft-convergence}.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Cấu hình thí nghiệm (VLSP 2016)} & \textbf{Tham số HL} & \textbf{VRAM} & \textbf{T.gian} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+ & \textbf{(Tỷ lệ)} & \textbf{(MB)} & \textbf{(s)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} \\
+\midrule
+PhoBERT -- Đóng băng thân (\code{exp03})    & 6.921 (0,005\%)  & 1.349,2 & 172,0   & 20,40          & 55,38          & 11,97          & 19,69          & 8,78 \\
+PhoBERT -- Đóng băng Emb (\code{exp05})     & 85,65M (63,44\%) & 4.089,8 & 222,3   & \textbf{94,89} & 93,47          & 94,46          & 93,96          & 88,26 \\
+PhoBERT -- Baseline \code{last} (\code{exp01}) & 135,01M (100\%)  & 4.482,4 & 419,5   & 94,56          & 93,74          & 94,68          & 94,21          & 89,76 \\
+PhoBERT -- Lịch \code{cosine} (\code{exp08})   & 135,01M (100\%)  & 4.482,4 & 902,9   & 94,55          & 93,93          & 94,40          & 94,17          & 89,55 \\
+\textbf{PhoBERT -- \code{concat\_4} (\code{exp10})} & 135,03M (100\%) & 4.559,8 & 610,4 & 94,63 & \textbf{94,14} & \textbf{95,34} & \textbf{94,74} & \textbf{91,14} \\
+\midrule
+XLM-R -- Baseline Syl (\code{exp02})        & 278,05M (100\%)  & 7.249,5 & 1.479,8 & 93,57          & 92,98          & 93,96          & 93,47          & 89,25 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Kết quả thí nghiệm cắt bỏ chiến lược đóng băng, lịch trình học và gộp tầng ẩn trên tập kiểm thử VLSP 2016 (1.872 câu, 1.804 thực thể, \code{seed=42}, 4 epoch). Thời gian (\textit{T.gian}) và VRAM đỉnh lấy trực tiếp từ \code{summary.json}; in đậm đánh dấu giá trị tốt nhất từng cột.}
+\label{tab:draft-ablation}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{tv2_draft/tv2_ablation_overview.png}
+\caption{Tổng quan thí nghiệm cắt bỏ trên VLSP 2016: (a)~Micro-F1 và Macro-F1 của 6 cấu hình; (b)~Phóng đại hiệu năng F1 từng loại thực thể (\code{PER}, \code{LOC}, \code{MISC}, \code{ORG}) của 5 cấu hình tinh chỉnh, làm nổi bật bước nhảy +4,05\% của \code{concat\_4} (\code{exp10}) ở lớp hiếm \code{MISC}.}
+\label{fig:draft-ablation}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{training_convergence.png}
+\caption{Đường cong mất mát huấn luyện và Dev Micro-F1 qua 4 epoch của 6 cấu hình cắt bỏ trên VLSP 2016.}
+\label{fig:draft-convergence}
+\end{figure}
+
+\takeaway{Phát hiện chính 1 (RQ1 — Chiến lược tinh chỉnh và gộp đa tầng ẩn)}{%
+\textbf{(1)~Tinh chỉnh thân encoder là điều kiện bắt buộc:} Đóng băng toàn bộ encoder (\code{exp03}) trong cùng ngân sách 4 epoch chỉ đạt 19,69\% Micro-F1 (\code{ORG} và \code{MISC} bằng 0,00\%), chứng tỏ biểu diễn tiền huấn luyện nguyên bản chưa tách rạch ròi ranh giới BIO (lưu ý Dev F1 của \code{exp03} vẫn đang tăng tại epoch 4 nên con số này đóng vai trò cận dưới ở cùng ngân sách huấn luyện).
+\textbf{(2)~Đóng băng tầng nhúng (\code{exp05}) là phương án tiết kiệm tốt:} Giữ cố định bảng nhúng 49,36M tham số cắt giảm 47\% thời gian huấn luyện (222,3\,s so với 419,5\,s), đạt Dev F1 đỉnh (94,89\%) nhưng giảm nhẹ $-0{,}25\%$ Test Micro-F1 và $-1{,}50\%$ Macro-F1 do kém linh hoạt ở lớp hiếm \code{MISC} (83,58\% vs 86,57\%) và \code{ORG} (78,05\% vs 81,35\%).
+\textbf{(3)~\code{concat\_4} (\code{exp10}) đạt hiệu năng cao nhất trên VLSP 2016:} Ghép 4 tầng ẩn cuối đưa Micro-F1 lên \textbf{94,74\%} (+0,53\%) và Macro-F1 lên \textbf{91,14\%} (+1,38\%), đặc biệt kéo lớp \code{MISC} từ 86,57\% lên 90,62\% (+4,05\%), với chi phí bổ sung không đáng kể (+20.736 tham số, +77,4\,MB VRAM). Trong khi đó, lịch trình \code{cosine} (\code{exp08}: 94,17\%) hầu như không khác biệt so với \code{linear} (\code{exp01}: 94,21\%).
+}
+
+\subsection{Ma trận Đối chứng \texorpdfstring{$2\times 2$}{2x2} Mức Từ và Mức Âm tiết}
+\label{sec:exp-granularity}
+
+Để trả lời đồng thời \textbf{RQ2} và \textbf{RQ3}, nghiên cứu thiết kế ma trận thí nghiệm $2\times 2$ cân đối giữa hai kiến trúc (PhoBERT-base-v2 và XLM-RoBERTa-base) và hai mức biểu diễn (Word và Syllable) trên cả VLSP 2016 lẫn PhoNER\_COVID19, giữ cố định kiến trúc phân loại \code{last}, \code{seed=42} và cùng giao thức đánh giá cấp thực thể. Toàn bộ số liệu về độ chính xác, thời gian huấn luyện, đỉnh bộ nhớ GPU, độ dài chuỗi từ phụ và hệ số phân mảnh (\textit{Subword Fertility} --- số từ phụ trung bình sinh ra trên mỗi đơn vị đầu vào) được tổng hợp tại Bảng~\ref{tab:draft-granularity}.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrrrrrr}
+\toprule
+\textbf{Dữ liệu} & \textbf{Mô hình (Mã)} & \textbf{Mức} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro} & \textbf{Macro} & \textbf{T.gian} & \textbf{VRAM} & \textbf{TB SW} & \textbf{Fert.} \\
+ & & & \textbf{(\%)} & \textbf{(\%)} & \textbf{F1 (\%)} & \textbf{F1 (\%)} & \textbf{(s)} & \textbf{(MB)} & \textbf{(câu)} & \textbf{($\times$)} \\
+\midrule
+\multirow{4}{*}{\textbf{VLSP}}
+  & \textbf{PhoBERT (\code{exp01})} & Word & \textbf{93,74} & \textbf{94,68} & \textbf{94,21} & \textbf{89,76} & \textbf{419,5} & \textbf{4.482,4} & 25,59 & 1,04 \\
+  & PhoBERT (\code{exp13})          & Syl  & 92,43          & 92,89          & 92,66          & 86,78          & 443,0          & 4.877,2          & 29,46 & 1,02 \\
+  & XLM-R (\code{exp02})            & Syl  & 92,98          & 93,96          & 93,47          & 89,25          & 1.479,8        & 7.249,5          & 33,85 & 1,18 \\
+  & XLM-R (\code{exp14})            & Word & 92,50          & 93,40          & 92,95          & 88,53          & 2.664,5        & 9.380,3          & 42,41 & 1,77 \\
+\midrule
+\multirow{4}{*}{\textbf{PhoNER}}
+  & PhoBERT (\code{exp15})          & Word & 93,26          & 94,37          & 93,81          & 89,05          & 327,1          & \textbf{5.910,6} & 32,20 & 1,06 \\
+  & PhoBERT (\code{exp16})          & Syl  & 92,28          & 93,24          & 92,76          & 86,14          & \textbf{286,1} & 6.765,5          & 39,52 & 1,04 \\
+  & \textbf{XLM-R (\code{exp17})}   & Syl  & \textbf{93,70} & \textbf{94,52} & \textbf{94,11} & \textbf{91,45} & 1.599,0        & 10.372,8         & 45,06 & 1,19 \\
+  & XLM-R (\code{exp18})*           & Word & 93,56          & 94,17          & 93,86          & 91,04          & 3.577,1        & 10.563,2         & 60,19 & 2,04 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Ma trận đối chứng $2\times 2$ mức từ (\textit{Word}) và mức âm tiết (\textit{Syl}) giữa PhoBERT và XLM-RoBERTa (cố định \code{last}, \code{seed=42}). \textit{TB SW}: độ dài chuỗi từ phụ trung bình trên tập kiểm thử (gồm 2 token đặc biệt); \textit{Fert.}: hệ số tách từ phụ trung bình trên mỗi token gốc. Dấu * ở \code{exp18} đánh dấu xuất hiện 2 câu kiểm thử bị cắt cụt (tổng 18 token) tại ngưỡng $L_{\max}=256$.}
+\label{tab:draft-granularity}
+\end{table}
+
+\subsection{Đánh đổi Hiệu năng -- Chi phí (Pareto Runtime \& VRAM)}
+\label{sec:exp-pareto}
+
+Bên cạnh độ chính xác F1, khả năng triển khai trên phần cứng phổ thông phụ thuộc trực tiếp vào thời gian huấn luyện và đỉnh bộ nhớ GPU. Hình~\ref{fig:draft-pareto} đặt toàn bộ các cấu hình lên hai mặt phẳng đánh đổi Pareto (F1--Thời gian và F1--VRAM), trong khi Hình~\ref{fig:draft-seqlen} lý giải nguyên nhân trực tiếp qua phân bố độ dài chuỗi từ phụ.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{tv2_draft/tv2_pareto_efficiency.png}
+\caption{Mặt phẳng đánh đổi Pareto giữa hiệu năng Test Micro-F1 (\%) và chi phí tài nguyên trên cả VLSP 2016 và PhoNER\_COVID19: (a)~so với tổng thời gian huấn luyện (phút); (b)~so với đỉnh bộ nhớ GPU VRAM (GB), kèm đường giới hạn 8\,GB của RTX 4060 Laptop.}
+\label{fig:draft-pareto}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{granularity_sequence_length.png}
+\caption{Phân bố độ dài chuỗi từ phụ và hệ số tách từ phụ (\textit{Subword Fertility}) của PhoBERT (BPE) và XLM-RoBERTa (SentencePiece) trên tập kiểm thử VLSP 2016 và PhoNER\_COVID19.}
+\label{fig:draft-seqlen}
+\end{figure}
+
+Hai kết quả kỹ thuật nổi bật trên Hình~\ref{fig:draft-pareto} và Hình~\ref{fig:draft-seqlen} là:
+\begin{itemize}
+    \item \textbf{Biên tối ưu Pareto nghiêng mạnh về PhoBERT ở điều kiện tài nguyên giới hạn:} Dù cùng sở hữu 12 tầng encoder ($H=768$), ở mức biểu diễn chuẩn của từng mô hình, PhoBERT (Word) huấn luyện nhanh hơn XLM-R (Syllable) \textbf{3,53 lần} trên VLSP 2016 (419,5\,s vs 1.479,8\,s) và \textbf{4,89 lần} trên PhoNER\_COVID19 (327,1\,s vs 1.599,0\,s), đồng thời giảm \textbf{38--43\% đỉnh VRAM} (4,48\,GB vs 7,25\,GB trên VLSP; 5,91\,GB vs 10,37\,GB trên PhoNER — nơi XLM-R đã vượt ngưỡng 8\,GB VRAM thực và phải sử dụng bộ nhớ chia sẻ hệ thống làm chậm đáng kể quá trình chạy).
+    \item \textbf{Hiện tượng ``băm vụn dấu gạch dưới'' ở XLM-R mức từ:} Bảng nhúng của XLM-R lớn gấp $3{,}9$ lần PhoBERT (250.002 so với 64.000 mục). Nghiêm trọng hơn, khi đưa văn bản đã tách từ chứa ký tự \code{\_} vào SentencePiece, bộ tách coi dấu gạch dưới như ký hiệu lạ và băm vụn từ ghép thành nhiều mảnh, đẩy hệ số \textit{fertility} từ $1{,}18\times \to 1{,}77\times$ trên VLSP và từ $1{,}19\times \to 2{,}04\times$ trên PhoNER (độ dài chuỗi từ phụ trung bình vọt lên 60,19), gây ra \textbf{2 câu kiểm thử bị cắt cụt (18 token)} trên PhoNER và kéo thời gian huấn luyện \code{exp18} lên 3.577,1\,s ($\approx$ 59,6 phút).
+\end{itemize}
+
+% ============================================================================
+% PHẦN 5: PHÂN TÍCH CHUYÊN SÂU VÀ TRỰC QUAN HÓA
+% ============================================================================
+\section{Phân tích Chuyên sâu và Trực quan hóa}
+\label{sec:analysis}
+
+\subsection{Kiểm định Ý nghĩa Thống kê (Paired Bootstrap Resampling)}
+\label{sec:analysis-bootstrap}
+
+Vì khác biệt vài phần mười phần trăm Micro-F1 có thể chỉ bắt nguồn từ biến thiên mẫu kiểm thử, nghiên cứu thực hiện kiểm định lấy mẫu lại cặp hai phía (\textit{Paired Bootstrap Resampling}, $B=1.000$ lần lặp, \code{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical} trên chính xác cùng tập chỉ số câu của từng bộ dữ liệu. Bảng~\ref{tab:draft-bootstrap} và biểu đồ rừng Hình~\ref{fig:draft-forest} trình bày đầy đủ ước lượng $\Delta$ Micro-F1, khoảng tin cậy 95\% và giá trị $p$ cho cả 6 cặp đối chứng trọng tâm.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Cặp đối chứng (A so với B)} & \textbf{$\Delta$ Micro-F1} & \textbf{CI 95\%} & \textbf{$p$-value} & \textbf{Thắng / Thua / Hòa} & \textbf{Ý nghĩa ($\alpha=0{,}05$)} \\
+\midrule
+\multirow{3}{*}{\textbf{VLSP 2016}}
+  & PhoBERT (Word) vs PhoBERT (Syl) & \textbf{+1,55\%} & $[+0{,}68\%, +2{,}43\%]$ & \textbf{0,0000} & 56 / 24 / 1.792  & \textbf{Có} \\
+  & XLM-R (Syl) vs XLM-R (Word)     & +0,52\%          & $[-0{,}35\%, +1{,}37\%]$ & 0,2340          & 50 / 39 / 1.783  & Không \\
+  & PhoBERT (Word) vs XLM-R (Syl)   & +0,74\%          & $[-0{,}31\%, +1{,}78\%]$ & 0,1400          & 54 / 45 / 1.773  & Không \\
+\midrule
+\multirow{3}{*}{\textbf{PhoNER}}
+  & PhoBERT (Word) vs PhoBERT (Syl) & \textbf{+1,05\%} & $[+0{,}64\%, +1{,}48\%]$ & \textbf{0,0000} & 313 / 202 / 2.485 & \textbf{Có} \\
+  & XLM-R (Syl) vs XLM-R (Word)     & +0,24\%          & $[-0{,}08\%, +0{,}61\%]$ & 0,1500          & 191 / 168 / 2.641 & Không \\
+  & PhoBERT (Word) vs XLM-R (Syl)   & $-$0,30\%        & $[-0{,}69\%, +0{,}07\%]$ & 0,1160          & 224 / 240 / 2.536 & Không \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Kiểm định Paired Bootstrap hai phía ($1.000$ lần lặp, \code{seed=42}) trên VLSP 2016 (1.872 câu) và PhoNER\_COVID19 (3.000 câu) cho 6 cặp đối chứng Nhánh 2 (cố định \code{last}).}
+\label{tab:draft-bootstrap}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{tv2_draft/tv2_bootstrap_forest.png}
+\caption{Biểu đồ rừng (\textit{Forest Plot}) ước lượng chênh lệch $\Delta$ Micro-F1 (\%) và khoảng tin cậy 95\% của kiểm định Paired Bootstrap trên 6 cặp đối chứng Nhánh 2. Chỉ hai cặp Word vs Syllable của PhoBERT không cắt đường 0 ($p<0{,}001$, màu xanh lục lam).}
+\label{fig:draft-forest}
+\end{figure}
+
+\takeaway{Phát hiện chính 2 (RQ2 — Ý nghĩa thống kê của đơn vị biểu diễn)}{%
+\textbf{(1)~PhoBERT phụ thuộc chặt chẽ vào bước tách từ tiếng Việt ($p<0{,}001$):} Khoảng tin cậy 95\% nằm hoàn toàn phía dương trên cả VLSP 2016 ($[+0{,}68\%, +2{,}43\%]$) lẫn PhoNER\_COVID19 ($[+0{,}64\%, +1{,}48\%]$), với Macro-F1 tụt gần 3 điểm khi chuyển sang âm tiết ($89{,}76\% \to 86{,}78\%$ trên VLSP; $89{,}05\% \to 86{,}14\%$ trên PhoNER).
+\textbf{(2)~XLM-R không khác biệt có ý nghĩa về F1 giữa hai mức ($p=0{,}234$ và $p=0{,}150$):} Tuy nhiên vì đầu vào mức từ tăng gấp đôi thời gian huấn luyện và gây cắt cụt chuỗi, mức âm tiết là lựa chọn tối ưu về mặt kỹ thuật cho XLM-R.
+\textbf{(3)~Thận trọng khi so sánh liên mô hình:} Ở đối chứng chuẩn \code{last}, chênh lệch Micro-F1 giữa PhoBERT (Word) và XLM-R (Syllable) chưa đạt ý nghĩa thống kê ở ngưỡng $\alpha=0{,}05$ trên cả hai tập ($p=0{,}140$ và $p=0{,}116$). Do hai mô hình khác nhau đồng thời về từ điển, dữ liệu tiền huấn luyện và đơn vị biểu diễn, mọi khác biệt quan sát được cần được diễn giải là hiệu ứng tổng hợp của hệ thống chứ không quy riêng cho bước tách từ.
+}
+
+\subsection{Hiệu năng Chi tiết trên 14 Loại Thực thể và Phân tích Ca Dự đoán}
+\label{sec:analysis-entities}
+
+Phân rã hiệu năng theo từng loại thực thể tại bản đồ nhiệt Hình~\ref{fig:draft-heatmap} lý giải rõ ràng nguyên nhân chênh lệch Macro-F1 giữa hai kiến trúc trên từng miền dữ liệu (\textbf{RQ3}):
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{tv2_draft/tv2_per_entity_heatmap.png}
+\caption{Bản đồ nhiệt F1 (\%) theo từng loại thực thể trên (a)~VLSP 2016 (4 loại thực thể $\times$ 5 cấu hình) và (b)~PhoNER\_COVID19 (10 loại thực thể $\times$ 4 cấu hình). Chữ in đậm đánh dấu mô hình đạt điểm cao nhất trên từng dòng thực thể.}
+\label{fig:draft-heatmap}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Trên VLSP 2016 (miền báo chí):} \code{PhoBERT concat\_4} thống trị tuyệt đối cả 4/4 loại thực thể (\code{PER}: 97,88\%, \code{LOC}: 94,22\%, \code{MISC}: 90,62\%, \code{ORG}: 81,82\%). Lớp \code{ORG} có F1 thấp nhất ở mọi cấu hình (77,78\%--81,82\%) do ranh giới tên cơ quan dài thường chứa tên địa danh con bên trong.
+    \item \textbf{Trên PhoNER\_COVID19 (miền dịch tễ):} Dù Micro-F1 chỉ chênh 0,30\% giữa XLM-R (Syl) và PhoBERT (Word), XLM-R (Syl) vượt mạnh \textbf{+2,40\% Macro-F1} (91,45\% so với 89,05\%) nhờ các lớp thực thể khó, giàu ký hiệu và đa dạng biến thể ngôn ngữ: \code{JOB} (\textbf{67,56\%} vs 50,27\%, +17,29\%), \code{NAME} (\textbf{94,21\%} vs 89,43\%, +4,78\%) và \code{TRANSPORTATION} (\textbf{95,09\%} vs 92,86\%, +2,23\%). Đáng chú ý, khi ép PhoBERT sang mức âm tiết (\code{exp16}), F1 của \code{TRANSPORTATION} sụt thảm từ 92,86\% xuống 68,69\% ($-24{,}17\%$) và \code{NAME} giảm từ 89,43\% xuống 77,96\% ($-11{,}47\%$).
+\end{itemize}
+
+Bảng~\ref{tab:draft-cases} trích xuất 7 câu kiểm thử thực tế từ tệp dự đoán JSONL của Nhánh 2 nhằm minh họa trực diện các cơ chế thành công và thất bại nói trên.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lp{4.8cm}p{2.6cm}p{3.0cm}p{3.0cm}}
+\toprule
+\textbf{Mã câu} & \textbf{Trích đoạn câu kiểm thử} & \textbf{Nhãn vàng} & \textbf{PhoBERT (Word)} & \textbf{XLM-R (Syl)} \\
+\midrule
+\code{vlsp\_00018} & ``...buổi ra\_mắt \textbf{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân} vào sáng 21-3...'' & \code{ORG} (cả cụm 6 từ) & \textbf{Đúng} trọn vẹn cả cụm \code{ORG} & Cắt thiếu biên: chỉ bắt \code{Thiện Nhân} (\code{ORG}) \\
+\code{vlsp\_00020} & ``...cái bệnh\_viện nhỏ mà đơn\_vị \textbf{Fred} càn vào.'' & \code{Fred} (\code{PER}) & \code{last}: sai \code{ORG}; \code{concat\_4}: \textbf{đúng} \code{PER} & Đúng \code{Fred} (\code{PER}), thừa \code{Việt} (\code{LOC}) \\
+\code{vlsp\_00627} & ``Ban \textbf{biên\_tập} \textbf{Tuổi\_Trẻ} quyết\_định cử nữ phóng\_viên Uyên Ly sang Mỹ.'' & \code{Tuổi\_Trẻ} (\code{ORG}) & \code{concat\_4}: thừa \code{biên\_tập} (\code{ORG}) & \textbf{Đúng} 100\% cả 3 thực thể \\
+\midrule
+\code{phoner\_00009} & ``...tên N.M.C., là \textbf{nhân\_viên ngân\_hàng} tại 38 Hàng Da...'' & \code{JOB} & Bỏ sót (\texttt{O}) & \textbf{Đúng} \code{JOB} \\
+\code{phoner\_00406} & ``...biển kiểm\_soát \textbf{47B - 023.15}, chạy tuyến Đăk\_Lăk - Thanh\_Hoá...'' & \code{TRANSPORT.} (1 cụm) & Tách sai thành 2 cụm \code{47B} và \code{023.15} & \textbf{Đúng} trọn vẹn \code{47B - 023.15} \\
+\code{phoner\_00279} & ``...đi ăn với 2 đồng\_nghiệp tại \textbf{nhà\_hàng Chân\_trời\_góc\_bể}.'' & \code{LOCATION} (cả cụm) & \textbf{Đúng} trọn vẹn nhờ token ghép sẵn & Cắt thiếu biên: \code{nhà hàng Chân} (\code{LOC}) \\
+\code{phoner\_00073} & ``...chuyển sang \textbf{Khoa\_Y học Nhiệt\_đới} của \textbf{Bệnh\_viện Đà\_Nẵng}...'' & Cả 2 là \code{ORGANIZATION} & Nhầm cả 2 thành \code{LOCATION} & Nhầm cả 2 thành \code{LOCATION} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Bảy ví dụ dự đoán đúng và sai tiêu biểu trích xuất trực tiếp từ tệp dự đoán JSONL tập kiểm thử VLSP 2016 và PhoNER\_COVID19 của PhoBERT (Word) và XLM-RoBERTa (Syllable).}
+\label{tab:draft-cases}
+\end{table}
+
+Các ca định tính tại Bảng~\ref{tab:draft-cases} cho thấy sự bổ trợ thú vị giữa hai kiến trúc: PhoBERT (Word) giữ biên rất chặt cho cụm tổ chức/địa điểm có từ ghép rõ ràng (\code{vlsp\_00018}, \code{phoner\_00279}), còn \code{concat\_4} giúp giải nhập nhằng tên riêng nước ngoài \code{Fred} (\code{vlsp\_00020}). Ngược lại, XLM-R (Syllable) nhận diện chính xác mã biển số có dấu gạch ngang (\code{phoner\_00406}) và nghề nghiệp \code{JOB} (\code{phoner\_00009}). Đáng chú ý, trên ca \code{phoner\_00073}, cả hai PLM đều gán nhãn \code{LOCATION} cho hai đơn vị bệnh viện đi sau cụm động từ chỉ hướng ``chuyển sang'', cho thấy nhập nhằng vai trò ngữ cảnh \code{ORGANIZATION} $\leftrightarrow$ \code{LOCATION} vẫn là giới hạn cố hữu của quy ước gán nhãn dữ liệu.
+
+\subsection{Trực quan hóa Bản đồ Chú ý (Attention Map) và Ranh giới Diễn giải}
+\label{sec:analysis-attention}
+
+Để trả lời \textbf{RQ4}, nghiên cứu áp dụng \code{attention\_viz.py} (quy tắc \code{Key=sum, Query=mean}) trên hai câu kiểm thử thực tế thuộc hai miền dữ liệu: \code{vlsp\_word\_test\_00627} và \code{phoner\_word\_test\_00277}. Ba bản đồ chú ý đại diện được trình bày tại Hình~\ref{fig:draft-attn-layers}, Hình~\ref{fig:draft-attn-heads} và Hình~\ref{fig:draft-attn-compare}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
+\caption{Tiến hóa bản đồ chú ý trung bình 12 heads (mức từ) qua các tầng $L1, L4, L8, L12$ của PhoBERT (\code{concat\_4}) trên câu kiểm thử VLSP 2016 \code{vlsp\_word\_test\_00627}.}
+\label{fig:draft-attn-layers}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{attention/phobert_vlsp_word_test_00627_L12_Hheads_0_2_4_6_8_11_word.png}
+\caption{Phân hóa chức năng giữa 6 đầu chú ý (Heads 0, 2, 4, 6, 8, 11) tại tầng $L12$ của PhoBERT (\code{concat\_4}) trên câu \code{vlsp\_word\_test\_00627}.}
+\label{fig:draft-attn-heads}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+\caption{Đối chiếu bản đồ chú ý tầng $L12$ (trung bình 12 heads, mức từ) giữa PhoBERT (Word) và XLM-RoBERTa (Syllable) trên câu kiểm thử PhoNER\_COVID19 \code{phoner\_word\_test\_00277} (cả hai mô hình dự đoán khớp vàng 100\% cả 5 thực thể).}
+\label{fig:draft-attn-compare}
+\end{figure}
+
+Ba mẫu hình định lượng và trực quan quan trọng được ghi nhận:
+\begin{enumerate}
+    \item \textbf{Hội tụ theo chiều sâu tầng ($L1 \to L4 \to L8 \to L12$):} Trên câu VLSP \code{vlsp\_word\_test\_00627} (Hình~\ref{fig:draft-attn-layers}), entropy chú ý của PhoBERT giảm mạnh từ $2{,}42$\,nats ở $L1$ (phân bố phẳng quanh đường chéo, \textit{sink} ở \code{<s>}/\code{</s>} chỉ $19{,}87\%$) xuống $1{,}76$\,nats ở $L4$ và $1{,}45$\,nats ở $L8$ (hình thành dải cận chéo trái $i \to i-1$ liên kết cụm danh từ liền kề như \code{Tuổi\_Trẻ} $\to$ \code{biên\_tập}, \code{Ly} $\to$ \code{Uyên}), trước khi tập trung mạnh vào đường chéo ở $L12$ (tăng gấp đôi từ $0{,}19$ lên $0{,}39$). Quỹ đạo tương tự cũng xuất hiện ở XLM-R trên \code{phoner\_syllable\_test\_00277} (entropy giảm từ $3{,}14 \to 1{,}46$\,nats; đường chéo $L12$ đạt $0{,}49$).
+    \item \textbf{Chuyên biệt hóa đầu chú ý trong cùng tầng $L12$:} Hình~\ref{fig:draft-attn-heads} cho thấy các đầu chú ý ở $L12$ đảm nhiệm các mẫu hình hoàn toàn khác nhau: \textbf{Head 0} (\textit{sink} $17{,}8\%$) và \textbf{Head 11} bám chặt đường chéo tại token thực thể; \textbf{Head 2} và \textbf{Head 6} tạo dải cột dọc (\textit{vertical anchor}) kéo nhiều token hướng về thực thể trung tâm (\code{Uyên}, \code{Mỹ}); còn \textbf{Head 4} gắn kết ranh giới nội bộ tên người (\code{Ly [I-PER]} $\to$ \code{Uyên [B-PER]}) và nối \code{Uyên} với danh từ nghề nghiệp đứng trước (\code{phóng\_viên}).
+    \item \textbf{Hiện tượng ``hố chú ý'' (\textit{Delimiter Sink}) và giới hạn diễn giải phi nhân quả:} Từ $L4$ đến $L12$, $41\%$--$73\%$ tổng trọng số thô của cả hai mô hình đổ vào \code{<s>}/\code{</s>}. Nổi bật nhất, trên câu PhoNER \code{phoner\_word\_test\_00277} (Hình~\ref{fig:draft-attn-compare}), dù \textbf{cả PhoBERT lẫn XLM-R đều dự đoán đúng 100\% cả 5 thực thể} (\code{448}, \code{thực\_tập\_sinh}, \code{Bệnh\_viện Đà\_Nẵng}, \code{22/6}, \code{17/7}), bản đồ $L12$ của PhoBERT sau khi loại \code{<s>}/\code{</s>} ($43{,}01\%$) vẫn dồn tới \textbf{56\%--74\%} khối lượng còn lại của các token thực thể về dấu chấm cuối câu ``.'' (\code{thực\_tập\_sinh} $\to$ ``.'': $0{,}74$; \code{448} $\to$ ``.'': $0{,}60$; \code{22/6} $\to$ ``.'': $0{,}59$; \code{17/7} $\to$ ``.'': $0{,}56$). Trong khi đó, XLM-R (Syllable) tạo thành các khối cụm nội bộ sắc nét (\code{thực--tập--sinh}, \code{viện--Đà--Nẵng}) và liên kết xa hai mốc thời gian \code{22/6} $\leftrightarrow$ \code{17/7} ($0{,}38$/$0{,}48$). Bằng chứng thực nghiệm trực tiếp này xác nhận cơ chế \textit{no-op delimiter sink} của \citet{clark-etal-2019-bert} và củng cố lập luận không coi bản đồ chú ý là nguyên nhân đủ giải thích quyết định gán nhãn \citep{jain-wallace-2019-attention, wiegreffe-pinter-2019-attention}.
+\end{enumerate}
+
+% ============================================================================
+% PHẦN 6: KẾT LUẬN, GIỚI HẠN VÀ HƯỚNG PHÁT TRIỂN
+% ============================================================================
+\section{Kết luận, Giới hạn và Khả năng Tái tạo}
+\label{sec:conclusion}
+
+\subsection{Tổng kết và Khuyến nghị Triển khai Thực tế}
+Nghiên cứu đã hoàn thành một quy trình thực nghiệm khép kín, nhất quán và kiểm chứng chặt chẽ cho nhánh Mô hình Ngôn ngữ Tiền huấn luyện trên bài toán NER tiếng Việt. Từ 12 thực nghiệm có kiểm soát, 6 kiểm định Paired Bootstrap và các phân tích định tính/chú ý, ba khuyến nghị thực tiễn có căn cứ định lượng được rút ra:
+\begin{enumerate}
+    \item \textbf{Ưu tiên PhoBERT-base-v2 (Word) + \code{concat\_4}} khi triển khai trên miền báo chí/văn bản phổ thông có sẵn bộ tách từ ổn định hoặc khi bị ràng buộc phần cứng (GPU $\le 8$\,GB VRAM): đạt đỉnh \textbf{94,74\% Micro-F1} trên VLSP 2016, nhanh hơn 3,5--4,9 lần và nhẹ VRAM hơn 38--43\% so với XLM-RoBERTa.
+    \item \textbf{Ưu tiên XLM-RoBERTa-base (Syllable)} khi xử lý miền chuyên ngành nhiều từ viết tắt, mã hiệu, tên riêng nước ngoài hoặc văn bản thô không thể đảm bảo chất lượng tách từ: dẫn đầu trên PhoNER\_COVID19 với \textbf{94,11\% Micro-F1} và \textbf{91,45\% Macro-F1} (+2,40\% so với PhoBERT Word).
+    \item \textbf{Tuyệt đối không dùng đầu vào đã tách từ có dấu gạch dưới cho XLM-RoBERTa} và không đánh đồng trọng số tự chú ý cao với nguyên nhân gán nhãn khi giải thích mô hình cho người dùng cuối.
+\end{enumerate}
+
+\subsection{Giới hạn Hiện tại và Hướng Mở rộng}
+Bốn giới hạn khách quan của nghiên cứu được ghi nhận minh bạch: (i)~Mỗi cấu hình được huấn luyện ở một hạt giống cố định (\code{seed=42}) do giới hạn tài nguyên GPU cục bộ, nên các đánh giá bất định thống kê hiện dựa trên Paired Bootstrap theo mẫu kiểm thử thay vì phương sai đa hạt giống; (ii)~Cấu trúc phân loại tuyến tính độc lập (\textit{Softmax token classification}) chưa bổ sung tầng giải mã ràng buộc chuyển tiếp chuỗi CRF ở đầu ra, nên vẫn có thể phát sinh một tỷ lệ rất nhỏ nhãn \code{I-} đơn lẻ sau khi tinh chỉnh (dù đã được chuẩn hóa ở bước giải mã thực thể); (iii)~Độ dài huấn luyện cố định $L_{\max}=256$ gây cắt cụt 2 câu trên XLM-R Word PhoNER (đã được khắc phục ở pha suy luận demo nhờ cửa sổ trượt \code{overlap=16}); và (iv)~Phạm vi bản thảo này tập trung chuyên sâu vào Nhánh 2 (PhoBERT và XLM-RoBERTa), còn phân tích lỗi chéo với BiLSTM-CRF và LLM thuộc báo cáo tổng hợp chung ba thành viên. Hướng mở rộng tự nhiên trong tương lai gồm kết hợp \code{PhoBERT concat\_4 + CRF}, chưng cất tri thức (\textit{knowledge distillation}) từ XLM-R sang PhoBERT để kết hợp ưu thế tốc độ với độ phủ thực thể hiếm, và mở rộng kiểm định đa hạt giống ($3$--$5$ seeds).
+
+\subsection{Hướng dẫn Tái tạo Toàn bộ Kết quả}
+\label{sec:reproducibility}
+
+Toàn bộ mã nguồn, cấu hình YAML, bộ kiểm thử tự động (73 bài test \code{pytest} đạt 100\%), trọng số nén FP16 lưu trữ đám mây và kịch bản sinh biểu đồ của Nhánh 2 đều có thể tái tạo trực tiếp từ kho dự án:
+\begin{itemize}
+    \item \textbf{Tải dữ liệu chuẩn hóa và 3 checkpoint FP16 chính thức của Nhánh 2} (\code{exp10\_phobert\_vlsp\_concat4}, \code{exp15\_phobert\_phoner\_word}, \code{exp17\_xlmr\_\allowbreak phoner\_syllable}):
+    \begin{center}\code{bash data/download\_data.sh}\end{center}
+    \item \textbf{Tái tạo đánh giá chính thức, kiểm định Paired Bootstrap và bản đồ chú ý:}
+    \begin{center}\code{bash scripts/reproduce\_tv2\_pretrained.sh --eval-only}\end{center}
+    \item \textbf{Kiểm chứng 100\% tính nhất quán giữa toàn bộ số liệu báo cáo và tệp JSON gốc:}
+    \begin{center}\code{python scripts/verify\_latex\_tv2.py} \quad và \quad \code{python scripts/reproduce\_main\_table.py}\end{center}
+    \item \textbf{Tái tạo 4 biểu đồ 300-DPI mới của bản thảo nghiên cứu này:}
+    \begin{center}\code{python scripts/generate\_tv2\_draft\_charts.py}\end{center}
+\end{itemize}
+
+\bibliographystyle{acl_natbib}
+\bibliography{references}
+
+\end{document}
