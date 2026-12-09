@@ -2,13 +2,11 @@
 \label{sec:intro}
 
 \subsection{Động lực nghiên cứu}
-Nhận dạng thực thể có tên (\textit{Named Entity Recognition} -- NER) là bài toán nền tảng trong xử lý ngôn ngữ tự nhiên, đóng vai trò trích xuất các thực thể mang thông tin định danh (như tên người, tổ chức, địa điểm, hay triệu chứng dịch tễ) từ văn bản phi cấu trúc. Khác với các ngôn ngữ biến hình dùng khoảng trắng làm ranh giới từ như tiếng Anh, tiếng Việt là ngôn ngữ đơn lập và phân tích tính, trong đó khoảng trắng chỉ đóng vai trò phân tách âm tiết (\textit{syllable}) thay vì từ vựng (\textit{word}). Đặc trưng này tạo ra thách thức lớn về xác định biên thực thể (\textit{boundary ambiguity}) và hiện tượng từ ngoài từ điển (\textit{Out-of-Vocabulary} -- OOV), đặc biệt trong các miền chuyên biệt như thông tin dịch tễ COVID-19 \citep{truong-etal-2021-covid}.
-
-Trong dự án này, nhóm thực hiện nghiên cứu đối chiếu toàn diện ba hướng tiếp cận tiêu biểu cho bài toán NER tiếng Việt trên hai bộ dữ liệu chuẩn là PhoNER\_COVID19 \citep{truong-etal-2021-covid} và VLSP 2016 \citep{nguyen2016vlsp}:
+Nhận dạng thực thể có tên (\textit{Named Entity Recognition} -- NER) trích xuất các thực thể định danh (tên người, tổ chức, địa điểm, triệu chứng dịch tễ) từ văn bản phi cấu trúc. Vì tiếng Việt là ngôn ngữ đơn lập có khoảng trắng tách âm tiết thay vì từ vựng, bài toán đối mặt với nhập nhằng ranh giới từ ghép và từ ngoài từ điển (OOV), đặc biệt ở miền y tế \citep{truong-etal-2021-covid}. Nhóm đối chiếu toàn diện ba thế hệ mô hình NER tiếng Việt trên PhoNER\_COVID19 \citep{truong-etal-2021-covid} và VLSP 2016 \citep{nguyen2016vlsp}:
 \begin{enumerate}
-    \item \textbf{Nhánh 1 (Mô hình gán nhãn chuỗi truyền thống):} Tự cài đặt từ đầu kiến trúc \textbf{BiLSTM-CRF} kết hợp biểu diễn ký tự (Char-CNN / Char-LSTM) và quy hoạch động \citep{lample-etal-2016-neural, ma-hovy-2016-end}.
-    \item \textbf{Nhánh 2 (Mô hình ngôn ngữ tiền huấn luyện -- PLM):} Tinh chỉnh các mô hình Transformer đơn ngữ và đa ngữ gồm PhoBERT và XLM-RoBERTa.
-    \item \textbf{Nhánh 3 (Mô hình ngôn ngữ lớn -- LLM):} Học trong ngữ cảnh (\textit{In-Context Learning}) ở chế độ Zero-shot và Few-shot không cập nhật trọng số.
+    \item \textbf{Nhánh 1 (Gán nhãn chuỗi truyền thống):} Tự cài đặt từ đầu \textbf{BiLSTM-CRF} kết hợp biểu diễn ký tự (Char-CNN / Char-LSTM) \citep{lample-etal-2016-neural, ma-hovy-2016-end}.
+    \item \textbf{Nhánh 2 (Mô hình tiền huấn luyện -- PLM):} Tinh chỉnh PhoBERT và XLM-RoBERTa.
+    \item \textbf{Nhánh 3 (Mô hình ngôn ngữ lớn -- LLM):} Học trong ngữ cảnh Zero-shot và Few-shot không cập nhật trọng số.
 \end{enumerate}
 
 \subsection{Phát biểu bài toán hình thức}
@@ -21,9 +19,8 @@ tương ứng với $|\mathcal{Y}| = 21$ nhãn trên PhoNER\_COVID19 và $|\math
 Mô hình cần dự đoán chuỗi nhãn $\hat{\mathbf{y}} \in \mathcal{Y}^n$ hợp lệ theo BIO, từ đó khôi phục tập thực thể $\hat{\mathcal{E}} = \{(s_k, e_k, c_k)\}$; chất lượng được đo bằng \textbf{Entity-level $\text{F}_1$} (khớp chính xác đồng thời hai biên và loại thực thể; phát biểu đầy đủ ở Phụ lục~\ref{app:setup}).
 
 \subsection{Đóng góp chính}
-Các đóng góp chính của nghiên cứu gồm:
 \begin{itemize}
-    \item \textbf{Tự cài đặt từ đầu và kiểm chứng kiến trúc BiLSTM-Char-CRF:} Xây dựng trọn vẹn bộ từ điển, đệm động có mặt nạ, hai tầng trích xuất ký tự (\texttt{Char-CNN}, \texttt{Char-LSTM}) và tầng quy hoạch động \texttt{CRF} (\textit{Forward log-sum-exp} và \textit{BIO-Constrained Viterbi}) trên PyTorch; tiến hành thí nghiệm cắt bỏ có kiểm soát và tinh chỉnh siêu tham số trên tập thẩm định.
-    \item \textbf{Đối chiếu công bằng ba thế hệ mô hình và hai đơn vị biểu diễn tiếng Việt:} Đánh giá đồng nhất trên cùng giao thức \textit{Entity-level} $\text{F}_1$, tọa độ ký tự thống nhất (\textit{Char-Unified} $\text{F}_1$) và kiểm định ý nghĩa thống kê \textit{Paired Bootstrap} giữa mức từ (\textit{word}) và mức âm tiết (\textit{syllable}) trên cả PhoNER\_COVID19 và VLSP 2016.
-    \item \textbf{Phân tích lỗi chuyên sâu và hệ thống trình diễn tái tạo được:} Phân loại lỗi theo biên thực thể, nhập nhằng ngữ cảnh (\texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION}), trực quan hóa bản đồ chú ý Transformer và đóng gói giao diện suy luận chuẩn hóa cho cả ba nhánh.
+    \item \textbf{Tự cài đặt BiLSTM-Char-CRF từ đầu:} Xây dựng trọn vẹn mô hình (Char-CNN/Char-LSTM, Forward và BIO-Viterbi CRF) trên PyTorch kèm thí nghiệm cắt bỏ và tinh chỉnh trên tập Dev.
+    \item \textbf{Đối chiếu ba thế hệ mô hình và hai đơn vị biểu diễn:} Đánh giá đồng nhất giữa mức từ và mức âm tiết trên PhoNER\_COVID19 và VLSP 2016 bằng \textit{Entity-level} $\text{F}_1$, \textit{Char-Unified} $\text{F}_1$ và kiểm định \textit{Paired Bootstrap}.
+    \item \textbf{Phân tích lỗi chuyên sâu và tái tạo một lệnh:} Phân loại lỗi chéo, trực quan hóa bản đồ chú ý Transformer và đóng gói ứng dụng trình diễn cùng kịch bản tái tạo cho cả ba nhánh.
 \end{itemize}
