@@ -8,10 +8,10 @@ NER tiếng Việt chủ yếu dựa trên hai cuộc thi chung VLSP 2016 và VL
 \citep{nguyen2016vlsp,nguyen2018vlsp}, với các loại thực thể tổng quát trên văn bản tin tức.
 PhoNER\_COVID19 \citep{truong-etal-2021-covid} là tập dữ liệu chuyên miền về hồ sơ bệnh nhân
 COVID-19 với 10 loại thực thể, khoảng 35 nghìn thực thể trên 10 nghìn câu, có cả bản mức âm tiết
-và bản mức từ (tách bằng RDRSegmenter \citep{nguyen2018rdr} của VnCoreNLP \citep{vu2018vncorenlp}).
+và bản mức từ (tách bằng RDRSegmenter, \citealt{nguyen2018rdr}; thuộc VnCoreNLP, \citealt{vu2018vncorenlp}).
 Nhóm tác giả đã đánh giá BiLSTM-CNN-CRF \citep{ma-hovy-2016-end}, XLM-R \citep{conneau2020xlmr} và
 PhoBERT \citep{nguyen2020phobert}; PhoBERT$_{\text{large}}$ mức từ đạt 94,5\% micro-F1 và lỗi khó nhất
-là nhập nhằng \textsc{location}/\textsc{organization}. ViT5 \citep{phan2022vit5} xem NER là bài toán
+là nhập nhằng \texttt{LOCATION}/\texttt{ORGANIZATION}. ViT5 \citep{phan2022vit5} xem NER là bài toán
 sinh văn bản và đạt 94,5\%.
 
 \paragraph{NER bằng mô hình ngôn ngữ lớn.}
@@ -23,7 +23,7 @@ nhận thấy GPT-4 gán nhãn sơ bộ chưa đủ chính xác, và nhóm chưa
 trong ngữ cảnh trên PhoNER\_COVID19.
 
 \paragraph{Vị trí của nghiên cứu này.}
-Nhóm đặt Gemini \citep{google2026gemini} (không mẫu và vài mẫu) cạnh các mô hình có giám sát dưới cùng cách
+Nhóm đặt Gemini \citep{google2026gemini} ở hai chế độ không mẫu và vài mẫu cạnh các mô hình có giám sát dưới cùng cách
 chấm mức thực thể nghiêm ngặt. Khác GPT-NER, mô hình trả về danh sách thực thể kèm loại, được căn về
 token bằng một thủ tục tất định (Mục~\ref{sec:method-llm}). Nhóm cũng kiểm tra liệu LLM có theo được các
 quy ước phụ thuộc ngữ cảnh của bộ dữ liệu chỉ từ câu lệnh và vài câu mẫu hay không.

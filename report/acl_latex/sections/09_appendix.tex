@@ -38,6 +38,22 @@ BM25 & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,00 & 0
 \paragraph{Nhiễu nhãn trên tập con 100 câu.}
 Hai thực thể không mô hình nào nhận đúng đều có thể tranh cãi: \textit{khoang tàu Livitras} được gán \texttt{LOCATION} cho cả cụm, còn \textit{69} trong ``\textit{bệnh\_nhân 69 tuổi}'' được gán \texttt{PATIENT\_ID}. Ở câu \texttt{phoner\_word\_test\_01494}, \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn vàng \texttt{O} dù các thực thể chứa cụm này được gán \texttt{LOCATION} ở 349 vị trí khác trên train+test.
 
+\paragraph{Mẫu câu lệnh đầy đủ gửi cho Gemini (\texttt{prompt\_templates.py}).}
+\begin{quote}\small
+\textbf{System:} \texttt{You are an expert annotator of Vietnamese named entities in COVID-19 news sentences. You follow the annotation guidelines exactly and answer with JSON only.}
+
+\textbf{User:} \texttt{Task: find all named entities in the Vietnamese sentence and label each with one of the types below.}
+
+\textbf{Entity types:} (10 định nghĩa viết lại theo \citealt{truong-etal-2021-covid} và đối chiếu tập huấn luyện):
+\texttt{PATIENT\_ID} (chỉ mã số, không gồm ``bệnh nhân''), \texttt{NAME}, \texttt{AGE} (chỉ con số gắn với người cụ thể, bỏ ``tuổi''), \texttt{GENDER} (gắn với người cụ thể), \texttt{JOB} (gắn với người cụ thể), \texttt{LOCATION} (địa chỉ và bệnh viện/tổ chức nơi bệnh nhân có mặt), \texttt{ORGANIZATION} (tổ chức đóng vai trò chủ thể hành động), \texttt{SYMPTOM\_AND\_DISEASE} (triệu chứng/bệnh nền đầy đủ mức độ), \texttt{TRANSPORTATION} (chỉ số hiệu chuyến bay, biển kiểm soát), \texttt{DATE} (bỏ ``ngày'').
+
+\textbf{Rules:} (1) Chép nguyên văn từ câu nguồn; (2) Không chồng lấn, không lồng nhau, ưu tiên cụm dài; (3) Liệt kê mỗi thực thể phân biệt đúng một lần; (4) Chỉ dùng 10 nhãn trên, trả danh sách rỗng nếu không có.
+
+\textbf{Format:} \texttt{\{"entities": [\{"text": "<exact text>", "type": "<TYPE>"\}]\}}
+
+\textbf{Examples} ($k$ cặp \texttt{Sentence: ... / Output: \{...\}} theo \texttt{random} hoặc \texttt{BM25}) $\rightarrow$ \texttt{Sentence: <câu kiểm thử> / Output:}
+\end{quote}
+
 \section{Chi tiết dữ liệu và thiết lập huấn luyện}
 \label{app:setup}
 
@@ -69,7 +85,7 @@ Do tập kiểm thử gốc của VLSP 2016 không công khai rộng rãi, nhóm
 \paragraph{Cấu hình siêu tham số và phần cứng.}
 \begin{itemize}
     \item \textbf{Nhánh 1 (BiLSTM \& BiLSTM-Char-CRF):} Vector nhúng từ $d_w = 100$ học từ đầu, biểu diễn ký tự Char-LSTM hai chiều ($d_{\text{char}} = 30$, $50\text{d}\times 2 = 100\text{d}$; cấu hình tối ưu sau tinh chỉnh) hoặc Char-CNN ($50$/$100$ bộ lọc $k = 3$), BiLSTM 1 tầng hai chiều ($2d_h = 256$), dropout $0{,}5$, tầng CRF kèm giải mã Viterbi ràng buộc BIO, batch size $32$, tối ưu bằng \texttt{AdamW} ($\eta = 10^{-3}$, weight decay $10^{-5}$), bộ giảm tốc độ học \texttt{ReduceLROnPlateau} (hệ số $0{,}5$, patience $2$), cắt gradient $5{,}0$ và dừng sớm với patience $5$ trong tối đa $30$ epoch (\texttt{seed=42}). Toàn bộ Nhánh 1 được huấn luyện trên GPU NVIDIA RTX 4050 Laptop (6\,GB VRAM), đỉnh VRAM đo được là \textbf{125--168\,MB} trên các lượt có bật theo dõi bộ nhớ (nhẹ hơn 35--80 lần so với PLM), với thời gian huấn luyện \textbf{3,9--44,5 phút/lượt} tùy cấu hình và tập dữ liệu (bản tối ưu trên PhoNER\_COVID19 mất 23,9 phút).
-    \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Toàn bộ 12 lượt thực nghiệm của Nhánh 2 được huấn luyện trên cùng một GPU NVIDIA GeForce RTX 4060 Laptop (8 GB VRAM chuyên dụng, PyTorch CUDA kèm \textit{Mixed Precision} AMP) với hạt giống cố định \texttt{seed=42}, độ dài chuỗi tối đa $L_{\max} = 256$, \texttt{batch\_size = 32}, tối ưu bằng \texttt{AdamW} ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, \textit{weight decay} $= 0{,}01$, không suy giảm trên \texttt{bias}/\texttt{LayerNorm}), ấm dần (\textit{warmup}) $10\%$, \textit{classifier dropout} $= 0{,}2$ và cắt gradient $1{,}0$. Trên VLSP 2016, các thí nghiệm chạy trong 4 epoch (\textit{early stopping patience} $= 2$); trên PhoNER\_COVID19, các thí nghiệm chạy trong 6 epoch (\textit{patience} $= 3$). Ghi nhận đỉnh bộ nhớ GPU (\texttt{torch.cuda.max\_memory\_allocated}): PhoBERT tinh chỉnh toàn phần tiêu thụ $4.482,4$--$6.765,5$\,MB ($286,1$--$902,9$\,s/lượt), còn XLM-R tiêu thụ $7.249,5$--$10.563,2$\,MB ($1.479,8$--$3.577,1$\,s/lượt; mức vượt 8 GB xảy ra do cơ chế tràn sang bộ nhớ GPU chia sẻ của trình điều khiển Windows khi bộ từ điển 250K và độ dài chuỗi từ phụ tăng cao).
+    \item \textbf{Nhánh 2 (PhoBERT \& XLM-R):} Toàn bộ 12 lượt thực nghiệm của Nhánh 2 được huấn luyện trên cùng một GPU NVIDIA GeForce RTX 4060 Laptop (8 GB VRAM chuyên dụng, PyTorch CUDA kèm \textit{Mixed Precision} AMP) với hạt giống cố định \texttt{seed=42}, độ dài chuỗi tối đa $L_{\max} = 256$, \texttt{batch\_size = 32}, tối ưu bằng \texttt{AdamW} ($\eta_{\text{enc}} = 2\times 10^{-5}$, $\eta_{\text{cls}} = 10^{-4}$, \textit{weight decay} $= 0{,}01$, không suy giảm trên \texttt{bias}/\texttt{LayerNorm}), ấm dần (\textit{warmup}) $10\%$, \textit{classifier dropout} $= 0{,}2$ và cắt gradient $1{,}0$. Trên VLSP 2016, các thí nghiệm chạy trong 4 epoch (\textit{early stopping patience} $= 2$); trên PhoNER\_COVID19, các thí nghiệm chạy trong 6 epoch (\textit{patience} $= 3$). Ghi nhận đỉnh bộ nhớ GPU (\texttt{torch.cuda.max\_memory\_allocated}): PhoBERT tinh chỉnh toàn phần tiêu thụ 4.482,4--6.765,5\,MB (286,1--902,9\,s/lượt), còn XLM-R tiêu thụ 7.249,5--10.563,2\,MB (1.479,8--3.577,1\,s/lượt; mức vượt 8 GB xảy ra do cơ chế tràn sang bộ nhớ GPU chia sẻ của trình điều khiển Windows khi bộ từ điển 250K và độ dài chuỗi từ phụ tăng cao).
 \end{itemize}
 
 \paragraph{Khó khăn kỹ thuật đã giải quyết.}
@@ -91,12 +107,26 @@ Từ chuỗi nhãn $\hat{\mathbf{y}}$, hệ thống khôi phục tập hợp cá
 \section{Nhánh 1 (BiLSTM-CRF): chi tiết bổ sung}
 \label{app:branch1}
 
-\begin{figure*}[t]
+\begin{table}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{bilstm_crf_architecture.pdf}
-\caption{Kiến trúc mô hình BiLSTM-CharLSTM-CRF tự cài đặt từ đầu cho bài toán NER tiếng Việt (Nhánh 1).}
-\label{fig:bilstm-arch}
-\end{figure*}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Cấu hình cắt bỏ (PhoNER, Word)} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\midrule
+BiLSTM thuần (Softmax)                 & 86,61 & 89,71 & 88,13 & 83,00 \\
++ Char-CNN ($d_c=50$)                  & 90,23 & 91,13 & 90,68 & 86,30 \\
++ Char-LSTM ($d_c=100$)                & 90,88 & 91,14 & 91,01 & 87,29 \\
++ CRF (không Char)                     & 91,22 & 89,96 & 90,59 & 85,23 \\
++ Char-CNN ($d_c=50$) + CRF            & 93,09 & 92,48 & 92,79 & 88,92 \\
++ Char-CNN ($d_c=100$) + CRF           & 92,67 & 92,58 & 92,63 & 88,81 \\
+\textbf{+ Char-LSTM ($d_c=100$) + CRF} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} \\
+\bottomrule
+\end{tabular}
+\caption{Chi tiết Test Precision, Test Recall, Micro-F1 và Macro-F1 (\%) cho thí nghiệm cắt bỏ Nhánh 1 trên PhoNER\_COVID19 mức từ (\texttt{seed=42}).}
+\label{tab:bilstm-ablation-pr}
+\end{table}
 
 \paragraph{Tầng biểu diễn từ và ký tự.}
 Với chuỗi đầu vào $\mathbf{x} = (x_1, x_2, \dots, x_n)$, mỗi token $x_i$ được ánh xạ sang vector nhúng từ $\mathbf{e}^{\text{word}}(x_i) \in \mathbb{R}^{d_w}$ ($d_w = 100$) thông qua bảng tra cứu học trực tiếp từ tập huấn luyện, trong đó token đệm \texttt{<PAD>} có chỉ số $0$ (\texttt{padding\_idx=0}) và các từ ngoài từ điển được gán về \texttt{<UNK>}. Để xử lý hiện tượng từ hiếm (OOV) và tận dụng hình thái viết hoa hoặc cấu trúc số của thực thể tiếng Việt (ví dụ tên riêng, mã bệnh nhân), vector từ được ghép nối với vector biểu diễn cấp ký tự $\mathbf{e}^{\text{char}}(x_i) \in \mathbb{R}^{d_c}$ trích xuất từ \texttt{char\_encoder.py} (hỗ trợ cả \textbf{Char-CNN} với $d_{\text{char}}=30$, $50$ hoặc $100$ bộ lọc kích thước $k=3$ kèm \textit{Max-Pooling} che ký tự đệm, và \textbf{Char-LSTM} hai chiều $50\text{d}\times 2 \Rightarrow d_c=100$, cùng mặt nạ triệt tiêu hoàn toàn các token đệm về $0$ bằng \texttt{torch.where}):
@@ -115,7 +145,7 @@ với tổng kích thước ẩn $2d_h = 256$. Một tầng chiếu tuyến tín
 Từ Bảng~\ref{tab:bilstm-ablation}, có thể rút ra ba nhận xét kỹ thuật chính:
 \begin{enumerate}
     \item \textbf{Đóng góp bổ trợ của biểu diễn ký tự và tầng CRF:} So với mô hình cơ sở BiLSTM thuần (88,13\% Micro-F1), việc bổ sung riêng tầng \textbf{Char-CNN} giúp tăng \textbf{+2,55\%} Micro-F1 và \textbf{+3,30\%} Macro-F1; đặc biệt trên lớp tên riêng \texttt{NAME} (nhiều từ ngoài từ điển), F1 nhảy vọt từ 67,58\% lên 89,22\% (+21,64\%) nhờ khai thác quy luật viết hoa và cấu trúc âm tiết. Ngược lại, bổ sung riêng tầng \textbf{CRF} giúp tăng \textbf{+2,46\%} Micro-F1, tập trung cải thiện mạnh các thực thể dài đa token như \texttt{ORGANIZATION} (75,02\% $\to$ 83,23\%, +8,21\%) và \texttt{LOCATION} (88,18\% $\to$ 91,08\%), đồng thời khi kết hợp giải mã Viterbi có ràng buộc BIO hợp lệ đã giảm số chuyển tiếp BIO bất hợp lệ trên tập kiểm thử từ \textbf{380 lỗi} (Softmax) xuống tuyệt đối \textbf{0 lỗi}.
-    \item \textbf{So sánh Char-LSTM và Char-CNN khi kiểm soát cùng số chiều ($d_c = 100$):} Khi kết hợp đầy đủ với CRF, kiến trúc \textbf{BiLSTM-CharLSTM-CRF} \citep{lample-etal-2016-neural} đạt đỉnh \textbf{93,07\% Micro-F1} và \textbf{89,70\% Macro-F1}, vượt cả \textbf{BiLSTM-CharCNN-CRF} ($d_c=50$: +0,28\%, $p=0{,}090$) lẫn \textbf{BiLSTM-CharCNN-CRF} tăng lên cùng chiều $d_c=100$ (+0,45\% Micro-F1, khoảng tin cậy 95\% $[+0{,}11\%, +0{,}77\%]$, \textbf{$p=0{,}008 < 0{,}05$} qua kiểm định \textit{Paired Bootstrap} 1.000 lần). Đồng thời, khi bỏ CRF, Char-LSTM cũng vượt Char-CNN (+0,33\% Micro-F1 và +0,99\% Macro-F1), và việc bổ sung CRF lên trên BiLSTM+Char-LSTM mang lại mức tăng ròng +2,06\% Micro-F1. Kết quả chứng minh lợi thế của Char-LSTM đến từ khả năng mô hình hóa phụ thuộc tuần tự tiền tố--hậu tố trên từ ghép nối gạch dưới và mã dịch tễ, chứ không đơn thuần do số chiều lớn hơn.
+    \item \textbf{So sánh Char-LSTM và Char-CNN khi kiểm soát cùng số chiều ($d_c = 100$):} Khi kết hợp đầy đủ với CRF, kiến trúc \textbf{BiLSTM-CharLSTM-CRF} \citep{lample-etal-2016-neural} đạt đỉnh \textbf{93,07\% Micro-F1} và \textbf{89,70\% Macro-F1}, vượt cả \textbf{BiLSTM-CharCNN-CRF} ($d_c=50$: +0,28\%, $p=0{,}090$) lẫn \textbf{BiLSTM-CharCNN-CRF} tăng lên cùng chiều $d_c=100$ (+0,45\% Micro-F1, khoảng tin cậy 95\% $[+0{,}11\%, +0{,}77\%]$, $\boldsymbol{p=0{,}008 < 0{,}05}$ qua kiểm định \textit{Paired Bootstrap} 1.000 lần). Đồng thời, khi bỏ CRF, Char-LSTM cũng vượt Char-CNN (+0,33\% Micro-F1 và +0,99\% Macro-F1), và việc bổ sung CRF lên trên BiLSTM+Char-LSTM mang lại mức tăng ròng +2,06\% Micro-F1. Kết quả chứng minh lợi thế của Char-LSTM đến từ khả năng mô hình hóa phụ thuộc tuần tự tiền tố--hậu tố trên từ ghép nối gạch dưới và mã dịch tễ, chứ không đơn thuần do số chiều lớn hơn.
     \item \textbf{Cộng hưởng toàn kiến trúc:} Kết hợp đồng thời cả hai thành phần đem lại mức tăng \textbf{+4,94\% Micro-F1} và \textbf{+6,70\% Macro-F1} so với BiLSTM thuần, xấp xỉ tổng đóng góp độc lập của từng thành phần, khẳng định đặc trưng hình thái cấp ký tự và ràng buộc cấu trúc chuỗi nhãn mang thông tin trực giao nhau.
 \end{enumerate}
 
@@ -129,21 +159,21 @@ Cả ba trục đều cho đường cong hiệu năng dạng hình chuông rõ r
 \small
 \begin{tabular}{llcccc}
 \toprule
-\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Dev F1} & \textbf{Loss} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
+\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Dev F1} & \textbf{Test Loss} & \textbf{Micro-F1} & \textbf{Macro-F1} \\
 \midrule
 \multirow{3}{*}{LR ($\eta$)}
   & $5\times 10^{-4}$          & 92,82 & 2,65 & 92,17 & 87,98 \\
-  & \textbf{$1\times 10^{-3}$*} & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & $\mathbf{1\times 10^{-3}}$* & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
   & $2\times 10^{-3}$          & 93,63 & 2,56 & 92,84 & 89,67 \\
 \midrule
 \multirow{3}{*}{Dropout}
   & $0{,}3$                    & 93,22 & 3,42 & 92,46 & 88,92 \\
-  & \textbf{$0{,}5$*}          & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & \textbf{0,5*}              & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
   & $0{,}6$                    & 93,26 & 2,17 & 92,58 & 89,09 \\
 \midrule
 \multirow{3}{*}{$2d_h$}
   & $128$                      & 93,17 & 2,27 & 92,28 & 88,09 \\
-  & \textbf{$256$*}            & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
+  & \textbf{256*}              & \textbf{93,67} & 2,42 & \textbf{93,07} & \textbf{89,70} \\
   & $512$                      & 93,65 & 2,86 & 92,87 & 89,62 \\
 \bottomrule
 \end{tabular}
@@ -199,7 +229,7 @@ Cả ba trục đều cho đường cong hiệu năng dạng hình chuông rõ r
 \paragraph{So sánh mức từ (Word) và mức âm tiết (Syllable) trên hai tập dữ liệu.}
 Để thực hiện phần mở rộng đánh giá ảnh hưởng của đơn vị biểu diễn tiếng Việt lên mô hình truyền thống, nhóm huấn luyện cấu hình tối ưu BiLSTM-CharLSTM-CRF trên cả hai mức từ và mức âm tiết của PhoNER\_COVID19 (3.000 câu test) và VLSP 2016 (1.872 câu test) với cùng \texttt{seed=42} (Bảng~\ref{tab:main-results}; chi tiết ở Bảng~\ref{tab:bilstm-granularity} và Hình~\ref{fig:bilstm-granularity}, Phụ lục~\ref{app:branch1}).
 
-Kết quả cho thấy \textbf{mức từ cải thiện nhất quán so với mức âm tiết nhưng mức độ ý nghĩa thống kê phụ thuộc chặt vào chất lượng tách từ}: trên \textbf{VLSP 2016}, mức từ vượt mạnh \textbf{+2,01\% Micro-F1} (95\% CI $[+0{,}87\%, +3{,}22\%]$, \textbf{$p < 0{,}001$}) và +1,59\% Macro-F1; trong khi trên \textbf{PhoNER\_COVID19}, khi quy đổi về cùng hệ tọa độ ký tự chuẩn hóa (\textit{Char-Unified} $\text{F}_1$), khoảng cách thu hẹp còn +0,28\% (93,01\% vs. 92,73\%, $p = 0{,}114$, chưa đạt ý nghĩa thống kê ở ngưỡng $0{,}05$). Sự chênh lệch này xuất phát từ ba cơ chế: (i) dữ liệu mức từ của \textbf{VLSP 2016} được tách từ thủ công chuẩn vàng (\textit{gold segmentation}, không có lỗi tách từ), còn bản mức từ của \textbf{PhoNER\_COVID19} dùng bộ tách từ tự động \texttt{RDRSegmenter} nên chịu nhiễu biên từ trên miền y tế; (ii) tách từ giúp rút ngắn độ dài chuỗi trung bình (~20\%, từ 36,12 xuống 28,56 token trên PhoNER và 27,04 xuống 22,79 token trên VLSP), giảm gánh nặng lưu giữ ngữ cảnh xa của BiLSTM; và (iii) ranh giới từ ghép (\texttt{Bệnh\_viện}, \texttt{Bộ\_Y\_tế}) tạo tín hiệu biên rõ rệt cho tầng CRF ở các thực thể dài đa âm tiết như \texttt{ORG} trên VLSP (+5,71\%), \texttt{PER} (+2,42\%) và \texttt{TRANSPORTATION} (+2,90\%).
+Kết quả cho thấy \textbf{mức từ cải thiện nhất quán so với mức âm tiết nhưng mức độ ý nghĩa thống kê phụ thuộc chặt vào chất lượng tách từ}: trên \textbf{VLSP 2016}, mức từ vượt mạnh \textbf{+2,01\% Micro-F1} (95\% CI $[+0{,}87\%, +3{,}22\%]$, $\boldsymbol{p < 0{,}001}$) và +1,59\% Macro-F1; trong khi trên \textbf{PhoNER\_COVID19}, khi quy đổi về cùng hệ tọa độ ký tự chuẩn hóa (\textit{Char-Unified} $\text{F}_1$), khoảng cách thu hẹp còn +0,28\% (93,01\% vs. 92,73\%, $p = 0{,}114$, chưa đạt ý nghĩa thống kê ở ngưỡng $0{,}05$). Sự chênh lệch này xuất phát từ ba cơ chế: (i) dữ liệu mức từ của \textbf{VLSP 2016} được tách từ thủ công chuẩn vàng (\textit{gold segmentation}, không có lỗi tách từ), còn bản mức từ của \textbf{PhoNER\_COVID19} dùng bộ tách từ tự động \texttt{RDRSegmenter} nên chịu nhiễu biên từ trên miền y tế; (ii) tách từ giúp rút ngắn độ dài chuỗi trung bình ($\approx 20\%$, từ 36,12 xuống 28,56 token trên PhoNER và 27,04 xuống 22,79 token trên VLSP), giảm gánh nặng lưu giữ ngữ cảnh xa của BiLSTM; và (iii) ranh giới từ ghép (\texttt{Bệnh\_viện}, \texttt{Bộ\_Y\_tế}) tạo tín hiệu biên rõ rệt cho tầng CRF ở các thực thể dài đa âm tiết như \texttt{ORG} trên VLSP (+5,71\%), \texttt{PER} (+2,42\%) và \texttt{TRANSPORTATION} (+2,90\%).
 
 \paragraph{Phân tích lỗi đặc trưng trên nhóm thực thể hiếm và khó.}
 Phân loại toàn bộ sự kiện lỗi của BiLSTM-CharLSTM-CRF (mức từ) theo hệ 5 nhóm thống nhất với Mục~\ref{sec:analysis-cross} cho thấy: trên PhoNER\_COVID19 (1.166 lỗi; Bảng~\ref{tab:cross-errors}), \textbf{bỏ sót} chiếm cao nhất (417 ca; 35,8\%), tiếp đến là sai biên (333 ca; 28,6\%), dự đoán thừa (246 ca; 21,1\%), nhầm loại đúng biên (129 ca; 11,1\%) và sai cả biên lẫn loại (41 ca; 3,5\%); cặp nhập nhằng theo vai trò ngữ cảnh \texttt{ORGANIZATION}$\leftrightarrow$\texttt{LOCATION} chiếm tới \textbf{72,9\%} tổng ca nhầm nhãn có chồng lấn (124/170 ca, trong đó \texttt{ORGANIZATION}$\to$\texttt{LOCATION} là 88 ca). Trên VLSP 2016 (191 lỗi; Bảng~\ref{tab:cross-errors}), sai biên (55 ca; 28,8\%) và nhầm loại có chồng lấn (53 ca gồm 33 nhầm loại đúng biên và 20 sai cả biên lẫn loại; 27,7\%) là hai nguồn lỗi lớn nhất, với \texttt{ORG}$\leftrightarrow$\texttt{LOC} chiếm \textbf{66,0\%} (35/53 ca). Bảng~\ref{tab:bilstm-rare-errors} (Phụ lục~\ref{app:branch1}) minh họa các ví dụ lỗi tiêu biểu ở nhóm thực thể hiếm và khó của mô hình truyền thống.
@@ -218,11 +248,7 @@ Với chuỗi đầu vào sau mã hóa có độ dài $L$, encoder Transformer t
     \item \texttt{mean\_4}: trung bình cộng 4 tầng ẩn cuối $\mathbf{z}_t = \frac{1}{4}\sum_{l=M-3}^{M} \mathbf{h}_t^{(l)} \in \mathbb{R}^{H}$;
     \item \texttt{weighted}: tổ hợp tuyến tính có trọng số học được trên toàn bộ $M+1$ tầng $\mathbf{z}_t = \sum_{l=0}^{M} \alpha_l \mathbf{h}_t^{(l)}$ với $\alpha_l = \text{softmax}(\mathbf{w})_l$.
 \end{itemize}
-Vector biểu diễn $\mathbf{z}_t \in \mathbb{R}^{D}$ ($D=4H=3.072$ với \texttt{concat\_4} và $D=H=768$ với ba chiến lược còn lại) đi qua tầng phân loại (\textit{classification head}) gồm lớp điều chuẩn \textit{Dropout} ($p=0{,}2$) và một phép chiếu tuyến tính $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$ (bổ sung 6.921 tham số ở chế độ \texttt{last} hoặc 27.657 tham số ở chế độ \texttt{concat\_4} trên VLSP 9 nhãn). Mô hình tối ưu hàm mất mát \textit{Cross-Entropy} bỏ qua toàn bộ vị trí mang nhãn $-100$:
-\begin{equation}
-    \mathcal{L}_{\text{PLM}} = -\frac{1}{|\Omega|} \sum_{t \in \Omega} \log \frac{\exp(o_{t, \tilde{y}_t})}{\sum_{c=1}^{|\mathcal{Y}|} \exp(o_{t, c})},
-\end{equation}
-với $\Omega = \{t \in \{1, \dots, L\} \mid \tilde{y}_t \neq -100\}$ là tập các vị trí từ phụ đầu tiên hợp lệ.
+Vector biểu diễn $\mathbf{z}_t \in \mathbb{R}^{D}$ ($D=4H=3.072$ với \texttt{concat\_4} và $D=H=768$ với ba chiến lược còn lại) đi qua tầng phân loại (\textit{classification head}) gồm lớp điều chuẩn \textit{Dropout} ($p=0{,}2$) và một phép chiếu tuyến tính $\mathbf{o}_t = \mathbf{W}\mathbf{z}_t + \mathbf{b} \in \mathbb{R}^{|\mathcal{Y}|}$ (bổ sung 6.921 tham số ở chế độ \texttt{last} hoặc 27.657 tham số ở chế độ \texttt{concat\_4} trên VLSP 9 nhãn), tối ưu hàm mất mát \textit{Cross-Entropy} $\mathcal{L}_{\text{PLM}}$ trên các vị trí từ phụ đầu tiên hợp lệ ($\tilde{y}_t \neq -100$) như đã trình bày ở Mục~\ref{sec:method-plm}.
 
 \paragraph{Chiến lược đóng băng (\textit{Freezing}) và Tinh chỉnh (\textit{Fine-tuning}).}
 Để khảo sát mức độ thích nghi biểu diễn từ miền tiền huấn luyện sang bài toán NER, \texttt{model.py} hỗ trợ linh hoạt bốn cấu hình đóng băng tham số: (i) \textit{đóng băng toàn bộ encoder} (\texttt{freeze\_entire\_encoder=True}, chỉ cập nhật 6.921 tham số của tầng phân loại, tương đương 0,005\% tổng tham số PhoBERT); (ii) \textit{đóng băng tầng nhúng} (\texttt{freeze\_embeddings=True}, chỉ cập nhật 12 tầng encoder và tầng phân loại, tương đương 85,65 triệu / 63,44\% tham số PhoBERT); (iii) \textit{đóng băng từng phần} $K$ tầng encoder thấp nhất (\texttt{freeze\_encoder\_layers=$K$}); và (iv) \textit{tinh chỉnh toàn phần} (mở khóa 100\% tham số). Trong \texttt{trainer.py}, bộ tối ưu \texttt{AdamW} \citep{loshchilov2019decoupled} áp dụng tốc độ học phân biệt (\textit{differential learning rates}: $\eta_{\text{enc}} = 2\times 10^{-5}$ cho encoder và $\eta_{\text{cls}} = 10^{-4}$ cho tầng phân loại), tách nhóm tham số không áp dụng \textit{weight decay} cho các thành phần \texttt{bias} và \texttt{LayerNorm}, hỗ trợ ba lịch trình giảm tốc độ học (\texttt{linear}, \texttt{cosine}, \texttt{constant\_with\_warmup}) với giai đoạn ấm dần 10\%, cắt ngưỡng chuẩn gradient ($1{,}0$), chọn mô hình tốt nhất theo Dev Micro-F1 và huấn luyện độ chính xác hỗn hợp (\textit{Mixed Precision} AMP).
@@ -316,7 +342,7 @@ Bảng~\ref{tab:plm-granularity} cho thấy sự chênh lệch chi phí tính to
 \paragraph{Kết luận từ kiểm định mức từ và mức âm tiết.}
 Ba kết luận định lượng chính có thể rút ra một cách thận trọng từ Bảng~\ref{tab:plm-bootstrap}, Hình~\ref{fig:plm-granularity-f1} và Hình~\ref{fig:plm-seq-len}:
 \begin{enumerate}
-    \item \textbf{PhoBERT phụ thuộc mạnh vào bước tách từ tiếng Việt (có ý nghĩa thống kê $p < 0{,}001$):} Trên cả hai bộ dữ liệu, chuyển đầu vào của PhoBERT từ mức từ sang mức âm tiết làm Micro-F1 giảm có ý nghĩa thống kê: \textbf{$-1{,}55\%$} trên VLSP 2016 ($p=0{,}0000$) và \textbf{$-1{,}05\%$} trên PhoNER\_COVID19 ($p=0{,}0000$), đồng thời Macro-F1 giảm gần 3 điểm phần trăm ($89{,}76\% \to 86{,}78\%$ trên VLSP; $89{,}05\% \to 86{,}14\%$ trên PhoNER). Do PhoBERT được tiền huấn luyện hoàn toàn trên ngữ liệu đã tách từ bằng RDRSegmenter, việc bỏ dấu gạch dưới phá vỡ phân bố từ ghép trong từ điển BPE 64K và làm suy giảm nghiêm trọng các thực thể chuyên biệt như \texttt{TRANSPORTATION} ($92{,}86\% \to 68{,}69\%$, $-24{,}17\%$) và \texttt{NAME} ($89{,}43\% \to 77{,}96\%$, $-11{,}47\%$) trên PhoNER.
+    \item \textbf{PhoBERT phụ thuộc mạnh vào bước tách từ tiếng Việt (có ý nghĩa thống kê $p < 0{,}001$):} Trên cả hai bộ dữ liệu, chuyển đầu vào của PhoBERT từ mức từ sang mức âm tiết làm Micro-F1 giảm có ý nghĩa thống kê: \textbf{$-$1,55\%} trên VLSP 2016 ($p=0{,}0000$) và \textbf{$-$1,05\%} trên PhoNER\_COVID19 ($p=0{,}0000$), đồng thời Macro-F1 giảm gần 3 điểm phần trăm ($89{,}76\% \to 86{,}78\%$ trên VLSP; $89{,}05\% \to 86{,}14\%$ trên PhoNER). Do PhoBERT được tiền huấn luyện hoàn toàn trên ngữ liệu đã tách từ bằng RDRSegmenter, việc bỏ dấu gạch dưới phá vỡ phân bố từ ghép trong từ điển BPE 64K và làm suy giảm nghiêm trọng các thực thể chuyên biệt như \texttt{TRANSPORTATION} ($92{,}86\% \to 68{,}69\%$, $-24{,}17\%$) và \texttt{NAME} ($89{,}43\% \to 77{,}96\%$, $-11{,}47\%$) trên PhoNER.
     \item \textbf{XLM-RoBERTa giữ ổn định F1 giữa hai cấp độ nhưng hưởng lợi rõ rệt về tài nguyên ở mức âm tiết:} Trên cả hai tập dữ liệu, XLM-R mức âm tiết cao hơn nhẹ so với mức từ ($+0{,}52\%$ trên VLSP, $p=0{,}2340$; $+0{,}24\%$ trên PhoNER, $p=0{,}1500$), nhưng cả hai chênh lệch F1 này \textit{không đạt ý nghĩa thống kê ở ngưỡng $\alpha=0{,}05$}. Trái lại, về mặt biểu diễn và chi phí tính toán (Hình~\ref{fig:plm-seq-len}), việc đưa văn bản có dấu gạch dưới \texttt{\_} vào SentencePiece khiến từ ghép bị băm vụn thành nhiều mảnh (\textit{fertility} vọt từ $1{,}18\times$ lên $1{,}77\times$ trên VLSP và từ $1{,}19\times$ lên $2{,}04\times$ trên PhoNER), làm xuất hiện 2 câu kiểm thử bị cắt cụt (18 token) trên PhoNER và kéo thời gian huấn luyện tăng gấp $1{,}80$--$2{,}24$ lần. Vì vậy, mức âm tiết vẫn là lựa chọn phù hợp nhất cho XLM-R.
     \item \textbf{Khác biệt theo miền ngữ liệu giữa PhoBERT (Word) và XLM-R (Syllable):} Ở đối chứng chuẩn \texttt{last}, chênh lệch Micro-F1 giữa PhoBERT (Word) và XLM-R (Syllable) chưa đạt ý nghĩa thống kê ở cả VLSP ($+0{,}74\%$, $p=0{,}1400$) lẫn PhoNER ($-0{,}30\%$, $p=0{,}1160$). Tuy nhiên, xu hướng theo miền và theo nhóm lớp hiếm rất rõ rệt: trên miền tin tức tổng quát VLSP 2016, PhoBERT (Word) tận dụng tốt cấu trúc từ ghép báo chí và đạt đỉnh \textbf{94,74\% Micro-F1} khi ghép 4 tầng ẩn (\texttt{concat\_4}); ngược lại, trên miền dịch tễ PhoNER\_COVID19 chứa nhiều mã hiệu, tên riêng viết tắt, số hiệu chuyến bay/biển số và nghề nghiệp đa dạng, XLM-R (Syllable) dẫn đầu cả Micro-F1 (\textbf{94,11\%}) lẫn \textbf{Macro-F1 (91,45\% so với 89,05\%, +2,40\%)}, vượt trội ở các lớp khó \texttt{JOB} ($67{,}56\%$ vs $50{,}27\%$), \texttt{NAME} ($94{,}21\%$ vs $89{,}43\%$) và \texttt{TRANSPORTATION} ($95{,}09\%$ vs $92{,}86\%$). Cần lưu ý rằng vì hai mô hình khác nhau đồng thời về kiến trúc từ điển, dữ liệu tiền huấn luyện và đơn vị biểu diễn, ưu thế trên từng miền phản ánh tác động tổng hợp của cả hệ thống chứ không riêng lẻ yếu tố tách từ.
 \end{enumerate}
@@ -357,8 +383,6 @@ Nhằm phục vụ phân tích định tính và định lượng trên câu ti�
     \tilde{A}_{u,v} = \frac{1}{|\mathcal{S}(w_u)|} \sum_{p \in \mathcal{S}(w_u)} \sum_{q \in \mathcal{S}(w_v)} A_{p,q}, \quad \hat{A}_{u,v} = \frac{\tilde{A}_{u,v}}{\sum_{v'=1}^{N} \tilde{A}_{u,v'}}.
 \end{equation}
 Cách cộng theo trục khóa (Key) bảo toàn xác suất cộng dồn của một từ đa từ phụ, còn lấy trung bình theo trục truy vấn (Query) đảm bảo mọi từ gốc có trọng lượng ngang nhau trên bản đồ chú ý.
-
-Nhằm quan sát cách hai mô hình Transformer tổ chức trọng số tự chú ý (\textit{self-attention}) qua các tầng và các đầu chú ý trên câu tiếng Việt, nhóm sử dụng mô-đun \texttt{src/models/pretrained/attention\_viz.py} để trích xuất và quy đổi bản đồ chú ý về mức từ gốc theo quy tắc \texttt{Key=sum, Query=mean} trình bày ở trên.
 
 \paragraph{Ranh giới diễn giải học thuật.}
 Các quan sát dưới đây mô tả \textit{mẫu hình phân bố trọng số chú ý đo được} trên mô hình đã tinh chỉnh; trọng số chú ý \textbf{không} được diễn giải như bằng chứng nhân quả hay lời giải thích đầy đủ cho quyết định gán nhãn BIO, bởi biểu diễn cuối cùng còn chịu tác động của kết nối dư (\textit{residual connections}), mạng truyền thẳng MLP phi tuyến, lớp chuẩn hóa \texttt{LayerNorm} và phép ghép 4 tầng ẩn (\texttt{concat\_4}) \citep{jain-wallace-2019-attention, wiegreffe-pinter-2019-attention}.
