@@ -171,16 +171,16 @@ bash scripts/reproduce_tv2_pretrained.sh --mode eval
 | `phobert_phoner_word` | `outputs/checkpoints/pretrained/exp15_phobert_phoner_word/best_model.pt` | PhoNER_COVID19 (Word) | 93,81% | 89,05% |
 | `xlmr_phoner_syllable` | `outputs/checkpoints/pretrained/exp17_xlmr_phoner_syllable/best_model.pt` | PhoNER_COVID19 (Syllable) | **94,11%** | **91,45%** |
 
-> **Lưu ý quan trọng về Git:** Toàn bộ tệp `.pt` (tổng 9,89 GB cho 12 checkpoint cục bộ) đều nằm trong `.gitignore` theo quy ước nhóm để tránh làm phình kho Git. Khi bàn giao cho TV3 tích hợp `demo/app.py`, TV2 sẽ chuyển giao tối thiểu 2--4 thư mục checkpoint chính (`exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, và tùy chọn `exp15_phobert_phoner_word`, `exp02_xlmr_baseline` kèm tệp tokenizer trong cùng thư mục) qua Google Drive / thư mục chia sẻ của nhóm.
+> **Lưu ý quan trọng về Git & Cloud Checkpoint:** Toàn bộ tệp `.pt` nằm trong `.gitignore` theo quy ước nhóm để tránh làm phình kho Git. Gói 4 checkpoint cốt lõi dạng FP16 (`exp15_phobert_phoner_word`, `exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, `exp02_xlmr_baseline`, kèm đầy đủ tệp tokenizer) đã được đăng tải tại [Google Drive](https://drive.google.com/file/d/1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne/view?usp=sharing) và tích hợp tải tự động vào `bash data/download_data.sh` (giải nén trực tiếp vào `outputs/checkpoints/pretrained/`).
 
 ### Nạp Checkpoint bằng Code Python
 ```python
-from src.models.pretrained.predictor import PLMPredictor, PRESET_CHECKPOINTS
+from src.models.pretrained.predictor import PLMPredictor, PRESET_CHECKPOINTS, load_predictor
 
 # Khởi tạo 1 lần duy nhất khi khởi động ứng dụng (tự chọn CUDA hoặc fallback CPU)
 predictor = PLMPredictor(checkpoint_path=PRESET_CHECKPOINTS["phobert_phoner_word"])
-# hoặc theo preset tên ngắn:
-predictor_xlmr = PLMPredictor.from_preset("xlmr_phoner_syllable")
+# hoặc nạp nhanh theo tên preset (hoặc đường dẫn .pt):
+predictor_xlmr = load_predictor("xlmr_phoner_syllable")
 ```
 
 ---
@@ -189,11 +189,11 @@ predictor_xlmr = PLMPredictor.from_preset("xlmr_phoner_syllable")
 
 Giao diện `src/models/pretrained/predictor.py` đồng bộ hoàn toàn với `src/models/bilstm_crf/predictor.py` của Thành viên 1:
 
-### Cách 1: Dùng đối tượng `PLMPredictor` (Khuyên dùng trong Streamlit/Gradio kèm `@st.cache_resource`)
+### Cách 1: Dùng đối tượng `PLMPredictor` (Khuyên dùng trong `demo/app.py` / ứng dụng web)
 ```python
-from src.models.pretrained.predictor import PLMPredictor
+from src.models.pretrained.predictor import load_predictor
 
-predictor = PLMPredictor.from_preset("xlmr_phoner_syllable")
+predictor = load_predictor("xlmr_phoner_syllable")
 entities = predictor.predict(
     "Bệnh nhân 448 là thực tập sinh tại Bệnh viện Đà Nẵng từ ngày 22/6 đến 17/7."
 )
@@ -213,14 +213,15 @@ from src.models.pretrained.predictor import predict
 
 entities = predict(
     "Bệnh nhân 448 là thực tập sinh tại Bệnh viện Đà Nẵng.",
-    preset="phobert_phoner_word",  # hoặc truyền checkpoint_path="..."
+    model_key_or_path="phobert_phoner_word",  # tên preset hoặc đường dẫn tới tệp .pt
 )
 ```
 
 ### Cách 3: Lấy chi tiết cả tokens & chuỗi nhãn BIO (`predict_detailed`)
 ```python
 detail = predictor.predict_detailed("Ban biên tập Tuổi Trẻ cử phóng viên Uyên Ly sang Mỹ.")
-# detail gồm các khóa: "sentence", "text", "tokens", "tags", "entities", "metadata"
+# detail gồm các khóa: "sentence", "text", "tokens", "tags", "entities",
+#                      "model_name", "dataset", "granularity", "device"
 ```
 
 Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
@@ -238,18 +239,17 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 | **Nhật ký huấn luyện & VRAM** | `outputs/logs/exp*/{config.json,metrics.jsonl,summary.json}` | Ghi nhận đầy đủ tham số, thời gian, VRAM |
 | **Biểu đồ hội tụ & đối chứng** | `outputs/figures/training_convergence.png`, `granularity_{f1_comparison,runtime_memory,sequence_length}.png`, `cross_model_per_entity_phoner.png` | Ảnh 300 DPI |
 | **Bản đồ chú ý (Attention Maps)** | `outputs/figures/attention/*.png` (9 ảnh) + `outputs/tables/attention_analysis_summary.json` | 300 DPI, đặt tên chuẩn model/layer/head/ID |
-| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/sections/{03_method,04_experiments,05_analysis}.tex`, `report/acl_latex/references.bib` | Đã kiểm định 144/144 số liệu & XeLaTeX |
-| **Checkpoints (cục bộ, ngoài Git)** | `outputs/checkpoints/pretrained/exp*/best_model.pt` | 12 thư mục (tổng ~9,89 GB) |
+| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/sections/{03_method,04_experiments,05_analysis,09_appendix}.tex`, `report/acl_latex/references.bib` | Đã kiểm định 144/144 số liệu (`verify_latex_tv2.py`) |
+| **Slide thuyết trình Beamer (TV2)** | `report/slides/tv2_pretrained_plm_slides.tex` (tự ghép vào `group_slides.tex`) | 5 slide, theme `Madrid`/`seahorse` |
+| **Checkpoints (cục bộ, ngoài Git)** | `outputs/checkpoints/pretrained/exp*/best_model.pt` | 12 thư mục (tổng ~9,89 GB; nén FP16 4 mốc chính bằng `scripts/package_tv2_checkpoints.py`) |
 
 ---
 
 ## 10. Các Dependency Cần Thành viên Khác Phối hợp
 
 1. **Từ Thành viên 3 (Tích hợp Demo & Ghép báo cáo cuối):**
-   - Tích hợp `PLMPredictor` (`src/models/pretrained/predictor.py`) vào `demo/app.py` cùng `BiLSTMCRFPredictor` (TV1) và nhánh LLM (TV3).
-   - Bổ sung mục **Phân tích Lỗi Chéo Ba Nhánh** tại vị trí giữ chỗ cuối `report/acl_latex/sections/05_analysis.tex`.
-   - Bỏ comment dòng `% \input{sections/05_analysis}` trong `report/acl_latex/main.tex` và biên dịch bản cuối trên Overleaf (`Compiler -> XeLaTeX`) cùng hai tệp `acl.sty` và `acl_natbib.bst`.
-   - Thống nhất thư mục lưu trữ chia sẻ (Google Drive / HuggingFace) để đặt các tệp checkpoint `.pt` lớn phục vụ chạy demo.
+   - `demo/app.py`, `05_analysis.tex` (§5.4), `09_appendix.tex`, `main.tex`, `group_slides.tex` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
+   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/main.tex` và `report/slides/group_slides.tex`) bằng XeLaTeX trên Overleaf.
 2. **Từ Thành viên 1 (Dữ liệu PhoNER & Thống nhất giao diện):**
    - Không còn dependency chặn: dữ liệu `data/processed/phoner_covid19/` và `src/models/bilstm_crf/predictor.py` đã đồng bộ hoàn toàn.
 
@@ -257,9 +257,7 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 
 ## 11. Những Hạn chế Còn Tồn tại (Ghi nhận Trung thực)
 
-1. **Kích thước checkpoint lớn ngoài Git:** Các tệp `best_model.pt` của PhoBERT (~264 MB--1,58 GB tùy có lưu optimizer state hay không) và XLM-R (~543 MB--3,25 GB) không đưa vào Git; người chạy lại trên máy mới cần tải checkpoint từ kho chia sẻ của nhóm hoặc huấn luyện lại qua `scripts/reproduce_tv2_pretrained.sh --mode train`.
-2. **Chênh lệch 1 token đơn lẻ do độ chính xác FP16/FP32 ở `exp10`:** Tệp dự đoán chính thức `outputs/predictions/pretrained_test.jsonl` (tạo bởi `evaluate.py` ở FP32) đạt **94,74% Micro-F1** (khớp 100% khi tái chạy checkpoint `exp10`), trong khi tệp `exp10_phobert_pooling_concat4_test.jsonl` xuất cuối pha train lệch đúng 1 token ranh giới (`vlsp_word_test_00477`, `mặt_đường`: `O` vs `B-LOC`, 94,68%). Khi đối chiếu chính thức, luôn dùng `outputs/predictions/pretrained_test.jsonl` (đã đối chứng tái lập 100%).
-3. **Phụ thuộc VnCoreNLP (Java) cho văn bản thô ở chế độ Word:** Khi đưa văn bản tiếng Việt chưa tách từ vào `PLMPredictor` ở chế độ PhoBERT `word`, kết quả tối ưu nhất yêu cầu `py_vncorenlp` + Java; nếu môi trường demo không có Java, `PLMPredictor` tự chuyển sang tách token cơ bản (không crash, nhưng độ chính xác PhoBERT trên câu có nhiều từ ghép sẽ giảm ~1--1,5% tương tự hiệu ứng mức âm tiết).
-4. **Chi phí tài nguyên của XLM-RoBERTa:** Huấn luyện XLM-R tiêu tốn 7,25--10,56 GB VRAM và 25--60 phút/lượt trên RTX 4060 Laptop (gấp 3,5--4,9 lần PhoBERT); suy luận câu đơn trên CPU mất ~0,3--0,8 giây/câu.
-5. **Các YAML mở rộng chưa chạy hết:** Trong 18 tệp tại `configs/experiments/`, 12 cấu hình trọng tâm phục vụ báo cáo (`exp01`, `exp02`, `exp03`, `exp05`, `exp08`, `exp10`, `exp13`--`exp18`) đã được huấn luyện và đánh giá đầy đủ; 6 cấu hình phụ (`exp04`, `exp06`, `exp07`, `exp09`, `exp11`, `exp12`) được giữ sẵn dưới dạng YAML cấu hình mở rộng nhưng không đưa vào báo cáo.
-6. **Ghi nhận dọn dẹp mã nhẹ (không ảnh hưởng chức năng):** Một vài import dư chưa dùng (`os`, `sys`, `Optional`...) và vài hàm `main()` chưa có docstring ở các tệp script phụ; `scripts/export_comparison_tables.py` giữ bảng tĩnh cũ cho `runtime_s` của `exp01`/`exp08` (báo cáo LaTeX đã lấy trực tiếp từ nguồn chân lý `outputs/logs/exp*/summary.json`).
+1. **Kích thước checkpoint lớn ngoài Git:** Các tệp `best_model.pt` của PhoBERT (~264 MB--1,58 GB) và XLM-R (~543 MB--3,25 GB) không đưa vào Git; dùng `python scripts/package_tv2_checkpoints.py` để xuất gói 4 checkpoint cốt lõi dạng FP16 (~1,6 GB) tải lên Google Drive/HuggingFace, hoặc huấn luyện lại qua `scripts/reproduce_tv2_pretrained.sh --mode train`.
+2. **Phụ thuộc VnCoreNLP (Java) cho văn bản thô ở chế độ Word:** Khi đưa văn bản tiếng Việt chưa tách từ vào `PLMPredictor` ở chế độ PhoBERT `word`, kết quả tối ưu nhất yêu cầu `py_vncorenlp` + Java; nếu môi trường demo không có Java, `PLMPredictor` tự chuyển sang tách token cơ bản (không crash, nhưng độ chính xác PhoBERT trên câu có nhiều từ ghép sẽ giảm ~1--1,5% tương tự hiệu ứng mức âm tiết).
+3. **Chi phí tài nguyên của XLM-RoBERTa:** Huấn luyện XLM-R tiêu tốn 7,25--10,56 GB VRAM và 25--60 phút/lượt trên RTX 4060 Laptop (gấp 3,5--4,9 lần PhoBERT); suy luận câu đơn trên CPU mất ~0,3--0,8 giây/câu.
+4. **Các YAML mở rộng chưa chạy hết & cận dưới `exp03`:** Trong 18 tệp tại `configs/experiments/`, 12 cấu hình trọng tâm phục vụ báo cáo (`exp01`, `exp02`, `exp03`, `exp05`, `exp08`, `exp10`, `exp13`--`exp18`) đã được huấn luyện và đánh giá đầy đủ (20/20 dòng khớp `scripts/reproduce_main_table.py`); 6 cấu hình phụ (`exp04`, `exp06`, `exp07`, `exp09`, `exp11`, `exp12`) được giữ sẵn dạng YAML mở rộng. Riêng `exp03` (đóng băng encoder) được chạy trong đúng cùng ngân sách 4 epoch ($\eta_{\text{cls}}=10^{-4}$) để làm cận dưới đối chứng công bằng.

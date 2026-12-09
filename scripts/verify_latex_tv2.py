@@ -19,6 +19,7 @@ TV2_SECTION_FILES = [
     SECTIONS_DIR / "03_method.tex",
     SECTIONS_DIR / "04_experiments.tex",
     SECTIONS_DIR / "05_analysis.tex",
+    SECTIONS_DIR / "09_appendix.tex",
 ]
 
 
@@ -170,8 +171,13 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
     gran_seq = {e["exp_id"]: e["test_seq_stats"] for e in gc["plm_experiments"]}
     boot = gc["paired_bootstrap"]
 
-    exp_tex = strip_comments((SECTIONS_DIR / "04_experiments.tex").read_text(encoding="utf-8"))
-    ana_tex = strip_comments((SECTIONS_DIR / "05_analysis.tex").read_text(encoding="utf-8"))
+    all_tv2_tex = "\n".join(
+        strip_comments(p.read_text(encoding="utf-8"))
+        for p in (SECTIONS_DIR / "04_experiments.tex", SECTIONS_DIR / "05_analysis.tex", SECTIONS_DIR / "09_appendix.tex")
+        if p.exists()
+    )
+    exp_tex = all_tv2_tex
+    ana_tex = all_tv2_tex
 
     def assert_close(label: str, actual: float, expected: float, tol: float = 0.015):
         nonlocal checks

@@ -174,9 +174,27 @@ def run_pipeline(cfg: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any
         classifier_dropout=dropout,
     )
 
-    # Cập nhật số epochs nếu được ghi đè từ CLI
+    # Cập nhật toàn bộ CLI overrides vào cfg trước khi khởi tạo PLMTrainer để checkpoint & config.json luôn khớp
+    cfg.setdefault("data", {}).update({
+        "dataset": dataset_name,
+        "granularity": granularity,
+        "train_path": str(train_path),
+        "dev_path": str(dev_path),
+        "test_path": str(test_path),
+        "max_seq_len": max_seq_len,
+    })
+    cfg.setdefault("model", {}).update({
+        "model_name_or_path": model_name,
+        "num_labels": num_labels,
+        "pooling_strategy": pooling_strategy,
+        "freeze_embeddings": freeze_embeddings,
+        "freeze_encoder_layers": freeze_layers,
+        "freeze_entire_encoder": freeze_entire_encoder,
+        "classifier_dropout": dropout,
+    })
+    cfg.setdefault("train", {})["batch_size"] = batch_size
     if args.epochs:
-        cfg.setdefault("train", {})["num_epochs"] = int(args.epochs)
+        cfg["train"]["num_epochs"] = int(args.epochs)
 
     # 5. Huấn luyện hoặc nạp Checkpoint
     trainer = PLMTrainer(

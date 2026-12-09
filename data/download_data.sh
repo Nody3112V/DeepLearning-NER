@@ -12,6 +12,7 @@ cd "$PROJECT_ROOT"
 #   1. PhoNER_COVID19 (từ GitHub VinAIResearch)
 #   2. VLSP 2016 NER (từ HuggingFace Hub: datnth1709/VLSP2016-NER-data)
 #   3. Trọng số (Checkpoints) Nhánh 1 - BiLSTM-CharLSTM-CRF (Google Drive)
+#   4. Trọng số (Checkpoints) Nhánh 2 - Pretrained PLM PhoBERT & XLM-R (Google Drive)
 # ==============================================================================
 
 # 1. Tải PhoNER_COVID19
@@ -19,7 +20,7 @@ PHONER_RAW_DIR="data/raw/phoner_covid19"
 mkdir -p "$PHONER_RAW_DIR"
 
 if [ ! -d "$PHONER_RAW_DIR/data" ]; then
-    echo "=== [1/3] Đang tải PhoNER_COVID19 từ GitHub VinAIResearch... ==="
+    echo "=== [1/4] Đang tải PhoNER_COVID19 từ GitHub VinAIResearch... ==="
     git clone --depth 1 https://github.com/VinAIResearch/PhoNER_COVID19.git "$PHONER_RAW_DIR/repo_tmp"
     mv "$PHONER_RAW_DIR/repo_tmp/data" "$PHONER_RAW_DIR/data"
     rm -rf "$PHONER_RAW_DIR/repo_tmp"
@@ -33,7 +34,7 @@ VLSP_RAW_DIR="data/raw/vlsp"
 mkdir -p "$VLSP_RAW_DIR"
 
 if [ ! -f "$VLSP_RAW_DIR/train.txt" ]; then
-    echo "=== [2/3] Đang tải dữ liệu VLSP 2016 từ HuggingFace Hub... ==="
+    echo "=== [2/4] Đang tải dữ liệu VLSP 2016 từ HuggingFace Hub... ==="
     python data/download_vlsp.py
     echo "-> Đã tải xong VLSP 2016 vào $VLSP_RAW_DIR!"
 else
@@ -47,7 +48,7 @@ BILSTM_GDRIVE_URL="https://drive.google.com/file/d/${BILSTM_GDRIVE_ID}/view?usp=
 mkdir -p "$BILSTM_CKPT_DIR"
 
 if [ ! -f "$BILSTM_CKPT_DIR/ablation_bilstm_char_lstm_crf/best_model.pt" ]; then
-    echo "=== [3/3] Đang tải trọng số BiLSTM-CharLSTM-CRF (Nhánh 1) từ Google Drive... ==="
+    echo "=== [3/4] Đang tải trọng số BiLSTM-CharLSTM-CRF (Nhánh 1) từ Google Drive... ==="
     if command -v gdown >/dev/null 2>&1; then
         gdown --id "$BILSTM_GDRIVE_ID" -O "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
         python -m zipfile -e "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip" "$BILSTM_CKPT_DIR"
@@ -60,6 +61,28 @@ if [ ! -f "$BILSTM_CKPT_DIR/ablation_bilstm_char_lstm_crf/best_model.pt" ]; then
     fi
 else
     echo "-> Trọng số BiLSTM-CharLSTM-CRF đã tồn tại tại $BILSTM_CKPT_DIR."
+fi
+
+# 4. Tải trọng số (Checkpoints) Nhánh 2 - Pretrained PLM (PhoBERT & XLM-R, FP16) từ Google Drive
+PLM_CKPT_DIR="outputs/checkpoints/pretrained"
+PLM_GDRIVE_ID="1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne"
+PLM_GDRIVE_URL="https://drive.google.com/file/d/${PLM_GDRIVE_ID}/view?usp=sharing"
+mkdir -p "$PLM_CKPT_DIR"
+
+if [ ! -f "$PLM_CKPT_DIR/exp15_phobert_phoner_word/best_model.pt" ] || [ ! -f "$PLM_CKPT_DIR/exp10_phobert_pooling_concat4/best_model.pt" ]; then
+    echo "=== [4/4] Đang tải trọng số Pretrained PLM (Nhánh 2 - PhoBERT & XLM-R, FP16) từ Google Drive... ==="
+    if command -v gdown >/dev/null 2>&1; then
+        gdown --id "$PLM_GDRIVE_ID" -O "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip"
+        python -m zipfile -e "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip" "$PLM_CKPT_DIR"
+        rm -f "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip"
+        echo "-> Đã giải nén trọng số Nhánh 2 vào $PLM_CKPT_DIR!"
+    else
+        echo "-> Chưa cài 'gdown' (pip install gdown). Vui lòng tải thủ công tại:"
+        echo "   $PLM_GDRIVE_URL"
+        echo "   sau đó giải nén vào: $PLM_CKPT_DIR/"
+    fi
+else
+    echo "-> Trọng số Pretrained PLM (Nhánh 2) đã tồn tại tại $PLM_CKPT_DIR."
 fi
 
 echo "=== HOÀN TẤT TẢI DỮ LIỆU & TRỌNG SỐ DỰ ÁN ==="

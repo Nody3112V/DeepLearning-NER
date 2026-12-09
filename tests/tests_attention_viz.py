@@ -93,6 +93,7 @@ class TestAttentionViz(unittest.TestCase):
             output_hidden_states=True,
             output_attentions=True,
         )
+        cls.mock_cfg._attn_implementation = "eager"
         cls.backbone = RobertaModel(cls.mock_cfg)
         cls.model = PretrainedNERModel(
             model_name_or_path="mock/phobert-tiny",
@@ -320,6 +321,44 @@ class TestAttentionViz(unittest.TestCase):
         p4 = self.temp_dir / "compare_two_models.png"
         plot_model_attention_comparison(res, res, layer_idx=-1, head="mean", output_path=p4)
         self.assertTrue(p4.exists() and p4.stat().st_size > 10_000)
+
+    def test_09_sdpa_model_auto_switches_to_eager(self):
+        """Regression P0: mô hình khởi tạo với backend `sdpa` vẫn trích xuất được attention hợp lệ nhờ tự chuyển sang `eager`."""
+        sdpa_cfg = RobertaConfig(
+            vocab_size=64,
+            hidden_size=32,
+            num_hidden_layers=2,
+            num_attention_heads=4,
+            intermediate_size=64,
+            output_hidden_states=True,
+            output_attentions=True,
+        )
+        sdpa_cfg._attn_implementation = "sdpa"
+        sdpa_backbone = RobertaModel(sdpa_cfg)
+        sdpa_model = PretrainedNERModel(
+            model_name_or_path="mock/phobert-sdpa",
+            num_labels=5,
+            pooling_strategy="last",
+            classifier_dropout=0.0,
+            config=sdpa_cfg,
+            pretrained_backbone=sdpa_backbone,
+        )
+        spec = inspect_model_attention_spec(sdpa_model, self.tokenizer)
+        self.assertTrue(spec.supports_output_attentions)
+        self.assertEqual(spec.num_layers, 2)
+        self.assertEqual(spec.num_heads, 4)
+
+        res = extract_sentence_attention(
+            model=sdpa_model,
+            tokenizer=self.tokenizer,
+            sentence=self.sample_tokens,
+            layer_idx=-1,
+            head="mean",
+            id2tag=self.id2tag,
+        )
+        summary = validate_attention_result(res)
+        self.assertTrue(summary["valid"])
+        self.assertEqual(getattr(sdpa_model.encoder.config, "_attn_implementation", None), "sdpa")
 
 
 if __name__ == "__main__":

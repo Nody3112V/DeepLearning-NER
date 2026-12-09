@@ -129,6 +129,41 @@ PYTHONUTF8=1 python -m src.common.metrics \
 | VLSP 2016 (Syllable) | BiLSTM-CharLSTM-CRF (Tuần 5) | 91.54% | 89.98% | 89.63% | 89.81% | 85.95% |
 
 > **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt`, `vocab.json` và `config.json` của cả 4 cấu hình tối ưu (`ablation_bilstm_char_lstm_crf`, `w5_bilstm_char_lstm_crf_phoner_syllable`, `w5_bilstm_char_lstm_crf_vlsp_word`, `w5_bilstm_char_lstm_crf_vlsp_syllable`) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`).
+
+- **Nhánh 2 — Pretrained Language Models: PhoBERT-base-v2 & XLM-RoBERTa-base (Tuần 2–6):** hỗ trợ đầy đủ 4 chiến lược gộp tầng ẩn (`last`, `concat_4`, `mean_4`, `weighted`), 4 chế độ đóng băng, căn chỉnh từ phụ (`Fast`/`Slow` tokenizer), đối chứng $2\times 2$ Word vs. Syllable, trực quan hóa Attention Map và đóng gói `PLMPredictor` cho `demo/app.py` (chi tiết bàn giao xem tại [docs/member2_handover.md](docs/member2_handover.md)).
+```bash
+# 1. Huấn luyện mô hình đỉnh VLSP 2016 (PhoBERT Word + concat_4) và PhoNER_COVID19 (XLM-R Syllable)
+PYTHONUTF8=1 python -m src.models.pretrained.train --config configs/experiments/exp10_phobert_pooling_concat4.yaml
+PYTHONUTF8=1 python -m src.models.pretrained.train --config configs/experiments/exp17_xlmr_phoner_syllable.yaml
+
+# 2. Đánh giá chính thức từ checkpoint bằng giao thức chung src/common/metrics.py
+PYTHONUTF8=1 python -m src.models.pretrained.evaluate \
+  --checkpoint outputs/checkpoints/pretrained/exp10_phobert_pooling_concat4/best_model.pt \
+  --gold data/processed/vlsp/word/test.jsonl \
+  --output_pred outputs/predictions/pretrained_test.jsonl --dataset vlsp
+
+# 3. Tái tạo toàn bộ bảng so sánh Word vs. Syllable (Paired Bootstrap), 9 bản đồ Attention & kiểm định LaTeX
+bash scripts/reproduce_tv2_pretrained.sh --mode eval
+# (Dùng --mode train để huấn luyện lại toàn bộ 12 cấu hình YAML của Nhánh 2)
+
+# 4. Chạy thử giao diện suy luận đóng gói phục vụ Demo (khớp API TV1)
+PYTHONUTF8=1 python -m src.models.pretrained.predictor
+```
+
+| Bộ dữ liệu & Cấp độ | Mô hình (Nhánh 2 — `seed=42`, `batch_size=32`) | Best Dev F1 | Test P | Test R | Test Micro-F1 | Test Macro-F1 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **VLSP 2016 (Word)** | **PhoBERT-base-v2 (`concat_4`, `exp10`)** | **94.63%** | **94.14%** | **95.34%** | **94.74%** | **91.14%** |
+| VLSP 2016 (Word) | PhoBERT-base-v2 (`last`, `exp01`) | 94.56% | 93.74% | 94.68% | 94.21% | 89.76% |
+| VLSP 2016 (Syllable) | PhoBERT-base-v2 (`last`, `exp13`) | 92.38% | 91.56% | 93.79% | 92.66% | 86.78% |
+| VLSP 2016 (Syllable) | XLM-RoBERTa-base (`last`, `exp02`) | 93.57% | 92.98% | 93.96% | 93.47% | 89.25% |
+| VLSP 2016 (Word) | XLM-RoBERTa-base (`last`, `exp14`) | 93.65% | 92.02% | 93.90% | 92.95% | 88.53% |
+| PhoNER (Word) | PhoBERT-base-v2 (`last`, `exp15`) | 94.81% | 92.75% | 94.90% | 93.81% | 89.05% |
+| PhoNER (Syllable) | PhoBERT-base-v2 (`last`, `exp16`) | 93.61% | 91.61% | 93.93% | 92.76% | 86.14% |
+| **PhoNER (Syllable)** | **XLM-RoBERTa-base (`last`, `exp17`)** | **94.93%** | **93.16%** | **95.07%** | **94.11%** | **91.45%** |
+| PhoNER (Word) | XLM-RoBERTa-base (`last`, `exp18`) | 94.73% | 93.05% | 94.69% | 93.86% | 91.04% |
+
+> **Trọng số mô hình (Checkpoints Nhánh 2):** Do giới hạn dung lượng GitHub, gói trọng số FP16 (`best_model.pt` kèm tokenizer) của 4 cấu hình cốt lõi (`exp15_phobert_phoner_word` cho `demo/app.py`, `exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, `exp02_xlmr_baseline`) được lưu trên [Google Drive](https://drive.google.com/file/d/1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/pretrained/`). Toàn bộ 12 tệp dự đoán tập kiểm thử (`outputs/predictions/exp*_test.jsonl`, `pretrained_test.jsonl`) cũng đã có sẵn trên Git để chạy `make reproduce` và thẻ *"Câu kiểm thử"* của `demo/app.py` ngoại tuyến.
+
 - **Nhánh 3 — LLM Zero-shot / Few-shot (Tuần 2–3):** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
 ```bash
 # 0. Kiểm tra khóa API / tên mô hình
