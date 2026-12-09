@@ -1,0 +1,615 @@
+% !TeX program = xelatex
+% ============================================================================
+% SLIDE THUYẾT TRÌNH LANDSCAPE 16:9 TỐI ƯU CHIẾU BẢNG TRẮNG — NHÁNH 2 (TV2)
+% Nhận dạng Thực thể có Tên Tiếng Việt với PhoBERT-base-v2 & XLM-RoBERTa-base
+% Tác giả: Tạ Duy Khánh (MSV: 24022364) — UET-VNU Deep Learning Project 07
+%
+% Biên dịch (XeLaTeX — Overleaf hoặc TeX Live có gói beamer):
+%   cd report/slides
+%   xelatex -interaction=nonstopmode tv2_landscape_presentation.tex
+%   xelatex -interaction=nonstopmode tv2_landscape_presentation.tex
+% Trên Overleaf: Menu -> Compiler -> XeLaTeX -> chọn tv2_landscape_presentation.tex
+% (Bật ghi chú diễn giả khi cần: bỏ comment dòng \setbeameroption{show notes on second screen=right})
+% ============================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+% \setbeameroption{show notes on second screen=right}
+
+\usepackage{fontspec}
+% Font chuẩn Windows (Arial & Consolas). Nếu biên dịch trên Overleaf Linux,
+% đổi sang DejaVu Sans và DejaVu Sans Mono (hoặc Liberation Sans / Liberation Mono).
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.86]
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+
+\graphicspath{{../../outputs/figures/}}
+
+% --- Bảng màu tương phản cao, nền trắng tinh tối ưu chiếu bảng trắng ---
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{0F766E}
+\definecolor{Amber}{HTML}{B45309}
+\definecolor{Crimson}{HTML}{B91C1C}
+\definecolor{Slate}{HTML}{1E293B}
+\definecolor{Muted}{HTML}{475569}
+\definecolor{CardBg}{HTML}{F4F7FA}
+\definecolor{TealBg}{HTML}{F0FDFA}
+\definecolor{AmberBg}{HTML}{FFFBEB}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=Slate}
+\setbeamercolor{structure}{fg=Navy}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamercolor{itemize item}{fg=Teal}
+\setbeamercolor{itemize subitem}{fg=Navy}
+\setbeamercolor{block title}{fg=Navy,bg=CardBg}
+\setbeamercolor{block body}{fg=Slate,bg=CardBg}
+
+% --- Tiêu đề slide thoáng, có thanh nhấn Teal sắc nét ---
+\setbeamertemplate{frametitle}{%
+  \vspace{0.12cm}
+  \noindent{\large\bfseries\color{Navy}\insertframetitle}\\[0.04cm]
+  {\color{Teal}\hrule height 1.4pt}
+  \vspace{-0.12cm}
+}
+
+% --- Chân trang tối giản, rõ ràng trên bảng trắng ---
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.2ex,dp=1.0ex,leftskip=0.5cm,rightskip=0.5cm]{white}%
+      {\color{BorderGray}\hrule height 0.4pt}\vspace{2pt}%
+      {\scriptsize\color{Muted} Tạ Duy Khánh (24022364) \;|\; Nhánh 2: Pretrained PLM cho NER Tiếng Việt}%
+      \hfill%
+      {\scriptsize\bfseries\color{Navy} \insertframenumber{} / \inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
+}
+
+\setbeamertemplate{itemize item}{\color{Teal}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{Navy}\tiny$\bullet$}
+
+% --- Thẻ nội dung nền nhạt tương phản cao cho bảng trắng ---
+\newcommand{\card}[2]{%
+  \noindent\colorbox{CardBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+      \vspace{2pt}
+      {\footnotesize\bfseries\color{Navy} #1}\\[2pt]
+      {\scriptsize\color{Slate} #2}
+      \vspace{2pt}
+    \end{minipage}%
+  }%
+}
+
+\newcommand{\highlightbox}[2]{%
+  \noindent\colorbox{TealBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+      \vspace{2pt}
+      {\scriptsize\color{Teal}\textbf{#1:} }%
+      {\scriptsize\color{Slate} #2}
+      \vspace{2pt}
+    \end{minipage}%
+  }%
+}
+
+\newcommand{\warnbox}[2]{%
+  \noindent\colorbox{AmberBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+      \vspace{2pt}
+      {\scriptsize\color{Amber}\textbf{#1:} }%
+      {\scriptsize\color{Slate} #2}
+      \vspace{2pt}
+    \end{minipage}%
+  }%
+}
+
+\newcommand{\kpi}[3]{%
+  \noindent\colorbox{CardBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+      \centering
+      \vspace{2pt}
+      {\large\bfseries\color{#1} #2}\\[1pt]
+      {\scriptsize\color{Muted} #3}
+      \vspace{2pt}
+    \end{minipage}%
+  }%
+}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: TRANG BÌA (TITLE SLIDE)
+% ============================================================================
+% [Visual Cue]: Nền trắng tinh, thanh nhấn trên-dưới Navy/Teal, 3 thẻ KPI nổi bật ở cuối trang.
+\begin{frame}[plain]
+\vspace{0.5cm}
+{\color{Navy}\rule{\textwidth}{3pt}}\\[0.5cm]
+
+{\scriptsize\bfseries\color{Teal} DỰ ÁN 07 — HỌC PHẦN HỌC SÂU (DEEP LEARNING) \;|\; UET--VNU}\\[0.35cm]
+{\LARGE\bfseries\color{Navy}
+  Mô hình Ngôn ngữ Tiền huấn luyện cho\\[0.15cm]
+  Nhận dạng Thực thể có Tên Tiếng Việt
+}\\[0.25cm]
+{\large\color{Muted}
+  Đánh giá Thực nghiệm PhoBERT-base-v2 \& XLM-RoBERTa-base:\\
+  Chiến lược Tinh chỉnh, Đơn vị Biểu diễn và Trực quan hóa Chú ý
+}\\[0.45cm]
+
+{\color{BorderGray}\rule{\textwidth}{0.8pt}}\\[0.35cm]
+
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+  {\normalsize\bfseries\color{Slate} Tạ Duy Khánh} \;{\small\color{Muted}(MSV: \texttt{24022364})}\\[0.1cm]
+  {\small\color{Muted} Thành viên 2 — Nhánh 2: Pretrained PLM}\\
+  {\small\color{Muted} Trường Đại học Công nghệ, ĐHQGHN \;|\; Tháng 12, 2026}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \kpi{Teal}{94,74\%}{VLSP 2016 Micro-F1\\(\texttt{PhoBERT concat\_4})}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \kpi{Navy}{94,11\%}{PhoNER Micro-F1\\(\texttt{XLM-R Syllable})}
+    \end{column}
+  \end{columns}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~35s):
+Xin chào thầy và các bạn. Em là Tạ Duy Khánh, Thành viên 2 phụ trách Nhánh 2 — Mô hình Ngôn ngữ Tiền huấn luyện cho bài toán NER tiếng Việt.
+Trong khoảng 10 phút tới, em trình bày hệ thống thực nghiệm có kiểm soát so sánh PhoBERT-base-v2 và XLM-RoBERTa-base trên hai tập dữ liệu VLSP 2016 và PhoNER\_COVID19, tập trung vào chiến lược tinh chỉnh, ảnh hưởng của mức từ/âm tiết, trực quan hóa bản đồ chú ý và đóng gói API suy luận cho demo.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: NỘI DUNG & 4 CÂU HỎI NGHIÊN CỨU
+% ============================================================================
+% [Visual Cue]: Bố cục 2 cột: trái là lộ trình 4 phần đánh số, phải là 4 câu hỏi nghiên cứu RQ1-RQ4.
+\begin{frame}{Lộ trình Trình bày và 4 Câu hỏi Nghiên cứu}
+\vspace{0.2cm}
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\card{Lộ trình 4 phần chính}{%
+\begin{enumerate}
+  \setlength{\itemsep}{6pt}
+  \item \textbf{Bài toán \& Dữ liệu:} Đặc thù NER tiếng Việt, chuẩn hóa VLSP 2016 \& PhoNER\_COVID19.
+  \item \textbf{Kiến trúc \& Kỹ thuật:} \texttt{PretrainedNERModel}, gộp tầng ẩn, căn chỉnh từ phụ \texttt{-100}.
+  \item \textbf{Thực nghiệm \& Kiểm định:} Ablation VLSP, ma trận $2\times 2$ Word--Syllable, Pareto, Bootstrap.
+  \item \textbf{Phân tích \& Tích hợp:} Bản đồ Attention, ranh giới diễn giải và đóng gói \texttt{PLMPredictor}.
+\end{enumerate}
+}
+\end{column}
+\begin{column}{0.51\textwidth}
+\card{4 Câu hỏi Nghiên cứu cốt lõi (Nhánh 2)}{%
+\begin{itemize}
+  \setlength{\itemsep}{6pt}
+  \item \textbf{RQ1 (Tinh chỉnh):} Đóng băng tham số và ghép 4 tầng ẩn (\texttt{concat\_4}) tác động thế nào đến F1 và VRAM?
+  \item \textbf{RQ2 (Biểu diễn):} Mức từ (Word) hay mức âm tiết (Syllable) tốt hơn có ý nghĩa thống kê trên từng mô hình?
+  \item \textbf{RQ3 (Miền dữ liệu):} Ưu thế dịch chuyển ra sao từ báo chí (VLSP) sang dịch tễ y tế (PhoNER)?
+  \item \textbf{RQ4 (Attention):} Tầng và đầu chú ý học gì, và vì sao không được diễn giải nhân quả?
+\end{itemize}
+}
+\end{column}
+\end{columns}
+
+\vspace{0.35cm}
+\highlightbox{Nguyên tắc thực nghiệm}{%
+Cùng một tập chỉ số kiểm thử, cùng \texttt{seed=42}, cùng bộ chấm điểm cấp thực thể \texttt{src/common/metrics.py} và kiểm định \textit{Paired Bootstrap} 1.000 lần lặp.}
+
+\note{%
+Speaker Notes (~45s):
+Bài trình bày đi theo 4 phần trả lời trực tiếp 4 câu hỏi nghiên cứu.
+RQ1 khảo sát chiến lược đóng băng và gộp tầng ẩn.
+RQ2 kiểm định thống kê bài toán mức từ so với mức âm tiết trong ma trận 2x2.
+RQ3 đối chiếu độ thích nghi giữa miền tin tức VLSP 2016 và miền y tế PhoNER\_COVID19.
+RQ4 trực quan hóa Attention Map và chỉ ra ranh giới diễn giải học thuật.
+Mọi thí nghiệm đều giữ cố định seed=42 và chấm điểm thống nhất bằng metrics.py.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: BÀI TOÁN & HAI BỘ DỮ LIỆU CHUẨN
+% ============================================================================
+% [Visual Cue]: Trên là 3 thách thức tiếng Việt ngắn gọn, dưới là bảng thống kê 2 bộ dữ liệu sạch, lớn.
+\begin{frame}{Đặc thù NER Tiếng Việt và Hai Bộ Dữ liệu Chuẩn}
+\vspace{0.15cm}
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+  \card{1. Ranh giới từ ghép}{Khoảng trắng tách \textit{âm tiết}, không phải \textit{từ}: \texttt{Bệnh\_viện Đà\_Nẵng} gồm nhiều âm tiết nối liền.}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \card{2. Nhập nhằng vai trò}{Cùng bề mặt nhưng đổi nhãn theo ngữ cảnh: \texttt{Bệnh\_viện} có thể là \texttt{LOC} hoặc \texttt{ORG}.}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \card{3. Chuẩn hóa 1--1}{\texttt{process\_vlsp.py} tách từ ghép VLSP thành âm tiết, bảo toàn 100\% nhãn BIO và ID câu.}
+\end{column}
+\end{columns}
+
+\vspace{0.18cm}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Miền \& Nhãn} & \textbf{Train} & \textbf{Dev} & \textbf{Test} & \textbf{Thực thể Test} & \textbf{Tỷ lệ \texttt{O}} \\
+\midrule
+\textbf{VLSP 2016} & Báo chí (4 loại, 9 BIO) & 13.486 & 1.500 & 1.872 & 1.804 & 93,33\% \\
+\textbf{PhoNER\_COVID19} & Y tế (10 loại, 21 BIO) & 5.027 & 2.000 & 3.000 & 11.735 & 74,17\% \\
+\bottomrule
+\end{tabular}%
+}
+
+\vspace{0.18cm}
+\highlightbox{Điểm tương phản quan trọng}{%
+VLSP 2016 tách từ \textbf{thủ công chuẩn vàng} và thực thể thưa (6,7\% token); PhoNER\_COVID19 tách từ tự động (\texttt{RDRSegmenter}) và mật độ thực thể dày gấp gần \textbf{4 lần} (25,8\% token).}
+
+\note{%
+Speaker Notes (~50s):
+Tiếng Việt có đặc thù khoảng trắng phân tách âm tiết thay vì từ, nên chọn đơn vị đầu vào ảnh hưởng trực tiếp tới mô hình.
+Để đánh giá toàn diện, em dùng hai bộ dữ liệu đối lập: VLSP 2016 miền báo chí với 4 loại thực thể, mật độ thưa (93,33\% nhãn O) và tách từ chuẩn vàng; đối lập là PhoNER\_COVID19 miền y tế với 10 loại thực thể dày đặc (11.735 thực thể trên 3.000 câu test).
+Kịch bản process\_vlsp.py tự động dẫn xuất bản âm tiết với ánh xạ 1-1 tuyệt đối về ID câu và tổng thực thể.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: KIẾN TRÚC NHÁNH 2 — PHOBERT VS XLM-R
+% ============================================================================
+% [Visual Cue]: So sánh 2 cột song song giữa PhoBERT-base-v2 và XLM-RoBERTa-base + thanh thiết lập chung bên dưới.
+\begin{frame}{Kiến trúc Nhánh 2: PhoBERT-base-v2 vs. XLM-RoBERTa-base}
+\vspace{0.15cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\card{PhoBERT-base-v2 (Đơn ngữ Tiếng Việt)}{%
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{Encoder:} 12 tầng, 12 heads, $H=768$ (\textbf{135,0M} tham số).
+  \item \textbf{Tokenizer:} Slow BPE \textbf{64.000} mục.
+  \item \textbf{Ngữ liệu tiền huấn luyện:} 140\,GB tiếng Việt \textit{đã tách từ} (\texttt{RDRSegmenter}).
+  \item \textbf{Thế mạnh:} Nhẹ VRAM, huấn luyện nhanh, khớp cấu trúc từ ghép chuẩn.
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\card{XLM-RoBERTa-base (Đa ngữ 100 ngôn ngữ)}{%
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{Encoder:} 12 tầng, 12 heads, $H=768$ (\textbf{278,1M} tham số).
+  \item \textbf{Tokenizer:} Fast SentencePiece \textbf{250.002} mục (192M tham số riêng tầng nhúng).
+  \item \textbf{Ngữ liệu:} 2,5\,TB CommonCrawl (137\,GB tiếng Việt âm tiết thô).
+  \item \textbf{Thế mạnh:} Tên riêng nước ngoài, mã hiệu, thuật ngữ chuyên ngành.
+\end{itemize}
+}
+\end{column}
+\end{columns}
+
+\vspace{0.25cm}
+\card{Thiết kế mô-đun \texttt{PretrainedNERModel} (\texttt{model.py}, \texttt{trainer.py})}{%
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{4 chế độ gộp tầng ẩn:} \texttt{last}, \texttt{concat\_4} ($4H=3.072$), \texttt{mean\_4}, \texttt{weighted} $\rightarrow$ Dropout ($0{,}2$) $\rightarrow$ Linear.
+  \item \textbf{4 chế độ đóng băng:} toàn encoder, chỉ bảng nhúng, $K$ tầng thấp, tinh chỉnh toàn phần.
+  \item \textbf{Tối ưu thống nhất:} \texttt{AdamW} ($\eta_{\text{enc}}=2\cdot 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$), \texttt{batch=32}, $L_{\max}=256$, AMP FP16, RTX 4060 8\,GB.
+\end{itemize}
+}
+
+\note{%
+Speaker Notes (~55s):
+Hai mô hình đều có thân encoder 12 tầng, 12 heads, chiều ẩn 768, nhưng khác biệt lớn ở từ điển và dữ liệu tiền huấn luyện.
+PhoBERT-base-v2 chỉ có 135 triệu tham số với BPE 64.000 mục, tiền huấn luyện trên tiếng Việt đã tách từ.
+XLM-RoBERTa-base có tới 278 triệu tham số do bảng nhúng SentencePiece 250.002 mục chiếm riêng 192 triệu tham số, học trực tiếp từ văn bản âm tiết thô đa ngôn ngữ.
+Trên cùng nền tảng PretrainedNERModel, em cài đặt linh hoạt 4 cách gộp tầng ẩn, 4 chế độ đóng băng và tối ưu bằng AdamW với tốc độ học phân biệt.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: CĂN CHỈNH TỪ PHỤ (-100) VÀ PHỤC HỒI 1-1
+% ============================================================================
+% [Visual Cue]: Sơ đồ trực quan hóa ánh xạ Token gốc -> Subwords -> Nhãn Loss (-100) -> Phục hồi BIO.
+\begin{frame}{Căn chỉnh Từ phụ (\texttt{-100}) và Phục hồi Nhãn về Đơn vị Gốc}
+\vspace{0.15cm}
+\centering
+\card{Ví dụ luồng xử lý thống nhất cho cả Slow Tokenizer (PhoBERT) \& Fast Tokenizer (XLM-R)}{%
+\centering
+\vspace{1pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Chuỗi từ phụ} & \texttt{<s>} & \texttt{Bệnh\_viện} & \texttt{Đà\_@@} & \texttt{Nẵng} & \texttt{tiếp\_nhận} & \texttt{</s>} \\
+\midrule
+\textbf{\texttt{word\_id}} & \texttt{None} & \texttt{0} & \texttt{1} & \texttt{1} & \texttt{2} & \texttt{None} \\
+\textbf{Nhãn huấn luyện} & \color{Muted}\texttt{-100} & \textbf{\color{Teal}\texttt{B-LOC}} & \textbf{\color{Teal}\texttt{I-LOC}} & \color{Muted}\texttt{-100} & \textbf{\color{Navy}\texttt{O}} & \color{Muted}\texttt{-100} \\
+\textbf{Phục hồi suy luận} & \textit{bỏ qua} & \texttt{B-LOC} & \texttt{I-LOC} & \textit{bỏ qua} & \texttt{O} & \textit{bỏ qua} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+}
+
+\vspace{0.28cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\card{Đảm bảo tính đúng đắn khi huấn luyện}{%
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item Chỉ từ phụ đầu tiên của mỗi từ nhận nhãn thật.
+  \item Toàn bộ từ phụ nối tiếp và token đặc biệt gán \texttt{-100} $\rightarrow$ loại khỏi \textit{Cross-Entropy Loss}.
+  \item Tránh thổi phồng trọng số mất mát ở từ dài bị tách nhiều mảnh.
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\card{Xử lý an toàn 2 ca biên thực tế}{%
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item \textbf{Cắt cụt vượt $L_{\max}=256$:} điền nhãn dự phòng \texttt{O}, giữ đúng độ dài câu gốc $N$.
+  \item \textbf{Ký tự vô hình \texttt{\textbackslash u200b}} (gặp ở \texttt{phoner\_test\_01800}): SentencePiece trả về rỗng $\rightarrow$ gán \texttt{O} an toàn, không lệch chỉ số.
+\end{itemize}
+}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~55s):
+Một điểm kỹ thuật dễ gây lỗi âm thầm nhất khi fine-tune Transformer cho NER là căn chỉnh subword, nhất là khi PhoBERT dùng Slow Tokenizer không có word\_ids() sẵn như XLM-R.
+Trong tokenizer\_utils.py, em thống nhất quy tắc first-subword: chỉ từ phụ đầu tiên của mỗi từ gốc nhận nhãn thật, các từ phụ phía sau và token đặc biệt nhận nhãn -100 để PyTorch bỏ qua khi tính loss.
+Ở pha suy luận, hàm recover\_word\_predictions phục hồi chính xác ánh xạ 1-1 về độ dài câu gốc, đồng thời xử lý an toàn hai ca biên thực tế là câu bị cắt cụt và ký tự trắng vô hình \textbackslash u200b trong mẫu 01800 của PhoNER.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: THÍ NGHIỆM CẮT BỎ (ABLATION) TRÊN VLSP 2016
+% ============================================================================
+% [Visual Cue]: Biểu đồ lớn 2 panel tv2_ablation_overview.png ở trên + 3 điểm rút ra cô đọng ở dưới.
+\begin{frame}{RQ1: Thí nghiệm Cắt bỏ Chiến lược Tinh chỉnh trên VLSP 2016}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{tv2_draft/tv2_ablation_overview.png}
+
+\vspace{0.15cm}
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+  \warnbox{Đóng băng thân (\texttt{exp03})}{Chỉ đạt \textbf{19,69\%} Micro-F1 (cận dưới 4 epoch) $\Rightarrow$ bắt buộc tinh chỉnh encoder.}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \card{Đóng băng Emb (\texttt{exp05})}{Giảm \textbf{47\% thời gian} (222\,s), giữ 93,96\% Micro-F1; giảm nhẹ ở \texttt{MISC/ORG}.}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \highlightbox{\texttt{concat\_4} (\texttt{exp10}) — Tốt nhất}{Đạt đỉnh \textbf{94,74\%} Micro / \textbf{91,14\%} Macro (+4,05\% lớp \texttt{MISC}), chỉ thêm 77\,MB VRAM.}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~60s):
+Sang phần kết quả RQ1 trên tập kiểm thử VLSP 2016 (1.872 câu, 1.804 thực thể).
+Biểu đồ bên trái cho thấy: nếu đóng băng toàn bộ encoder (exp03), Micro-F1 chỉ đạt 19,69\% trong ngân sách 4 epoch — khẳng định không thể chỉ huấn luyện một lớp linear đơn thuần cho biên BIO.
+Nếu chỉ đóng băng tầng nhúng (exp05), thời gian chạy giảm gần một nửa xuống 222 giây nhưng Macro-F1 giảm 1,5 điểm.
+Cấu hình tốt nhất là ghép 4 tầng ẩn cuối concat\_4 (exp10), đạt 94,74\% Micro-F1 và 91,14\% Macro-F1; biểu đồ bên phải cho thấy riêng lớp hiếm MISC tăng vọt từ 86,57\% lên 90,62\%, trong khi chỉ tốn thêm 77 MB VRAM.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: MA TRẬN 2x2 WORD VS SYLLABLE & BOOTSTRAP FOREST PLOT
+% ============================================================================
+% [Visual Cue]: Trái là bảng 2x2 cô đọng, phải là Forest Plot kiểm định Paired Bootstrap 95% CI.
+\begin{frame}{RQ2: Ma trận $2\times 2$ Mức Từ--Âm tiết \& Kiểm định Bootstrap}
+\vspace{0.08cm}
+\begin{columns}[T]
+\begin{column}{0.43\textwidth}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrr}
+\toprule
+\textbf{Cấu hình (\texttt{last})} & \textbf{Mức} & \textbf{Micro} & \textbf{Macro} \\
+\midrule
+\multicolumn{4}{l}{\textit{\textbf{VLSP 2016} (1.872 câu test)}} \\
+\textbf{PhoBERT (\texttt{exp01})} & Word & \textbf{94,21} & \textbf{89,76} \\
+PhoBERT (\texttt{exp13}) & Syl & 92,66 & 86,78 \\
+XLM-R (\texttt{exp02}) & Syl & 93,47 & 89,25 \\
+XLM-R (\texttt{exp14}) & Word & 92,95 & 88,53 \\
+\midrule
+\multicolumn{4}{l}{\textit{\textbf{PhoNER\_COVID19} (3.000 câu test)}} \\
+PhoBERT (\texttt{exp15}) & Word & 93,81 & 89,05 \\
+PhoBERT (\texttt{exp16}) & Syl & 92,76 & 86,14 \\
+\textbf{XLM-R (\texttt{exp17})} & Syl & \textbf{94,11} & \textbf{91,45} \\
+XLM-R (\texttt{exp18})* & Word & 93,86 & 91,04 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2cm}
+\highlightbox{Kết luận thống kê}{%
+Chỉ cặp \textbf{PhoBERT Word vs Syl} đạt ý nghĩa thống kê ($p<0{,}001$ trên cả 2 tập). XLM-R ổn định F1 giữa 2 mức ($p\ge 0{,}15$).}
+\end{column}
+\begin{column}{0.55\textwidth}
+  \centering
+  \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{tv2_draft/tv2_bootstrap_forest.png}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~65s):
+Để trả lời RQ2 một cách khách quan, em chạy ma trận 2x2 và kiểm định Paired Bootstrap 1.000 lần lặp ở biểu đồ rừng bên phải.
+Đường đứt nét là mốc 0: chỉ hai thanh màu xanh ngọc của PhoBERT Word so với Syllable nằm trọn bên phải số 0 (+1,55\% trên VLSP và +1,05\% trên PhoNER, đều p < 0,001). Điều này chứng minh PhoBERT phụ thuộc mạnh vào bước tách từ.
+Ngược lại, XLM-R giữa mức âm tiết và mức từ không khác biệt có ý nghĩa về F1 (p = 0,234 và 0,150). Tương tự, chênh lệch Micro-F1 giữa PhoBERT Word và XLM-R Syllable chưa đạt ngưỡng p < 0,05, nhưng lát nữa chúng ta sẽ thấy sự phân hóa rất mạnh theo từng loại thực thể và chi phí tài nguyên.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: HIỆU NĂNG 14 LOẠI THỰC THỂ (HEATMAP)
+% ============================================================================
+% [Visual Cue]: Heatmap song song 2 tập dữ liệu lớn ở giữa, kèm 2 thẻ đối chiếu ưu thế miền phía dưới.
+\begin{frame}{RQ3: Phân tích 14 Loại Thực thể theo Miền Dữ liệu}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.92\textwidth,height=0.54\textheight,keepaspectratio]{tv2_draft/tv2_per_entity_heatmap.png}
+
+\vspace{0.14cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+  \card{Miền báo chí — VLSP 2016}{%
+  \texttt{PhoBERT concat\_4} dẫn đầu cả 4/4 lớp (\texttt{PER} 97,88\%, \texttt{LOC} 94,22\%, \texttt{MISC} 90,62\%, \texttt{ORG} 81,82\%).}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \highlightbox{Miền dịch tễ — PhoNER\_COVID19}{%
+  \texttt{XLM-R Syl} vượt \textbf{+2,40\% Macro-F1} nhờ lớp khó: \texttt{JOB} (67,6\% vs 50,3\%), \texttt{NAME} (94,2\% vs 89,4\%), \texttt{TRANSPORT.} (95,1\%).}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~60s):
+Bản đồ nhiệt này giải thích rõ câu hỏi RQ3 về dịch chuyển theo miền.
+Bên trái trên VLSP 2016 miền báo chí, PhoBERT concat\_4 giữ vị trí cao nhất ở tất cả 4 loại thực thể.
+Bên phải trên PhoNER\_COVID19 miền dịch tễ, dù Micro-F1 sát nhau, XLM-R mức âm tiết vượt tới +2,40\% Macro-F1 nhờ khả năng xử lý các lớp đa dạng và nhiều ký hiệu như JOB (+17,3 điểm), NAME (+4,8 điểm) và TRANSPORTATION (95,1\%).
+Ngoài ra, nhìn cột PhoBERT Syllable bên phải: khi bỏ tách từ, F1 của TRANSPORTATION tụt thảm từ 92,9\% xuống chỉ còn 68,7\%.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: ĐÁNH ĐỔI PARETO (RUNTIME, VRAM & FERTILITY)
+% ============================================================================
+% [Visual Cue]: Biểu đồ Pareto 2 panel ở trên + 3 con số định lượng nổi bật bên dưới.
+\begin{frame}{Đánh đổi Hiệu năng -- Chi phí (Pareto Runtime \& VRAM)}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{tv2_draft/tv2_pareto_efficiency.png}
+
+\vspace{0.15cm}
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+  \kpi{Teal}{3,5--4,9$\times$}{PhoBERT nhanh hơn XLM-R\\trên cùng GPU RTX 4060}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \kpi{Navy}{$-$38--43\%}{Tiết kiệm đỉnh GPU VRAM\\(nằm gọn trong 8\,GB VRAM)}
+\end{column}
+\begin{column}{0.32\textwidth}
+  \kpi{Crimson}{2,04$\times$ fert.}{XLM-R Word băm dấu \texttt{\_}:\\60 phút chạy, 2 câu cắt cụt}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~55s):
+Xét về khía cạnh kỹ thuật triển khai, biểu đồ Pareto cho thấy sự đánh đổi rất rõ giữa độ chính xác và chi phí tài nguyên.
+PhoBERT nằm hoàn toàn ở góc tối ưu trên cùng bên trái: nhanh hơn XLM-R từ 3,5 đến 4,9 lần và nhẹ VRAM hơn 38 đến 43\%, nằm gọn dưới đường giới hạn 8 GB của RTX 4060 Laptop.
+Ngược lại, bảng nhúng 250K của XLM-R tốn rất nhiều VRAM. Đặc biệt nếu đưa văn bản có dấu gạch dưới vào XLM-R (điểm góc phải trên), bộ tách SentencePiece băm vụn từ ghép khiến fertility vọt lên 2,04x, làm thời gian chạy vọt lên gần 60 phút và gây cắt cụt 2 câu test. Vì vậy tuyệt đối không nên dùng đầu vào Word cho XLM-R.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: ATTENTION VISUALIZATION — TIẾN HÓA TẦNG & ĐẦU CHÚ Ý
+% ============================================================================
+% [Visual Cue]: Bản đồ tiến hóa 4 tầng L1-L4-L8-L12 của PhoBERT trên câu thực tế VLSP 00627.
+\begin{frame}{RQ4: Trực quan hóa Attention — Tiến hóa theo Tầng ($L1 \to L12$)}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.92\textwidth,height=0.50\textheight,keepaspectratio]{attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
+
+\vspace{0.14cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\card{Quy tắc tổng hợp mức từ (\texttt{attention\_viz.py})}{%
+Loại \texttt{<s>}/\texttt{</s>} (ghi riêng tỷ lệ \textit{sink}), gộp \textbf{Key = sum, Query = mean}, chuẩn hóa hàng; ép \texttt{eager} tránh lỗi SDPA.}
+\end{column}
+\begin{column}{0.48\textwidth}
+\highlightbox{Tiến hóa rõ rệt qua chiều sâu}{%
+Entropy giảm $2{,}42 \to 1{,}45$\,nats ($L1 \to L8$); $L4/L8$ nối cụm liền kề; $L12$ tăng gấp đôi đường chéo ($0{,}19 \to 0{,}39$) và phân hóa Head (Head 4 nối \texttt{Ly $\to$ Uyên}).}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~55s):
+Chuyển sang RQ4 về trực quan hóa cơ chế tự chú ý bằng mô-đun attention\_viz.py.
+Để hiển thị ở mức từ gốc, em tách riêng trọng số đổ vào token đặc biệt, sau đó tổng hợp theo quy tắc Key lấy tổng và Query lấy trung bình.
+Trên câu báo chí VLSP 00627, tầng L1 phân bố chú ý rất rộng (entropy 2,42 nats); đến tầng giữa L4 và L8, mô hình hình thành dải cận chéo nối các cụm danh từ liền kề như Tuổi\_Trẻ với biên\_tập hay Ly với Uyên; đến tầng cuối L12, đường chéo tự chú ý tăng gấp đôi, đồng thời các head chuyên biệt hóa rõ rệt (ví dụ Head 4 nối biên tên người Ly -> Uyên).
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: ATTENTION COMPARISON & DELIMITER SINK (PHI NHÂN QUẢ)
+% ============================================================================
+% [Visual Cue]: Bản đồ so sánh song song PhoBERT vs XLM-R trên câu PhoNER 00277 + hộp cảnh báo học thuật.
+\begin{frame}{RQ4: So sánh Attention PhoBERT vs. XLM-R \& Hiện tượng ``Hố Chú ý''}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.76\textwidth,height=0.50\textheight,keepaspectratio]{attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+
+\vspace{0.14cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\card{Quan sát trên \texttt{phoner\_test\_00277} (đúng 5/5)}{%
+\textbf{PhoBERT L12:} dồn \textbf{56--74\%} trọng số các thực thể về dấu chấm ``.'' (sau khi loại 43\% \texttt{<s>}/\texttt{</s>}).\\
+\textbf{XLM-R L12:} tạo khối cụm (\texttt{viện--Đà--Nẵng}) và nối xa \texttt{22/6 $\leftrightarrow$ 17/7} ($0{,}38$/$0{,}48$).}
+\end{column}
+\begin{column}{0.48\textwidth}
+\warnbox{Ranh giới diễn giải học thuật}{%
+Hiện tượng \textit{no-op delimiter sink} (Clark et al., 2019): dự đoán vẫn đúng 100\% dù attention dồn vào dấu chấm $\Rightarrow$ \textbf{Attention không phải bằng chứng nhân quả} (Jain \& Wallace, 2019).}
+\end{column}
+\end{columns}
+
+\note{%
+Speaker Notes (~60s):
+Đây là một phát hiện rất thú vị trên câu PhoNER 00277, nơi cả PhoBERT và XLM-R đều dự đoán đúng 100\% cả 5 thực thể.
+Trong khi XLM-R hình thành các khối cụm sắc nét và liên kết xa hai mốc ngày 22/6 và 17/7, thì PhoBERT ở tầng L12 lại đổ tới 56 đến 74\% trọng số của các thực thể vào dấu chấm cuối câu!
+Điều này khớp hoàn toàn với hiện tượng no-op delimiter sink của Clark et al. (2019): ở tầng cuối, các đầu chú ý dùng dấu chấm như nơi xả trọng số khi biểu diễn đã hội tụ qua kết nối dư và MLP.
+Vì vậy, báo cáo nhấn mạnh nguyên tắc khoa học: bản đồ chú ý chỉ là mẫu hình quan sát được, tuyệt đối không diễn giải như lời giải thích nhân quả.
+}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12: ĐÓNG GÓI DEMO, TỔNG KẾT & Q&A
+% ============================================================================
+% [Visual Cue]: 2 cột: trái là giao diện API tích hợp demo & kiểm định, phải là 3 khuyến nghị + Q&A.
+\begin{frame}{Đóng gói Demo (\texttt{PLMPredictor}), Tổng kết và Thảo luận}
+\vspace{0.12cm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\card{Đóng gói suy luận (\texttt{predictor.py}) \& Tái tạo}{%
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{API chuẩn:} \texttt{predict(sentence) -> List[Dict]} khớp tuyệt đối \texttt{src/common/schema.py}.
+  \item \textbf{Văn bản dài:} Cửa sổ trượt chồng lấn (\texttt{overlap=16}), tự động chọn CUDA/CPU, cache model 1 lần.
+  \item \textbf{Kiểm thử tự động:} \textbf{73/73 \texttt{pytest} PASS}; \textbf{144/144} số liệu khớp JSON gốc.
+  \item \textbf{Tái tạo 1 lệnh:} \texttt{bash data/download\_data.sh} tải 3 checkpoint FP16 chính thức.
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\highlightbox{Khuyến nghị chọn mô hình thực tế}{%
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{Tin tức / GPU hạn chế:} \texttt{PhoBERT (Word) + concat\_4} (94,74\% VLSP, nhanh 3,5--4,9$\times$, nhẹ VRAM).
+  \item \textbf{Y tế / văn bản thô:} \texttt{XLM-R (Syllable)} (94,11\% Micro / 91,45\% Macro PhoNER).
+\end{itemize}
+}
+
+\vspace{0.22cm}
+\card{Giới hạn \& Hướng phát triển}{%
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item Hiện dùng 1 hạt giống (\texttt{seed=42}) và đầu Softmax chưa có CRF.
+  \item Mở rộng: \texttt{PhoBERT concat\_4 + CRF}, chưng cất tri thức XLM-R $\rightarrow$ PhoBERT, đánh giá đa seed.
+\end{itemize}
+}
+\end{column}
+\end{columns}
+
+\vspace{0.25cm}
+\centering
+{\large\bfseries\color{Navy} Cảm ơn thầy và các bạn đã lắng nghe! \quad — \quad Q\&A}
+
+\note{%
+Speaker Notes (~50s):
+Cuối cùng, toàn bộ Nhánh 2 đã được đóng gói thành lớp PLMPredictor chuẩn hóa theo schema.py để Thành viên 3 nhúng trực tiếp vào demo, hỗ trợ cửa sổ trượt overlap=16 cho câu dài và vượt qua 73/73 bài kiểm thử tự động.
+Tóm lại: nên chọn PhoBERT Word + concat\_4 cho bài toán tin tức và phần cứng giới hạn, còn chọn XLM-R Syllable cho miền chuyên ngành y tế nhiều mã hiệu hoặc văn bản chưa tách từ.
+Em xin kết thúc phần trình bày của Nhánh 2 và rất mong nhận được câu hỏi thảo luận từ thầy và các bạn.
+}
+\end{frame}
+
+\end{document}
