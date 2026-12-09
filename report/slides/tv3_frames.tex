@@ -137,7 +137,7 @@ Tập con: chỉ \textbf{2/360} thực thể không mô hình nào nhận đúng
 \begin{itemize}
     \item BiLSTM-CRF chủ yếu \textbf{bỏ sót} (417), ở các cụm dài \texttt{SYMPTOM\_AND\_DISEASE}, \texttt{JOB}.
     \item PhoBERT, XLM-R giảm bỏ sót còn 164 và 190, nhưng \textbf{sai biên} tăng từ 333 lên 510 và 446.
-    \item \texttt{ORGANIZATION}$\to$\texttt{LOCATION}: 88 / 48 / 41 lỗi. Cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 193 lần, \texttt{ORGANIZATION} 41 lần (trên train+test, viết thường).
+    \item \texttt{ORGANIZATION}$\to$\texttt{LOCATION}: 88 / 48 / 41 lỗi. Thực thể chứa cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 349 lần, \texttt{ORGANIZATION} 85 lần (train+test).
     \item VLSP 2016 lặp lại hai kiểu lỗi này: \texttt{LOC} sai biên nhiều nhất, \texttt{ORG}$\to$\texttt{LOC} 19 / 9 / 12 lỗi.
 \end{itemize}
 \end{block}
@@ -146,7 +146,7 @@ Tập con: chỉ \textbf{2/360} thực thể không mô hình nào nhận đúng
 \begin{block}{LLM: lỗi do quy ước gán nhãn}
 \begin{itemize}
     \item Không mẫu: gần nửa số lỗi là \textbf{dự đoán thừa} (32/67): tên quan chức, tuổi của người thân, tên \textit{COVID-19}.
-    \item Sai biên (26): bỏ từ chỉ loại địa điểm mà bộ dữ liệu tính vào thực thể (\textit{huyện}, \textit{đường}, \textit{sân\_bay}).
+    \item Sai biên (26): bỏ từ chỉ loại địa điểm (\textit{huyện}, \textit{đường}, \textit{sân\_bay}) hoặc tách đôi địa điểm lồng nhau (\textit{khoa \ldots, Bệnh\_viện \ldots}).
     \item 10 mẫu BM25: thừa còn 14, sai biên còn 12.
 \end{itemize}
 \end{block}

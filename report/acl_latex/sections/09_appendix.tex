@@ -36,7 +36,7 @@ BM25 & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,00 & 0
 \end{figure*}
 
 \paragraph{Nhiễu nhãn trên tập con 100 câu.}
-Hai thực thể không mô hình nào nhận đúng đều có thể tranh cãi: \textit{khoang tàu Livitras} được gán \texttt{LOCATION} cho cả cụm, còn \textit{69} trong ``\textit{bệnh\_nhân 69 tuổi}'' được gán \texttt{PATIENT\_ID}. Ở câu \texttt{phoner\_word\_test\_01494}, \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn vàng \texttt{O} dù được gán \texttt{LOCATION} ở gần 200 vị trí khác.
+Hai thực thể không mô hình nào nhận đúng đều có thể tranh cãi: \textit{khoang tàu Livitras} được gán \texttt{LOCATION} cho cả cụm, còn \textit{69} trong ``\textit{bệnh\_nhân 69 tuổi}'' được gán \texttt{PATIENT\_ID}. Ở câu \texttt{phoner\_word\_test\_01494}, \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn vàng \texttt{O} dù các thực thể chứa cụm này được gán \texttt{LOCATION} ở 349 vị trí khác trên train+test.
 
 \paragraph{Mẫu câu lệnh đầy đủ gửi cho Gemini (\texttt{prompt\_templates.py}).}
 \begin{quote}\small
