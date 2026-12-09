@@ -23,6 +23,8 @@ class CharCNN(nn.Module):
             padding_idx=PAD_IDX,
         )
         self.dropout = nn.Dropout(dropout)
+        if kernel_size % 2 == 0 or kernel_size < 1:
+            raise ValueError(f"kernel_size phải là số nguyên dương lẻ, nhận được {kernel_size}")
         # padding = kernel_size // 2 giúp giữ nguyên độ dài W ngay cả với từ ngắn (1-2 ký tự)
         self.conv = nn.Conv1d(
             in_channels=char_emb_dim,

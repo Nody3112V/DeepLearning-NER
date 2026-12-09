@@ -157,15 +157,27 @@ def _loads_lenient(raw: str) -> tuple[Any, bool]:
         return json.loads(stripped), True
     except json.JSONDecodeError:
         pass
-    # Last resort: first decodable object/array inside surrounding prose.
-    # NOTE: on a truncated array this salvages only the first complete object.
+    # Last resort: scan decodable objects/arrays inside surrounding prose,
+    # preferring a dict with a known entity-list key (e.g. {"entities": [...]})
+    # so bracketed prose like "Note [1]: {...}" does not shadow the real JSON payload.
     decoder = json.JSONDecoder()
+    first_obj: Any = None
+    first_dict_list: Any = None
     for m in re.finditer(r"[\[{]", stripped):
         try:
             obj, _ = decoder.raw_decode(stripped[m.start():])
-            return obj, True
         except json.JSONDecodeError:
             continue
+        if first_obj is None:
+            first_obj = obj
+        if isinstance(obj, dict) and any(k in obj for k in _LIST_KEYS):
+            return obj, True
+        if first_dict_list is None and isinstance(obj, list) and obj and all(isinstance(x, dict) for x in obj):
+            first_dict_list = obj
+    if first_dict_list is not None:
+        return first_dict_list, True
+    if first_obj is not None:
+        return first_obj, True
     return None, False
 
 

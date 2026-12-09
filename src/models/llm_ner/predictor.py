@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import logging
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -48,21 +49,43 @@ def simple_tokenize(text: str) -> List[str]:
     return _TOKEN_RE.findall(text)
 
 
+def _nfc_with_map(text: str) -> Tuple[str, List[int]]:
+    """Normalize text to NFC while mapping each NFC char index back to original char index."""
+    if unicodedata.is_normalized("NFC", text):
+        return text, list(range(len(text) + 1))
+    nfc_chars: List[str] = []
+    idx_map: List[int] = []
+    i, n = 0, len(text)
+    while i < n:
+        j = i + 1
+        while j < n and unicodedata.combining(text[j]) != 0:
+            j += 1
+        chunk_nfc = unicodedata.normalize("NFC", text[i:j])
+        for ch in chunk_nfc:
+            nfc_chars.append(ch)
+            idx_map.append(i)
+        i = j
+    idx_map.append(n)
+    return "".join(nfc_chars), idx_map
+
+
 def align_tokens(sentence: str, tokens: Sequence[str]) -> List[Tuple[int, int]]:
     """Character span of every token in `sentence` (syllables of a word joined by '_' may be
     separated by spaces in the raw text). A token that cannot be found gets an empty span."""
-    sentence = normalize_quotes(sentence)          # 1 ký tự -> 1 ký tự: tọa độ không đổi
+    norm_sent, idx_map = _nfc_with_map(normalize_quotes(sentence))
     spans, cur = [], 0
     for tok in tokens:
-        tok = normalize_quotes(tok)
+        tok = unicodedata.normalize("NFC", normalize_quotes(tok))
         parts = [p for p in tok.split("_") if p] or [tok]
         pat = r"[\s_]*".join(re.escape(p) for p in parts)
-        m = re.compile(pat).search(sentence, cur)
+        window_end = min(len(norm_sent), cur + max(48, len(tok) * 4))
+        m = re.compile(pat).search(norm_sent, cur, window_end)
         if m:
-            spans.append((m.start(), m.end()))
+            spans.append((idx_map[m.start()], idx_map[m.end()]))
             cur = m.end()
         else:
-            spans.append((cur, cur))
+            orig_cur = idx_map[cur]
+            spans.append((orig_cur, orig_cur))
     return spans
 
 
@@ -105,7 +128,8 @@ class LLMPredictor:
                     return toks
             except Exception as exc:                       # no Java / VnCoreNLP
                 log.warning("VnCoreNLP unavailable (%s); using syllable tokens", exc)
-                self._use_segmenter = False
+                if self._segmenter is None:
+                    self._use_segmenter = False
         return simple_tokenize(sentence)
 
     def predict_detailed(self, sentence: str) -> Dict[str, Any]:

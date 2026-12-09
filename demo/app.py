@@ -135,8 +135,9 @@ class DemoState:
                  loaders: Optional[Dict[str, Callable[[], Any]]] = None):
         loaders = loaders or {}
         self.slots = {s["key"]: ModelSlot(s, loaders.get(s["key"])) for s in specs}
-        gold = _read_jsonl(root / GOLD_PATH)
-        ids = list(_read_jsonl(root / SUBSET_PATH)) or sorted(gold)[:100]
+        subset = _read_jsonl(root / SUBSET_PATH)
+        gold = _read_jsonl(root / GOLD_PATH) or subset
+        ids = list(subset) or sorted(gold)[:100]
         self.saved = {s["key"]: _read_jsonl(root / s["pred_path"]) for s in specs}
         self.examples = [i for i in ids if i in gold and all(i in p for p in self.saved.values())]
         self.gold = {i: gold[i] for i in self.examples}
@@ -162,7 +163,7 @@ class DemoState:
         sentence = sentence.strip()[:MAX_CHARS]
         results: Dict[str, Any] = {}
         for key, slot in self.slots.items():
-            if keys and key not in keys:
+            if keys is not None and key not in keys:
                 continue
             pred = slot.get()
             if pred is None:
@@ -219,14 +220,23 @@ def make_handler(state: DemoState):
                 return
             try:
                 n = int(self.headers.get("Content-Length") or 0)
+                if n < 0:
+                    raise ValueError("invalid Content-Length")
                 body = json.loads(self.rfile.read(min(n, 64_000)) or b"{}")
+                if not isinstance(body, dict):
+                    raise ValueError("JSON body must be an object")
                 sentence = body.get("sentence", "")
                 if not isinstance(sentence, str) or not sentence.strip():
                     raise ValueError("sentence is empty")
+                models = body.get("models")
+                if models is not None and (
+                    not isinstance(models, list) or not all(isinstance(k, str) for k in models)
+                ):
+                    raise ValueError("models must be a list of strings")
             except (ValueError, json.JSONDecodeError) as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
-            self._json(state.predict(sentence, body.get("models")))
+            self._json(state.predict(sentence, models))
 
         def log_message(self, fmt: str, *args: Any) -> None:
             log.debug("%s - " + fmt, self.address_string(), *args)
