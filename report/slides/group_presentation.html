@@ -1050,6 +1050,17 @@
      STYLES RIÊNG CHO PHẦN 1 (THÀNH VIÊN 1 — TRỰC QUAN, DỄ HIỂU)
      Prefix .p1-* cô lập hoàn toàn, không ảnh hưởng Phần 2 & Phần 3
      ===================================================================== */
+    .p1-agenda-foot {
+      margin-top: 14px;
+      background: #F6F8FD;
+      border: 1.5px solid #DCE2EE;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14.5px;
+      line-height: 1.4;
+      color: var(--ink);
+      text-align: center;
+    }
     .p1-role-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1227,46 +1238,56 @@
       border-radius: 5px;
     }
 
-    /* Lộ trình 4 bước TV1 & Thẻ dữ liệu (Slide 5) */
-    .p1-roadmap {
+    /* Dải quy trình chuẩn hóa dữ liệu dùng chung (Slide 5) */
+    .p1-pipe-strip {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 16px;
+      grid-template-columns: 1fr 24px 1.28fr 24px 1fr;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
     }
 
-    .p1-step-card {
+    .p1-pipe-step {
       background: #FAFBFD;
       border: 1.5px solid #DCE2EE;
-      border-top: 4px solid var(--navy);
+      border-left: 4px solid var(--navy);
       border-radius: 8px;
-      padding: 11px 13px;
+      padding: 9px 12px;
+      height: 100%;
     }
 
-    .p1-step-card.terra {
+    .p1-pipe-step.terra {
       background: #FCF8F4;
       border-color: #EADAC9;
-      border-top-color: var(--terracotta);
+      border-left-color: var(--terracotta);
     }
 
-    .p1-step-num {
-      font-size: 12.5px;
+    .p1-pipe-kicker {
+      font-size: 12px;
       font-weight: 800;
-      color: var(--terracotta);
+      color: var(--navy);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
-    .p1-step-card:not(.terra) .p1-step-num {
-      color: var(--navy);
+    .p1-pipe-step.terra .p1-pipe-kicker {
+      color: var(--terracotta);
     }
 
-    .p1-step-title {
-      font-size: 16px;
+    .p1-pipe-title {
+      font-size: 15px;
       font-weight: 700;
       color: var(--ink);
-      margin-bottom: 4px;
+      line-height: 1.28;
+      margin-bottom: 2px;
+    }
+
+    .p1-pipe-arrow {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--muted);
     }
 
     .p1-dataset-card {
@@ -1465,8 +1486,14 @@
     }
 
     .p1-bar-track {
-      height: 20px;
-      background: #E8ECF4;
+      height: 19px;
+      background-color: #E8ECF4;
+      background-image: linear-gradient(
+        to right,
+        transparent calc(25% - 1px), rgba(43, 58, 112, 0.14) 25%, transparent calc(25% + 1px),
+        transparent calc(50% - 1px), rgba(43, 58, 112, 0.14) 50%, transparent calc(50% + 1px),
+        transparent calc(75% - 1px), rgba(43, 58, 112, 0.14) 75%, transparent calc(75% + 1px)
+      );
       border-radius: 5px;
       overflow: hidden;
       position: relative;
@@ -1476,6 +1503,58 @@
       height: 100%;
       border-radius: 5px;
       background: #8B9BB8;
+      position: relative;
+      z-index: 1;
+    }
+
+    .p1-axis-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 56px 60px;
+      align-items: center;
+      gap: 9px;
+      margin-top: 4px;
+    }
+
+    .p1-axis-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      border-top: 1px solid #C8D0E0;
+      padding-top: 3px;
+    }
+
+    .p1-hp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 5px;
+    }
+
+    .p1-hp-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .p1-hp-name {
+      width: 56px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .p1-hp-best {
+      background: #E3ECF9;
+      color: var(--navy);
+      border: 1px solid #A6BCE4;
+      border-radius: 4px;
+      padding: 0 6px;
+      font-weight: 800;
     }
 
     .p1-bar-fill.mid {
@@ -1509,13 +1588,13 @@
     .p1-seg-compare {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 10px;
+      gap: 14px;
+      margin-bottom: 8px;
     }
 
     .p1-seg-box {
       border-radius: 8px;
-      padding: 9px 14px;
+      padding: 7px 12px;
       border: 1.5px solid #D5DCE8;
       background: #FAFBFD;
     }
@@ -1528,16 +1607,16 @@
     .p1-seg-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
+      gap: 5px;
+      margin-top: 4px;
     }
 
     .p1-seg-chip {
       background: var(--white);
       border: 1px solid #C6CFDF;
       border-radius: 5px;
-      padding: 3px 8px;
-      font-size: 13.5px;
+      padding: 2px 7px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--ink);
     }
@@ -1678,14 +1757,14 @@
          ===================================================================== -->
       <section class="slide active" data-part="0" data-part-label="Trang bìa"
         data-title="Trang bìa: NER Tiếng Việt — Đề tài 07"
-        data-note="TV1 mở đầu (~30s): Kính chào thầy và các bạn. Hôm nay nhóm gồm 3 thành viên — Nguyễn Quang Vinh, Tạ Duy Khánh và Nguyễn Thế Hiển — trình bày Đề tài 07 môn Học sâu: Nhận dạng Thực thể có Tên Tiếng Việt, bài toán giúp máy tự động trích xuất tên người, địa điểm, tổ chức và các thông tin quan trọng từ văn bản tiếng Việt qua ba thế hệ mô hình từ tự cài đặt, tiền huấn luyện đến LLM.">
+        data-note="TV1 mở đầu (~15–20s): Em xin kính chào thầy và các bạn. Hôm nay nhóm gồm 3 thành viên — Nguyễn Quang Vinh, Tạ Duy Khánh và Nguyễn Thế Hiển — trình bày Đề tài 07 môn Học sâu: Nhận dạng Thực thể có Tên Tiếng Việt, bài toán tự động nhận diện tên người, địa điểm, tổ chức và thông tin y tế từ câu tiếng Việt qua ba thế hệ mô hình học sâu.">
         <div class="cover-shell">
           <div>
             <div class="cover-kicker">Bài tập lớn môn Học sâu (Deep Learning) · Đề tài 07</div>
             <h1 class="cover-title">Nhận dạng Thực thể có Tên (NER) Tiếng Việt</h1>
             <div class="cover-tagline">
-              Tự động nhận diện <strong>tên người, địa điểm, tổ chức…</strong> từ câu tiếng Việt — so sánh ba thế hệ mô
-              hình học sâu.
+              Tự động nhận diện <strong>tên người, địa điểm, tổ chức, thông tin y tế…</strong> từ câu tiếng Việt —
+              đối chiếu công bằng <strong>ba thế hệ mô hình học sâu</strong>.
             </div>
           </div>
 
@@ -1725,52 +1804,58 @@
          ===================================================================== -->
       <section class="slide" data-part="0" data-part-label="Lộ trình 3 phần"
         data-title="Nội dung & Phân công 3 Thành viên"
-        data-note="TV1 giới thiệu lộ trình (~35s): Bài trình bày gồm 3 phần tương ứng 3 thành viên (~12–14 phút). Phần 1 (Vinh): Bài toán, dữ liệu và Nhánh 1 BiLSTM-CRF tự cài đặt. Phần 2 (Khánh): Nhánh 2 tinh chỉnh PhoBERT & XLM-R, đối chứng Word/Syllable và Attention Map. Phần 3 (Hiển): Nhánh 3 Gemini Few-shot, phân tích lỗi chéo ba nhánh, kết luận và demo trực tiếp. Có thể bấm vào bất kỳ mục nào để nhảy nhanh khi hỏi đáp.">
+        data-note="TV1 giới thiệu lộ trình (~20–25s): Bài trình bày kéo dài khoảng 11–12 phút kèm demo trực tiếp, chia cho 3 thành viên. Phần 1 (Vinh): Bài toán, hai bộ dữ liệu chuẩn và Nhánh 1 BiLSTM-CRF tự cài đặt. Phần 2 (Khánh): Nhánh 2 tinh chỉnh PhoBERT & XLM-R, đối chứng Word/Syllable và Attention Map. Phần 3 (Hiển): Nhánh 3 Gemini Few-shot, phân tích lỗi chéo ba nhánh, kết luận và demo. Toàn bộ nhóm chấm chung bằng metrics.py với seed=42 và kiểm định Paired Bootstrap 1.000 lần.">
         <h2 class="slide-title">Nội dung và Phân công Trình bày</h2>
-        <p class="lead">Toàn bộ dự án được đánh giá thống nhất trên cùng bộ chấm điểm cấp thực thể
-          <code>src/common/metrics.py</code>, hạt giống <code>seed=42</code> và kiểm định <em>Paired Bootstrap</em>
-          (1.000 lần lặp).</p>
+        <p class="lead">Ba thế hệ mô hình được so sánh công bằng trên cùng hai bộ dữ liệu chuẩn — từ tự cài đặt, tiền
+          huấn luyện đến mô hình ngôn ngữ lớn.</p>
 
         <div class="agenda-grid">
           <div class="agenda-part p1">
-            <div class="agenda-part-head">Phần 1 · ~4–4,5 phút</div>
+            <div class="agenda-part-head">Phần 1 · ~4 phút</div>
             <div class="agenda-presenter">TV1: Nguyễn Quang Vinh</div>
             <ul class="agenda-links">
               <li>1. <a onclick="goToSlide(2)">Mở đầu &amp; Nhiệm vụ Thành viên 1</a></li>
               <li>2. <a onclick="goToSlide(3)">Bài toán NER &amp; Quy tắc nhãn BIO</a></li>
-              <li>3. <a onclick="goToSlide(4)">Lộ trình TV1 &amp; 2 Bộ dữ liệu chuẩn</a></li>
+              <li>3. <a onclick="goToSlide(4)">Hai Bộ dữ liệu Chuẩn</a></li>
               <li>4. <a onclick="goToSlide(5)">Kiến trúc BiLSTM-Char-CRF tự cài</a></li>
-              <li>5. <a onclick="goToSlide(6)">Chứng minh từng mảnh ghép (Cắt bỏ)</a></li>
+              <li>5. <a onclick="goToSlide(6)">Cắt bỏ &amp; Tinh chỉnh Siêu tham số</a></li>
               <li>6. <a onclick="goToSlide(7)">Mức Từ vs. Mức Âm tiết</a></li>
               <li>7. <a onclick="goToSlide(8)">Giới hạn mô hình &amp; Chuyển tiếp TV2</a></li>
             </ul>
           </div>
 
           <div class="agenda-part p2">
-            <div class="agenda-part-head">Phần 2 · ~4,5 phút</div>
+            <div class="agenda-part-head">Phần 2 · ~4 phút</div>
             <div class="agenda-presenter">TV2: Tạ Duy Khánh</div>
             <ul class="agenda-links">
               <li>8. <a onclick="goToSlide(9)">Nhánh 2: Pretrained PLM</a></li>
               <li>9. <a onclick="goToSlide(10)">PhoBERT, XLM-R &amp; Căn chỉnh -100</a></li>
               <li>10. <a onclick="goToSlide(11)">Ablation VLSP 2016 (concat_4)</a></li>
               <li>11. <a onclick="goToSlide(12)">Ma trận 2×2 &amp; Paired Bootstrap</a></li>
-              <li>12. <a onclick="goToSlide(13)">14 loại thực thể &amp; Pareto VRAM</a></li>
-              <li>13. <a onclick="goToSlide(15)">Bản đồ Attention &amp; Ranh giới diễn giải</a></li>
+              <li>12. <a onclick="goToSlide(13)">Phân rã 14 loại thực thể</a></li>
+              <li>13. <a onclick="goToSlide(14)">Đánh đổi Pareto Runtime &amp; VRAM</a></li>
+              <li>14. <a onclick="goToSlide(15)">Bản đồ Attention &amp; Ranh giới diễn giải</a></li>
             </ul>
           </div>
 
           <div class="agenda-part p3">
-            <div class="agenda-part-head">Phần 3 · ~4 phút</div>
+            <div class="agenda-part-head">Phần 3 · ~3 phút + Demo</div>
             <div class="agenda-presenter">TV3: Nguyễn Thế Hiển</div>
             <ul class="agenda-links">
-              <li>14. <a onclick="goToSlide(16)">Nhánh 3: LLM Few-shot &amp; Lỗi chéo</a></li>
-              <li>15. <a onclick="goToSlide(17)">Quy trình In-Context Gemini (3 bước)</a></li>
-              <li>16. <a onclick="goToSlide(18)">Kết quả Few-shot (Random vs. BM25)</a></li>
-              <li>17. <a onclick="goToSlide(19)">So sánh 3 nhánh &amp; Phân loại lỗi chéo</a></li>
-              <li>18. <a onclick="goToSlide(20)">Mỗi nhánh sai một kiểu &amp; Nhầm nhãn</a></li>
-              <li>19. <a onclick="goToSlide(21)">Tổng kết, Demo &amp; Tái tạo</a></li>
+              <li>15. <a onclick="goToSlide(16)">Nhánh 3: LLM Few-shot &amp; Lỗi chéo</a></li>
+              <li>16. <a onclick="goToSlide(17)">Quy trình In-Context Gemini (3 bước)</a></li>
+              <li>17. <a onclick="goToSlide(18)">Kết quả Few-shot (Random vs. BM25)</a></li>
+              <li>18. <a onclick="goToSlide(19)">So sánh 3 nhánh &amp; Phân loại lỗi chéo</a></li>
+              <li>19. <a onclick="goToSlide(20)">Mỗi nhánh sai một kiểu &amp; Nhầm nhãn</a></li>
+              <li>20. <a onclick="goToSlide(21)">Tổng kết, Demo &amp; Tái tạo</a></li>
             </ul>
           </div>
+        </div>
+
+        <div class="p1-agenda-foot">
+          <strong>Chuẩn đánh giá chung toàn nhóm:</strong> Khớp chính xác cấp thực thể
+          (<code>src/common/metrics.py</code>) &nbsp;·&nbsp; <code>seed = 42</code> &nbsp;·&nbsp; Kiểm định thống kê
+          <em>Paired Bootstrap</em> (1.000 lần lặp).
         </div>
       </section>
 
@@ -1781,7 +1866,7 @@
       <!-- SLIDE 3: SECTION DIVIDER 1 -->
       <section class="slide divider" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
         data-title="Mở đầu & Nhiệm vụ Thành viên 1"
-        data-note="TV1 bắt đầu Phần 1 (~25s): Em là Nguyễn Quang Vinh, phụ trách Phần 1 (33,3% đóng góp toàn dự án). Nhiệm vụ gồm: chuẩn hóa tập dữ liệu dịch tễ PhoNER_COVID19 (process_phoner.py), xây dựng mô hình BiLSTM-CharLSTM-CRF từ đầu trên PyTorch (vocab.py, dataset.py, char_encoder.py, model.py, crf.py, predictor.py, tests_bilstm.py), và thực nghiệm cắt bỏ, tinh chỉnh siêu tham số, đối chiếu mức từ vs. âm tiết cùng phân tích lỗi.">
+        data-note="TV1 chuyển vào Phần 1 (~10–15s): Em là Nguyễn Quang Vinh, phụ trách Phần 1 (33,3% đóng góp): chuẩn hóa dữ liệu PhoNER_COVID19, tự lập trình BiLSTM-CharLSTM-CRF trên PyTorch và thực nghiệm đánh giá làm mốc đối chứng cho hai nhánh sau.">
         <div class="divider-wrap">
           <div class="divider-num">1.</div>
           <div class="divider-title">Bài toán, Dữ liệu và Nhánh 1:<br>BiLSTM-CharLSTM-CRF</div>
@@ -1791,8 +1876,8 @@
             BiLSTM-CharLSTM-CRF làm mốc đối chứng.
           </div>
           <div class="divider-topics">
-            Bài toán NER &amp; BIO · Hai bộ dữ liệu chuẩn · BiLSTM-Char-CRF · Thí nghiệm cắt bỏ · Từ vs. Âm tiết · Giới
-            hạn mô hình
+            Bài toán NER &amp; BIO · Hai bộ dữ liệu chuẩn · BiLSTM-Char-CRF tự cài · Cắt bỏ &amp; Siêu tham số · Từ
+            vs. Âm tiết · Giới hạn mô hình
           </div>
         </div>
       </section>
@@ -1800,7 +1885,7 @@
       <!-- SLIDE 4: BÀI TOÁN NER TIẾNG VIỆT LÀ GÌ? -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
         data-title="Bài toán NER & Quy tắc nhãn BIO"
-        data-note="TV1 (~45s): Hình thức hóa cho phần vấn đáp: cho chuỗi n token x = (x_1,...,x_n) ở mức từ hoặc âm tiết, mô hình tìm chuỗi nhãn BIO hợp lệ ŷ ∈ Y^n (21 nhãn trên PhoNER_COVID19, 9 nhãn trên VLSP 2016) để khôi phục tập thực thể {(s_k, e_k, c_k)}. Toàn bộ 3 nhánh chấm chung bằng src/common/metrics.py theo chuẩn Exact Entity-level Match (Micro-F1 chính, Macro-F1 cho lớp hiếm), seed=42. Ràng buộc BIO: I-c chỉ xuất hiện sau B-c hoặc I-c cùng loại c.">
+        data-note="TV1 (~40s): Hình thức hóa cho vấn đáp: cho chuỗi n token x = (x_1,...,x_n) ở mức từ hoặc âm tiết, mô hình tìm chuỗi nhãn BIO hợp lệ ŷ ∈ Y^n (21 nhãn trên PhoNER_COVID19, 9 nhãn trên VLSP 2016) để khôi phục tập thực thể {(s_k, e_k, c_k)}. Toàn bộ 3 nhánh chấm chung bằng src/common/metrics.py theo chuẩn Exact Entity-level Match (Micro-F1 chính, Macro-F1 cho lớp hiếm), seed=42. 3 chuyển tiếp BIO bị cấm tuyệt đối: START ↛ I-, O ↛ I-, và *-X ↛ I-Y với X ≠ Y.">
         <h2 class="slide-title">Bài toán NER Tiếng Việt là gì?</h2>
         <p class="body mb-12">
           Tự động xác định và phân loại các <strong>thực thể quan trọng</strong> (mã bệnh nhân, địa điểm, tổ chức, ngày
@@ -1860,16 +1945,17 @@
               <span class="p1-bio b-loc">B-</span> Bắt đầu &nbsp;·&nbsp;
               <span class="p1-bio i-loc">I-</span> Nối tiếp &nbsp;·&nbsp;
               <span class="p1-bio o">O</span> Ngoài thực thể.<br>
-              <strong>Ràng buộc:</strong> Không chuyển trực tiếp từ <code>O</code> sang <code>I-</code>.
+              <strong>3 luật cấm:</strong> Không mở đầu câu bằng <code>I-</code>, không nhảy
+              <code>O → I-</code>, không đổi loại (<code>B-LOC ↛ I-ORG</code>).
             </p>
           </div>
           <div class="box-terra" style="padding: 11px 15px;">
             <div class="box-title" style="font-size: 15.5px;">Tiêu chí chấm điểm (Exact Match)</div>
             <p class="small-note" style="color: var(--ink); line-height: 1.48;">
-              <span class="p1-badge-ok">✓ 1 điểm</span> Khớp trọn <code>[Bệnh_viện Chợ_Rẫy]</code> và đúng loại
-              <code>LOC</code>.<br>
-              <span class="p1-badge-err">✗ 0 điểm</span> Thiếu biên <code>[Chợ_Rẫy]</code> hoặc sai loại
-              <code>ORG</code>.
+              <span class="p1-badge-ok">✓ Đúng (TP)</span> Khớp trọn <code>[Bệnh_viện Chợ_Rẫy]</code> &amp; đúng loại
+              <code>LOCATION</code>.<br>
+              <span class="p1-badge-err">✗ Sai (FP/FN)</span> Thiếu biên <code>[Chợ_Rẫy]</code> hoặc nhầm
+              <code>ORGANIZATION</code> ⇒ đo <strong>Micro-F1</strong> &amp; <strong>Macro-F1</strong>.
             </p>
           </div>
         </div>
@@ -1887,42 +1973,41 @@
               (<code>43B</code>), tên nước ngoài liên tục mới.</p>
           </div>
           <div class="box-neutral" style="padding: 10px 13px;">
-            <div class="box-title" style="font-size: 14.8px;">3. Lệch nhãn (74–93% O)</div>
+            <div class="box-title" style="font-size: 14.8px;">3. Lệch nhãn (74–94% O)</div>
             <p class="small-note" style="color: var(--ink);">Đa số token mang nhãn <code>O</code>; lớp hiếm như
               <em>Nghề nghiệp</em> dễ bị bỏ sót.</p>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 5: LỘ TRÌNH TV1 & HAI BỘ DỮ LIỆU CHUẨN -->
+      <!-- SLIDE 5: QUY TRÌNH CHUẨN HÓA & HAI BỘ DỮ LIỆU CHUẨN -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-        data-title="Lộ trình TV1 & 2 Bộ dữ liệu chuẩn"
-        data-note="TV1 (~45s): Chi tiết dữ liệu trong src/common/schema.py và process_phoner.py: PhoNER_COVID19 có 5.027/2.000/3.000 câu (132.511/56.283/85.678 word tokens; 15.767/7.478/11.735 thực thể; 79,05%/74,92%/74,17% nhãn O). VLSP 2016 dùng bản HuggingFace datnth1709/VLSP2016-NER-data tách cố định valid thành 1.500 Dev + 1.872 Test (294.501/32.233/42.666 word tokens; 12.083/1.333/1.804 thực thể; 93,33% O trên Test; có 10 câu trùng gốc Train-Test nên dùng đối chiếu nội bộ 3 nhánh).">
+        data-title="Hai Bộ dữ liệu Chuẩn"
+        data-note="TV1 (~35s): Chi tiết dữ liệu trong src/common/schema.py và process_phoner.py: PhoNER_COVID19 (TV1 xử lý) có 5.027/2.000/3.000 câu (132.511/56.283/85.678 word tokens; 15.767/7.478/11.735 thực thể; 79,05%/74,92%/74,17% nhãn O). VLSP 2016 (TV2 xử lý) dùng bản HuggingFace datnth1709/VLSP2016-NER-data tách cố định valid thành 1.500 Dev + 1.872 Test (294.501/32.233/42.666 word tokens; 12.083/1.333/1.804 thực thể; 93,58%/93,46%/93,33% O; có 10 câu trùng gốc Train-Test nên giữ nguyên để đối chiếu công bằng nội bộ 3 nhánh).">
         <h2 class="slide-title">Hai Bộ Dữ liệu Chuẩn</h2>
-        <p class="lead">Quy trình chuẩn hóa dữ liệu và đánh giá mô hình truyền thống làm <strong>thước đo nền</strong>.
-        </p>
+        <p class="lead">Chuẩn hóa đồng bộ hai bộ dữ liệu bổ trợ — làm <strong>thước đo nền</strong> cho toàn bộ ba
+          nhánh.</p>
 
-        <!-- Lộ trình 4 bước ngắn gọn -->
-        <div class="p1-roadmap">
-          <div class="p1-step-card">
-            <div class="p1-step-num">Bước 01 · Dữ liệu</div>
-            <div class="p1-step-title">Chuẩn hóa PhoNER</div>
-            <p class="small-note" style="color: var(--ink);">Xuất bản mức từ &amp; âm tiết.</p>
+        <!-- Dải quy trình chuẩn hóa dữ liệu dùng chung -->
+        <div class="p1-pipe-strip">
+          <div class="p1-pipe-step">
+            <div class="p1-pipe-kicker">Bước 1 · Nguồn dữ liệu</div>
+            <div class="p1-pipe-title">PhoNER (TV1) &amp; VLSP (TV2)</div>
+            <p class="small-note" style="color: var(--ink); font-size: 13.5px;">Tải bản chuẩn từ công bố gốc.</p>
           </div>
-          <div class="p1-step-card terra">
-            <div class="p1-step-num">Bước 02 · Mô hình</div>
-            <div class="p1-step-title">BiLSTM-Char-CRF</div>
-            <p class="small-note" style="color: var(--ink);">Cài đặt trên PyTorch.</p>
+          <div class="p1-pipe-arrow">➔</div>
+          <div class="p1-pipe-step terra">
+            <div class="p1-pipe-kicker">Bước 2 · Chuẩn hóa JSONL</div>
+            <div class="p1-pipe-title">Xuất bản Mức Từ &amp; Âm tiết</div>
+            <p class="small-note" style="color: var(--ink); font-size: 13.5px;">Sửa nhãn BIO lỗi, bảo toàn 100% thực
+              thể.</p>
           </div>
-          <div class="p1-step-card">
-            <div class="p1-step-num">Bước 03 · Kiểm chứng</div>
-            <div class="p1-step-title">Cắt bỏ &amp; Siêu tham số</div>
-            <p class="small-note" style="color: var(--ink);">Đo đóng góp từng tầng.</p>
-          </div>
-          <div class="p1-step-card terra">
-            <div class="p1-step-num">Bước 04 · Mở rộng</div>
-            <div class="p1-step-title">Từ vs. Âm tiết &amp; Lỗi</div>
-            <p class="small-note" style="color: var(--ink);">So sánh 2 mức &amp; phân tích lỗi.</p>
+          <div class="p1-pipe-arrow">➔</div>
+          <div class="p1-pipe-step">
+            <div class="p1-pipe-kicker">Bước 3 · Khóa kiểm chứng</div>
+            <div class="p1-pipe-title">Chốt Test &amp; Bộ chấm chung</div>
+            <p class="small-note" style="color: var(--ink); font-size: 13.5px;">Khóa <code>test_indices.json</code> &amp;
+              <code>metrics.py</code>.</p>
           </div>
         </div>
 
@@ -1949,7 +2034,7 @@
             </div>
             <div class="p1-prop-wrap">
               <div class="p1-prop-labels">
-                <span class="text-navy">Thực thể: 25,8%</span>
+                <span class="text-navy">Tập Test (Từ): Thực thể 25,8%</span>
                 <span style="color: var(--muted);">Nhãn O: 74,2%</span>
               </div>
               <div class="p1-prop-bar">
@@ -1957,8 +2042,8 @@
               </div>
             </div>
             <p class="small-note" style="color: var(--ink);">
-              <strong>10 loại thực thể</strong> (Mã BN, Triệu chứng, Phương tiện, Nghề nghiệp…); tách từ <strong>tự
-                động</strong> (<code>RDRSegmenter</code>).
+              <strong>10 loại thực thể (21 nhãn BIO)</strong> (Mã BN, Triệu chứng, Phương tiện, Nghề nghiệp…); tách từ
+              <strong>tự động</strong> (<code>RDRSegmenter</code>) · <em>TV1 xử lý</em>.
             </p>
           </div>
 
@@ -1983,7 +2068,7 @@
             </div>
             <div class="p1-prop-wrap">
               <div class="p1-prop-labels">
-                <span class="text-terra">Thực thể: 6,7%</span>
+                <span class="text-terra">Tập Test (Từ): Thực thể 6,7%</span>
                 <span style="color: var(--muted);">Nhãn O: 93,3%</span>
               </div>
               <div class="p1-prop-bar">
@@ -1991,25 +2076,30 @@
               </div>
             </div>
             <p class="small-note" style="color: var(--ink);">
-              <strong>4 loại thực thể</strong> (Người, Địa điểm, Tổ chức, Khác); tách từ <strong>thủ công</strong>
-              (<em>Gold</em>).
+              <strong>4 loại thực thể (9 nhãn BIO)</strong> (<code>PER, LOC, ORG, MISC</code>); tách từ <strong>thủ công
+                (Gold)</strong>; chia từ <code>valid</code> (<strong>đối chiếu nội bộ</strong>) · <em>TV2 xử lý</em>.
             </p>
           </div>
+        </div>
+
+        <div class="callout-cream compact mt-12">
+          <strong>Tính bổ trợ:</strong> PhoNER kiểm tra năng lực nhận diện nhiều lớp y tế &amp; từ lạ (OOV); VLSP kiểm
+          tra độ nhạy tách từ chuẩn vàng trên văn bản thưa thực thể.
         </div>
       </section>
 
       <!-- SLIDE 6: KIẾN TRÚC BILSTM-CHAR-CRF TRỰC QUAN -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
         data-title="Kiến trúc BiLSTM-Char-CRF tự cài"
-        data-note="TV1 (~55s): Chi tiết lập trình trong src/models/bilstm_crf/: vocab.py (Word Emb d_w=100 học từ đầu, giữ hoa/thường, padding_idx=0), char_encoder.py (Char-BiLSTM d_char=30, 50d×2=100d kèm mặt nạ torch.where triệt tiêu PAD; hoặc Char-CNN k=3), model.py (Input/Output Dropout p=0,5, BiLSTM 1 tầng 2 chiều 128d×2=256d dùng pack_padded_sequence loại sạch padding), crf.py (Forward log-sum-exp tính NLL log Z(x) - s(x,y); Viterbi O(n.|Y|^2) phạt -10^4 chuyển tiếp BIO bất hợp lệ). tests_bilstm.py đối chiếu khớp tuyệt đối với tính vét cạn; chạy trên RTX 4050 Laptop chỉ tốn 125–168 MB VRAM.">
+        data-note="TV1 (~50s): Chi tiết lập trình trong src/models/bilstm_crf/: Tự cài hoàn toàn vocab.py (Word Emb d_w=100 học từ đầu, giữ hoa/thường, padding_idx=0), char_encoder.py (Char-BiLSTM d_char=30, 50d×2=100d kèm mặt nạ torch.where triệt tiêu PAD; hoặc Char-CNN k=3), model.py (ghép nối torch.cat ra 200d, Input/Output Dropout p=0,5, BiLSTM 1 tầng 2 chiều 128d×2=256d dùng pack_padded_sequence loại sạch padding, Linear 256 -> |Y| phát xạ P), crf.py (Forward log-sum-exp tính NLL log Z(x) - s(x,y); Viterbi O(n.|Y|^2) phạt -10^4 chuyển tiếp BIO bất hợp lệ). Chỉ dùng lõi nn.Embedding/nn.LSTM của PyTorch; tests_bilstm.py đối chiếu Forward/Viterbi khớp tuyệt đối vét cạn; chạy RTX 4050 chỉ tốn 125–168 MB VRAM.">
         <h2 class="slide-title">Kiến trúc BiLSTM-CharLSTM-CRF</h2>
-        <p class="lead mb-12">Câu đầu vào đi qua <strong>3 tầng xử lý liên tiếp</strong> để dự đoán chuỗi nhãn BIO hợp
+        <p class="lead mb-8">Câu đầu vào đi qua <strong>3 tầng xử lý liên tiếp</strong> để dự đoán chuỗi nhãn BIO hợp
           lệ.</p>
 
         <div class="p1-arch-wrap">
           <!-- Sơ đồ SVG trực quan chạy ví dụ câu tiếng Việt thật -->
-          <div class="fig-card" style="padding: 10px 12px;">
-            <svg viewBox="0 0 680 370" width="100%" style="max-height: 365px; display: block;" role="img"
+          <div class="fig-card" style="padding: 8px 10px;">
+            <svg viewBox="0 0 680 395" width="100%" style="max-height: 355px; display: block;" role="img"
               aria-label="Sơ đồ 3 tầng BiLSTM-CharLSTM-CRF trên câu tiếng Việt">
               <defs>
                 <marker id="p1ArrUp" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
@@ -2018,149 +2108,184 @@
                 <marker id="p1ArrNavy" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
                   <polygon points="0,7 4,0 8,7" fill="#2B3A70" />
                 </marker>
+                <marker id="p1ArrTerra" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                  <polygon points="0,7 4,0 8,7" fill="#A85327" />
+                </marker>
               </defs>
 
               <!-- TẦNG ĐẦU RA (TOP) -->
-              <text x="8" y="20" font-size="11.5" font-weight="700" fill="#5A6270">ĐẦU RA</text>
+              <text x="8" y="21" font-size="11.5" font-weight="700" fill="#5A6270">ĐẦU RA</text>
               <g font-family="Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">
-                <rect x="74" y="6" width="104" height="26" rx="6" fill="#ECEFF4" stroke="#B7C0CE" />
-                <text x="126" y="23" fill="#4E5663">O</text>
+                <rect x="74" y="4" width="104" height="25" rx="6" fill="#ECEFF4" stroke="#B7C0CE" />
+                <text x="126" y="21" fill="#4E5663">O</text>
 
-                <rect x="192" y="6" width="108" height="26" rx="6" fill="#FBE9DF" stroke="#A85327" stroke-width="1.5" />
-                <text x="246" y="23" fill="#964118">B-PATIENT_ID</text>
+                <rect x="192" y="4" width="108" height="25" rx="6" fill="#FBE9DF" stroke="#A85327" stroke-width="1.5" />
+                <text x="246" y="21" fill="#964118">B-PATIENT_ID</text>
 
-                <rect x="314" y="6" width="104" height="26" rx="6" fill="#ECEFF4" stroke="#B7C0CE" />
-                <text x="366" y="23" fill="#4E5663">O</text>
+                <rect x="314" y="4" width="104" height="25" rx="6" fill="#ECEFF4" stroke="#B7C0CE" />
+                <text x="366" y="21" fill="#4E5663">O</text>
 
-                <rect x="432" y="6" width="108" height="26" rx="6" fill="#E3ECF9" stroke="#2B3A70" stroke-width="1.5" />
-                <text x="486" y="23" fill="#1E2952">B-LOCATION</text>
+                <rect x="432" y="4" width="108" height="25" rx="6" fill="#E3ECF9" stroke="#2B3A70" stroke-width="1.5" />
+                <text x="486" y="21" fill="#1E2952">B-LOCATION</text>
 
-                <rect x="554" y="6" width="108" height="26" rx="6" fill="#EEF4FD" stroke="#2B3A70"
+                <rect x="554" y="4" width="108" height="25" rx="6" fill="#EEF4FD" stroke="#2B3A70"
                   stroke-dasharray="4 2" stroke-width="1.4" />
-                <text x="608" y="23" fill="#2B3A70">I-LOCATION</text>
+                <text x="608" y="21" fill="#2B3A70">I-LOCATION</text>
               </g>
 
               <!-- Mũi tên từ CRF lên Output -->
-              <line x1="126" y1="54" x2="126" y2="37" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
-              <line x1="246" y1="54" x2="246" y2="37" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
-              <line x1="366" y1="54" x2="366" y2="37" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
-              <line x1="486" y1="54" x2="486" y2="37" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
-              <line x1="608" y1="54" x2="608" y2="37" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
+              <line x1="126" y1="48" x2="126" y2="33" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
+              <line x1="246" y1="48" x2="246" y2="33" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
+              <line x1="366" y1="48" x2="366" y2="33" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
+              <line x1="486" y1="48" x2="486" y2="33" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
+              <line x1="608" y1="48" x2="608" y2="33" stroke="#4A5568" stroke-width="1.5" marker-end="url(#p1ArrUp)" />
 
               <!-- TẦNG 3: CRF + VITERBI -->
-              <rect x="64" y="56" width="606" height="58" rx="10" fill="#FCF6F0" stroke="#A85327" stroke-width="2" />
-              <text x="367" y="80" text-anchor="middle" font-size="14.5" font-weight="800" fill="#A85327">
-                Tầng 3 · Ràng buộc chuỗi nhãn BIO (CRF + Viterbi)
+              <rect x="64" y="50" width="606" height="52" rx="10" fill="#FCF6F0" stroke="#A85327" stroke-width="2" />
+              <text x="367" y="71" text-anchor="middle" font-size="14" font-weight="800" fill="#A85327">
+                Tầng 3 · Tối ưu toàn chuỗi nhãn (CRF tự cài + Viterbi)
               </text>
-              <text x="367" y="100" text-anchor="middle" font-size="12.5" fill="#3B4250">
-                Chấm điểm toàn chuỗi · Cấm chuyển tiếp sai (O ➔ I-) · 380 ➔ 0 lỗi BIO
+              <text x="367" y="90" text-anchor="middle" font-size="12" fill="#3B4250">
+                Học điểm chuyển tiếp · Phạt chuyển tiếp sai BIO (380 ➔ 0 lỗi)
               </text>
 
-              <!-- Mũi tên từ BiLSTM lên CRF -->
-              <line x1="126" y1="138" x2="126" y2="119" stroke="#2B3A70" stroke-width="1.6"
+              <!-- Mũi tên từ Linear lên CRF -->
+              <line x1="126" y1="118" x2="126" y2="106" stroke="#A85327" stroke-width="1.5"
+                marker-end="url(#p1ArrTerra)" />
+              <line x1="246" y1="118" x2="246" y2="106" stroke="#A85327" stroke-width="1.5"
+                marker-end="url(#p1ArrTerra)" />
+              <line x1="366" y1="118" x2="366" y2="106" stroke="#A85327" stroke-width="1.5"
+                marker-end="url(#p1ArrTerra)" />
+              <line x1="486" y1="118" x2="486" y2="106" stroke="#A85327" stroke-width="1.5"
+                marker-end="url(#p1ArrTerra)" />
+              <line x1="608" y1="118" x2="608" y2="106" stroke="#A85327" stroke-width="1.5"
+                marker-end="url(#p1ArrTerra)" />
+
+              <!-- THANH CHIẾU TUYẾN TÍNH (OUTPUT DROPOUT + LINEAR) -->
+              <rect x="64" y="120" width="606" height="28" rx="7" fill="#F4EFFA" stroke="#7B5AA6" stroke-width="1.5" />
+              <text x="367" y="138" text-anchor="middle" font-size="12.2" font-weight="700" fill="#4B2E78">
+                Output Dropout (0,5) ➔ Chiếu tuyến tính (256 ➔ |Y|) ➔ Điểm từng nhãn P
+              </text>
+
+              <!-- Mũi tên từ BiLSTM lên Linear -->
+              <line x1="126" y1="164" x2="126" y2="152" stroke="#2B3A70" stroke-width="1.5"
                 marker-end="url(#p1ArrNavy)" />
-              <line x1="246" y1="138" x2="246" y2="119" stroke="#2B3A70" stroke-width="1.6"
+              <line x1="246" y1="164" x2="246" y2="152" stroke="#2B3A70" stroke-width="1.5"
                 marker-end="url(#p1ArrNavy)" />
-              <line x1="366" y1="138" x2="366" y2="119" stroke="#2B3A70" stroke-width="1.6"
+              <line x1="366" y1="164" x2="366" y2="152" stroke="#2B3A70" stroke-width="1.5"
                 marker-end="url(#p1ArrNavy)" />
-              <line x1="486" y1="138" x2="486" y2="119" stroke="#2B3A70" stroke-width="1.6"
+              <line x1="486" y1="164" x2="486" y2="152" stroke="#2B3A70" stroke-width="1.5"
                 marker-end="url(#p1ArrNavy)" />
-              <line x1="608" y1="138" x2="608" y2="119" stroke="#2B3A70" stroke-width="1.6"
+              <line x1="608" y1="164" x2="608" y2="152" stroke="#2B3A70" stroke-width="1.5"
                 marker-end="url(#p1ArrNavy)" />
 
               <!-- TẦNG 2: BILSTM 2 CHIỀU -->
-              <rect x="64" y="140" width="606" height="68" rx="10" fill="#EEF3FC" stroke="#2B3A70" stroke-width="2" />
-              <text x="367" y="164" text-anchor="middle" font-size="14.5" font-weight="800" fill="#2B3A70">
-                Tầng 2 · Ngữ cảnh hai chiều (BiLSTM 256d, Dropout 0,5)
+              <rect x="64" y="166" width="606" height="54" rx="10" fill="#EEF3FC" stroke="#2B3A70" stroke-width="2" />
+              <text x="367" y="187" text-anchor="middle" font-size="14" font-weight="800" fill="#2B3A70">
+                Tầng 2 · Ngữ cảnh hai chiều (BiLSTM 128d×2 = 256d)
               </text>
-              <text x="367" y="184" text-anchor="middle" font-size="12.5" fill="#273142">
-                Đọc xuôi &amp; ngược — từ "tại" phía trước gợi ý cụm sau là địa điểm
-              </text>
-              <text x="367" y="200" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4A5A8A">
-                ⟶ ⟶ ⟶ Ghép ngữ cảnh hai chiều, bỏ qua đệm &lt;PAD&gt; ⟵ ⟵ ⟵
+              <text x="367" y="207" text-anchor="middle" font-size="12" fill="#273142">
+                Đọc xuôi &amp; ngược (từ "tại" gợi ý địa điểm) · Bỏ qua đệm &lt;PAD&gt;
               </text>
 
-              <!-- Mũi tên từ Tầng 1 lên BiLSTM -->
-              <line x1="214" y1="232" x2="214" y2="213" stroke="#4A5568" stroke-width="1.6"
+              <!-- Mũi tên từ Concat lên BiLSTM -->
+              <line x1="211" y1="236" x2="211" y2="224" stroke="#2B3A70" stroke-width="1.6"
+                marker-end="url(#p1ArrNavy)" />
+              <line x1="367" y1="236" x2="367" y2="224" stroke="#2B3A70" stroke-width="1.6"
+                marker-end="url(#p1ArrNavy)" />
+              <line x1="523" y1="236" x2="523" y2="224" stroke="#2B3A70" stroke-width="1.6"
+                marker-end="url(#p1ArrNavy)" />
+
+              <!-- THANH GHÉP NỐI (CONCAT + INPUT DROPOUT) -->
+              <rect x="64" y="238" width="606" height="28" rx="7" fill="#FFF8F0" stroke="#A85327" stroke-width="1.5" />
+              <text x="367" y="256" text-anchor="middle" font-size="12.2" font-weight="700" fill="#8C3B14">
+                Ghép nối Concat [Từ ; Ký tự] = 200d · Input Dropout (0,5)
+              </text>
+
+              <!-- Mũi tên từ Tầng 1A & 1B lên Concat -->
+              <line x1="211" y1="280" x2="211" y2="270" stroke="#4A5568" stroke-width="1.6"
                 marker-end="url(#p1ArrUp)" />
-              <line x1="518" y1="232" x2="518" y2="213" stroke="#4A5568" stroke-width="1.6"
+              <line x1="523" y1="280" x2="523" y2="270" stroke="#4A5568" stroke-width="1.6"
                 marker-end="url(#p1ArrUp)" />
 
-              <!-- TẦNG 1: TRA TỪ + ĐÁNH VẦN KÝ TỰ -->
-              <rect x="64" y="234" width="294" height="64" rx="10" fill="#F5F7FC" stroke="#53689E" stroke-width="1.8" />
-              <text x="211" y="257" text-anchor="middle" font-size="13" font-weight="800" fill="#2B3A70">
+              <!-- TẦNG 1: NHÚNG TỪ + ĐỌC KÝ TỰ -->
+              <rect x="64" y="282" width="296" height="52" rx="10" fill="#F5F7FC" stroke="#53689E" stroke-width="1.8" />
+              <text x="212" y="302" text-anchor="middle" font-size="13" font-weight="800" fill="#2B3A70">
                 Tầng 1A · Nhúng từ (Word Emb 100d)
               </text>
-              <text x="211" y="276" text-anchor="middle" font-size="12" fill="#3B4250">
-                Vector đại diện từng từ
-              </text>
-              <text x="211" y="291" text-anchor="middle" font-size="11.5" fill="#5A6270">
-                Giữ phân biệt viết hoa / thường
+              <text x="212" y="321" text-anchor="middle" font-size="11.8" fill="#3B4250">
+                Tra vector từng từ · Giữ viết hoa / thường
               </text>
 
-              <text x="367" y="271" text-anchor="middle" font-size="18" font-weight="800" fill="#A85327">+</text>
-
-              <rect x="376" y="234" width="294" height="64" rx="10" fill="#F2FBF7" stroke="#1F7A5C"
+              <rect x="374" y="282" width="296" height="52" rx="10" fill="#F2FBF7" stroke="#1F7A5C"
                 stroke-width="1.8" />
-              <text x="523" y="257" text-anchor="middle" font-size="13" font-weight="800" fill="#166549">
-                Tầng 1B · Nhúng ký tự (Char-LSTM 100d)
+              <text x="522" y="302" text-anchor="middle" font-size="13" font-weight="800" fill="#166549">
+                Tầng 1B · Đọc ký tự (Char-LSTM 100d)
               </text>
-              <text x="523" y="276" text-anchor="middle" font-size="12" fill="#3B4250">
-                Đọc từng ký tự để xử lý từ lạ
-              </text>
-              <text x="523" y="291" text-anchor="middle" font-size="11.5" fill="#166549">
-                Nhận diện số "18", viết hoa "Chợ_Rẫy"
+              <text x="522" y="321" text-anchor="middle" font-size="11.8" fill="#166549">
+                Đọc từng chữ cái · Nhận số "18", viết hoa
               </text>
 
-              <!-- Mũi tên từ Input lên Tầng 1 -->
-              <line x1="126" y1="324" x2="176" y2="302" stroke="#4A5568" stroke-width="1.4"
+              <!-- Đường bus chung phân phối MỌI token vào CẢ HAI nhánh 1A và 1B -->
+              <line x1="126" y1="362" x2="126" y2="354" stroke="#64748B" stroke-width="1.4" />
+              <line x1="246" y1="362" x2="246" y2="354" stroke="#64748B" stroke-width="1.4" />
+              <line x1="366" y1="362" x2="366" y2="354" stroke="#64748B" stroke-width="1.4" />
+              <line x1="486" y1="362" x2="486" y2="354" stroke="#64748B" stroke-width="1.4" />
+              <line x1="608" y1="362" x2="608" y2="354" stroke="#64748B" stroke-width="1.4" />
+              <line x1="126" y1="354" x2="608" y2="354" stroke="#4A5568" stroke-width="1.6" />
+              <line x1="212" y1="354" x2="212" y2="338" stroke="#2B3A70" stroke-width="1.6"
+                marker-end="url(#p1ArrNavy)" />
+              <line x1="522" y1="354" x2="522" y2="338" stroke="#4A5568" stroke-width="1.6"
                 marker-end="url(#p1ArrUp)" />
-              <line x1="246" y1="324" x2="246" y2="302" stroke="#4A5568" stroke-width="1.4"
-                marker-end="url(#p1ArrUp)" />
-              <line x1="486" y1="324" x2="486" y2="302" stroke="#4A5568" stroke-width="1.4"
-                marker-end="url(#p1ArrUp)" />
-              <line x1="608" y1="324" x2="558" y2="302" stroke="#4A5568" stroke-width="1.4"
-                marker-end="url(#p1ArrUp)" />
+              <rect x="292" y="340" width="150" height="16" rx="8" fill="#FFFFFF" stroke="#D2DAE8" />
+              <text x="367" y="351.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4A5568">
+                Mọi từ qua cả 2 nhánh
+              </text>
 
               <!-- ĐẦU VÀO (BOTTOM) -->
-              <text x="8" y="344" font-size="11.5" font-weight="700" fill="#5A6270">ĐẦU VÀO</text>
+              <text x="8" y="380" font-size="11.5" font-weight="700" fill="#5A6270">ĐẦU VÀO</text>
               <g font-size="13.5" font-weight="700" text-anchor="middle" fill="#1F242D">
-                <rect x="74" y="326" width="104" height="28" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
-                <text x="126" y="345">Bệnh_nhân</text>
+                <rect x="74" y="362" width="104" height="27" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
+                <text x="126" y="380">Bệnh_nhân</text>
 
-                <rect x="192" y="326" width="108" height="28" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
-                <text x="246" y="345">18</text>
+                <rect x="192" y="362" width="108" height="27" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
+                <text x="246" y="380">18</text>
 
-                <rect x="314" y="326" width="104" height="28" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
-                <text x="366" y="345">tại</text>
+                <rect x="314" y="362" width="104" height="27" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
+                <text x="366" y="380">tại</text>
 
-                <rect x="432" y="326" width="108" height="28" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
-                <text x="486" y="345">Bệnh_viện</text>
+                <rect x="432" y="362" width="108" height="27" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
+                <text x="486" y="380">Bệnh_viện</text>
 
-                <rect x="554" y="326" width="108" height="28" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
-                <text x="608" y="345">Chợ_Rẫy</text>
+                <rect x="554" y="362" width="108" height="27" rx="6" fill="#FFFFFF" stroke="#9AA5B8" />
+                <text x="608" y="380">Chợ_Rẫy</text>
               </g>
             </svg>
           </div>
 
-          <!-- Cột phải: Giải thích ngắn gọn -->
+          <!-- Cột phải: Cô đọng điểm nhấn & ranh giới tự cài CRF -->
           <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
             <div class="p1-layer-card char">
-              <div class="p1-layer-title">Tầng 1 · Ký tự (Char-LSTM)</div>
+              <div class="p1-layer-title">1. Từ + Ký tự (xử lý từ lạ)</div>
               <p class="small-note" style="color: var(--ink);">
-                Đọc từng ký tự để nhận diện từ mới qua quy luật viết hoa, chữ số và dấu nối.
+                Ghép vector từ <code>100d</code> (giữ hoa/thường) với <code>Char-LSTM 50d×2</code> giúp nhận diện mã
+                mới, tên riêng qua chữ số và viết hoa.
               </p>
             </div>
             <div class="p1-layer-card">
-              <div class="p1-layer-title">Tầng 2 · Ngữ cảnh (BiLSTM)</div>
+              <div class="p1-layer-title">2. BiLSTM (ngữ cảnh hai chiều)</div>
               <p class="small-note" style="color: var(--ink);">
-                Kết hợp từ đứng trước và sau để hiểu vai trò trong câu (vd: sau <em>"tại"</em> là địa điểm).
+                Đọc cả trước lẫn sau (thấy <em>"tại"</em> gợi ý cụm sau là địa điểm); dùng
+                <code>pack_padded_sequence</code> loại sạch đệm <code>&lt;PAD&gt;</code>.
               </p>
             </div>
             <div class="p1-layer-card crf">
-              <div class="p1-layer-title">Tầng 3 · Chuỗi nhãn (CRF)</div>
-              <p class="small-note" style="color: var(--ink);">
-                Tối ưu toàn chuỗi nhãn thay vì đoán rời từng từ, khóa biên thực thể dài theo luật BIO.
+              <div class="p1-layer-title">3. Tự cài CRF (không thư viện ngoài)</div>
+              <p class="small-note" style="color: var(--ink); line-height: 1.44;">
+                <strong>Lúc học (Forward):</strong> đẩy điểm chuỗi đúng cao hơn mọi chuỗi sai (<span class="math">L</span><sub>CRF</sub>
+                = log <span class="math">Z − s</span>).<br>
+                <strong>Lúc đoán (Viterbi):</strong> phạt <code>−10⁴</code> chuyển tiếp phạm luật BIO ⇒ <strong>0
+                  lỗi</strong>.
               </p>
             </div>
           </div>
@@ -2169,34 +2294,35 @@
         <!-- 3 con số chứng thực kỹ thuật -->
         <div class="kpi-strip" style="margin-top: 8px;">
           <div class="kpi-item navy">
-            <div class="kpi-val" style="font-size: 21px;">PyTorch thuần</div>
-            <div class="kpi-lbl">Từ điển, Char-LSTM, Forward &amp; Viterbi kiểm chứng khớp vét cạn.</div>
+            <div class="kpi-val" style="font-size: 20.5px;">Tự cài trên PyTorch</div>
+            <div class="kpi-lbl">Tự viết từ điển, <code>Char-LSTM/CNN</code>, <code>Forward</code> &amp;
+              <code>Viterbi</code> (dùng lõi <code>nn.Embedding/LSTM</code>); khớp vét cạn.</div>
           </div>
           <div class="kpi-item">
-            <div class="kpi-val" style="font-size: 21px;">380 → 0 lỗi BIO</div>
-            <div class="kpi-lbl">Viterbi loại bỏ toàn bộ chuyển tiếp nhãn bất hợp lệ.</div>
+            <div class="kpi-val" style="font-size: 20.5px;">380 → 0 lỗi BIO</div>
+            <div class="kpi-lbl">Viterbi xóa sạch chuyển tiếp nhãn bất hợp lệ trên 3.000 câu Test.</div>
           </div>
           <div class="kpi-item navy">
-            <div class="kpi-val" style="font-size: 21px;">125–168 MB VRAM</div>
-            <div class="kpi-lbl">Nhẹ hơn <strong>35–80 lần</strong> so với mô hình Transformer.</div>
+            <div class="kpi-val" style="font-size: 20.5px;">125–168 MB VRAM</div>
+            <div class="kpi-lbl">Nhẹ hơn <strong>35–80×</strong> mô hình Transformer, chạy gọn trên GPU laptop.</div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 7: THÍ NGHIỆM CẮT BỎ (ABLATION TRỰC QUAN) -->
+      <!-- SLIDE 7: THÍ NGHIỆM CẮT BỎ & TINH CHỈNH SIÊU THAM SỐ -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-        data-title="Chứng minh từng mảnh ghép (Cắt bỏ)"
-        data-note="TV1 (~50s): Bảng đầy đủ 7 cấu hình trên PhoNER_COVID19 mức từ (seed=42): BiLSTM thuần (Dev 89,05 / Test P 86,61 / R 89,71 / Micro 88,13 / Macro 83,00); +CRF bỏ Char (Dev 91,70 / P 91,22 / R 89,96 / Micro 90,59 / Macro 85,23); +Char-CNN-50 bỏ CRF (Dev 91,64 / P 90,23 / R 91,13 / Micro 90,68 / Macro 86,30); +Char-LSTM-100 bỏ CRF (Dev 91,88 / P 90,88 / R 91,14 / Micro 91,01 / Macro 87,29); +Char-CNN-100 + CRF (Dev 93,52 / P 92,67 / R 92,58 / Micro 92,63 / Macro 88,81); +Char-CNN-50 + CRF (Dev 93,66 / P 93,09 / R 92,48 / Micro 92,79 / Macro 88,92); Tối ưu BiLSTM + Char-LSTM-100 + CRF (Dev 93,67 / P 93,55 / R 92,59 / Micro 93,07 / Macro 89,70). Ở cùng d_c=100 + CRF, Char-LSTM vượt Char-CNN +0,45% có ý nghĩa thống kê (95% CI [+0,11; +0,77], Paired Bootstrap p=0,008). Tinh chỉnh one-factor-at-a-time trên Dev (LR 5e-4/1e-3/2e-3, Dropout 0,3/0,5/0,6, 2d_h 128/256/512) đều tạo đường cong hình chuông và chốt η=10^-3, dropout=0,5, 2d_h=256.">
-        <h2 class="slide-title">Thí nghiệm Cắt bỏ (Ablation)</h2>
-        <p class="lead mb-12">Lần lượt thêm từng tầng vào BiLSTM cơ sở trên <strong>PhoNER_COVID19 (mức từ)</strong> để
-          đo đóng góp thực tế.</p>
+        data-title="Cắt bỏ & Tinh chỉnh Siêu tham số"
+        data-note="TV1 (~45s): Bảng đầy đủ 7 cấu hình trên PhoNER_COVID19 mức từ (seed=42): BiLSTM thuần (Dev 89,05 / Test P 86,61 / R 89,71 / Micro 88,13 / Macro 83,00; NAME 67,58; ORG 75,02); +CRF bỏ Char (Dev 91,70 / P 91,22 / R 89,96 / Micro 90,59 / Macro 85,23; ORG 83,23); +Char-CNN-50 bỏ CRF (Dev 91,64 / P 90,23 / R 91,13 / Micro 90,68 / Macro 86,30; NAME 89,22); +Char-LSTM-100 bỏ CRF (Dev 91,88 / P 90,88 / R 91,14 / Micro 91,01 / Macro 87,29; NAME 90,03); +Char-CNN-100 + CRF (Dev 93,52 / P 92,67 / R 92,58 / Micro 92,63 / Macro 88,81); +Char-CNN-50 + CRF (Dev 93,66 / P 93,09 / R 92,48 / Micro 92,79 / Macro 88,92); Tối ưu BiLSTM + Char-LSTM-100 + CRF (Dev 93,67 / P 93,55 / R 92,59 / Micro 93,07 / Macro 89,70; NAME 91,45; ORG 85,62). Ở cùng d_c=100 + CRF, Char-LSTM vượt Char-CNN +0,45% có ý nghĩa thống kê (95% CI [+0,11; +0,77], Paired Bootstrap p=0,008). Tinh chỉnh one-factor-at-a-time trên Dev (LR 5e-4/1e-3/2e-3, Dropout 0,3/0,5/0,6, 2d_h 128/256/512) đều tạo đường cong hình chuông và chốt η=10^-3, dropout=0,5, 2d_h=256.">
+        <h2 class="slide-title">Thí nghiệm Cắt bỏ &amp; Tinh chỉnh Siêu tham số</h2>
+        <p class="lead mb-12">Lần lượt thêm từng tầng vào BiLSTM cơ sở trên <strong>PhoNER_COVID19 (mức từ)</strong> và
+          chốt siêu tham số trên tập Dev.</p>
 
         <div class="grid-split-56-44" style="align-items: start;">
           <!-- Biểu đồ thanh ngang từng bước cải thiện (86% -> 94%) -->
           <div class="p1-ablation-box">
             <div class="p1-ablation-head">
               <strong style="font-size: 15px; color: var(--navy);">Micro-F1 (%) theo cấu hình</strong>
-              <span class="small-note" style="font-size: 12.5px;">Trục 86% – 94%</span>
+              <span class="small-note" style="font-size: 12.5px;">Trục phóng to // 86% – 94%</span>
             </div>
 
             <div class="p1-ablation-list">
@@ -2258,54 +2384,71 @@
               </div>
             </div>
 
-            <p class="small-note mt-12" style="font-size: 13px;">
-              Macro-F1 đạt <strong>89,70%</strong> (+6,70%). Trên <strong>VLSP 2016</strong> tăng
-              <strong>+5,51%</strong> (86,31% → 91,82%).
+            <div class="p1-axis-row">
+              <div></div>
+              <div class="p1-axis-ticks">
+                <span>// 86%</span><span>88%</span><span>90%</span><span>92%</span><span>94%</span>
+              </div>
+              <div></div>
+              <div></div>
+            </div>
+
+            <p class="small-note mt-8" style="font-size: 13px;">
+              Macro-F1 đạt <strong>89,70%</strong> (+6,70 điểm). Trên <strong>VLSP 2016</strong> tăng
+              <strong>+5,51 điểm</strong> (86,31% → 91,82%).
             </p>
           </div>
 
-          <!-- Cột phải: Đóng góp từng thành phần -->
-          <div style="display: flex; flex-direction: column; gap: 11px;">
-            <div class="box-navy" style="padding: 11px 14px;">
-              <div class="box-title" style="font-size: 15.2px;">1. Char-Encoder xử lý từ lạ</div>
+          <!-- Cột phải: Đóng góp từng thành phần & Quét siêu tham số trên Dev -->
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="box-navy" style="padding: 10px 14px;">
+              <div class="box-title" style="font-size: 15px;">1. Đọc ký tự cứu tên riêng &amp; từ lạ</div>
               <p class="small-note" style="color: var(--ink);">
-                Lớp <code>NAME</code> tăng <strong>67,6% → 89,2% (+21,6%)</strong> nhờ nhận diện viết hoa và hình thái
-                ký tự.
+                Riêng <code>+ Char-LSTM</code> kéo <code>NAME</code> từ <strong>67,6% → 90,0% (+22,4 điểm)</strong>
+                (<code>+ Char-CNN</code>: 89,2%; đủ <code>+ CRF</code>: <strong>91,4%</strong>).
               </p>
             </div>
-            <div class="box-terra" style="padding: 11px 14px;">
-              <div class="box-title" style="font-size: 15.2px;">2. CRF khóa biên thực thể dài</div>
+            <div class="box-terra" style="padding: 10px 14px;">
+              <div class="box-title" style="font-size: 15px;">2. CRF khóa biên thực thể dài</div>
               <p class="small-note" style="color: var(--ink);">
-                Lớp <code>ORGANIZATION</code> tăng <strong>75,0% → 83,2% (+8,2%)</strong>, lỗi BIO giảm
-                <strong>380 → 0</strong>.
+                Riêng <code>+ CRF</code> nâng <code>ORGANIZATION</code> từ <strong>75,0% → 83,2% (+8,2 điểm)</strong>
+                (đủ cả 2: <strong>85,6%</strong>), lỗi BIO <strong>380 → 0</strong>.
               </p>
             </div>
-            <div class="box-neutral" style="padding: 11px 14px;">
-              <div class="box-title" style="font-size: 15.2px;">3. Char-LSTM &amp; Siêu tham số</div>
+            <div class="box-neutral" style="padding: 10px 14px;">
+              <div class="box-title" style="font-size: 15px;">3. Char-LSTM thắng &amp; Chốt trên Dev</div>
               <p class="small-note" style="color: var(--ink);">
-                Cùng 100d, <strong>Char-LSTM &gt; Char-CNN (+0,45%)</strong> nhờ đọc thứ tự ký tự. Chốt trên Dev:
-                <code>LR = 10⁻³</code>, <code>Dropout = 0,5</code>, <code>256d</code>.
+                Cùng 100d + CRF: <strong>Char-LSTM &gt; Char-CNN (+0,45 điểm, <em>p</em> = 0,008)</strong> nhờ giữ
+                thứ tự ký tự. <strong>Quét trên Dev</strong> (khóa Test):
               </p>
+              <div class="p1-hp-list">
+                <div class="p1-hp-row"><span class="p1-hp-name">LR (η):</span> 5e-4 · <span
+                    class="p1-hp-best">1e-3</span> · 2e-3</div>
+                <div class="p1-hp-row"><span class="p1-hp-name">Dropout:</span> 0,3 · <span
+                    class="p1-hp-best">0,5</span> · 0,6 &nbsp;|&nbsp; <strong>Ẩn 2d<sub>h</sub>:</strong> 128 · <span
+                    class="p1-hp-best">256</span> · 512</div>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="callout-cream compact mt-12">
-          <strong>Cộng hưởng bổ trợ:</strong> Ký tự (<strong>+2,88%</strong>) + CRF (<strong>+2,46%</strong>) ≈ ghép
-          chung (<strong>+4,94% Micro-F1</strong>) ⇒ hai tầng bổ sung thông tin trực giao nhau.
+          <strong>Hai tầng bổ trợ nhau:</strong> Thêm riêng Ký tự (<strong>+2,88</strong>) + riêng CRF
+          (<strong>+2,46</strong>) ≈ ghép chung (<strong>+4,94 điểm F1</strong>) ⇒ mỗi tầng giải quyết một bài toán khác
+          nhau (<em>từ lạ</em> vs. <em>biên chuỗi</em>).
         </div>
       </section>
 
       <!-- SLIDE 8: MỨC TỪ VS. MỨC ÂM TIẾT -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
         data-title="Mức Từ vs. Mức Âm tiết"
-        data-note="TV1 (~45s): Kết quả chi tiết Word vs. Syllable với BiLSTM-CharLSTM-CRF (seed=42): trên VLSP 2016 (tách từ vàng thủ công), Word đạt 91,82% vs Syllable 89,81% (+2,01% Micro-F1, 95% CI [+0,87%; +3,22%], p < 0,001; Macro 87,54% vs 85,95%; riêng ORG +5,71%, PER +2,42%). Trên PhoNER_COVID19 (RDRSegmenter tự động), khi quy đổi về cùng tọa độ ký tự thống nhất (Char-Unified F1), khoảng cách chỉ còn 93,01% vs 92,73% (+0,28%, p = 0,114 chưa có ý nghĩa thống kê; F1 thô Word là 93,07%). Tách từ rút ngắn chuỗi ~20% (PhoNER 36,12 → 28,56; VLSP 27,04 → 22,79 token) và tăng TRANSP. +2,90%.">
+        data-note="TV1 (~40s): Kết quả chi tiết Word vs. Syllable với BiLSTM-CharLSTM-CRF (seed=42): trên VLSP 2016 (tách từ vàng thủ công), Word đạt 91,82% vs Syllable 89,81% (+2,01% Micro-F1, 95% CI [+0,87%; +3,22%], p < 0,001; Macro 87,54% vs 85,95%; riêng ORG +5,71%, PER +2,42%). Trên PhoNER_COVID19 (RDRSegmenter tự động), F1 gốc trên biểu đồ là 93,07% vs 92,73%; khi quy đổi về cùng tọa độ ký tự thống nhất (Char-Unified F1) để so công bằng, khoảng cách chỉ còn 93,01% vs 92,73% (+0,28%, p = 0,114 chưa có ý nghĩa thống kê). Tách từ rút ngắn chuỗi ~20% (PhoNER 36,12 → 28,56; VLSP 27,04 → 22,79 token).">
         <h2 class="slide-title">Mức Từ vs. Mức Âm tiết</h2>
 
         <!-- Dải minh họa so sánh 2 cách cắt câu -->
         <div class="p1-seg-compare">
           <div class="p1-seg-box">
-            <div style="font-size: 14px; font-weight: 700; color: var(--ink);">Mức Âm tiết (6 âm tiết) <span
+            <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Mức Âm tiết (6 âm tiết) <span
                 style="font-weight: 500; color: var(--muted);">· Chuỗi dài hơn ~20%</span></div>
             <div class="p1-seg-chips">
               <span class="p1-seg-chip">Bệnh</span><span class="p1-seg-chip">viện</span>
@@ -2314,7 +2457,7 @@
             </div>
           </div>
           <div class="p1-seg-box word">
-            <div style="font-size: 14px; font-weight: 700; color: var(--navy);">Mức Từ (3 từ) <span
+            <div style="font-size: 13.5px; font-weight: 700; color: var(--navy);">Mức Từ (3 từ) <span
                 style="font-weight: 500; color: var(--muted);">· Chuỗi gọn, sẵn biên từ ghép</span></div>
             <div class="p1-seg-chips">
               <span class="p1-seg-chip">Bệnh_viện</span>
@@ -2328,22 +2471,23 @@
         <div class="fig-card mb-12" style="padding: 6px 8px;">
           <img src="../../outputs/figures/bilstm_word_vs_syllable_f1.png" alt="BiLSTM Word vs Syllable F1"
             data-caption="So sánh F1 tổng thể và theo từng loại thực thể của BiLSTM-CharLSTM-CRF giữa mức từ và mức âm tiết trên PhoNER_COVID19 và VLSP 2016"
-            style="max-height: 255px;" />
+            style="max-height: 310px;" />
         </div>
 
         <div class="grid-2" style="gap: 18px;">
-          <div class="box-navy" style="padding: 11px 15px;">
-            <div class="box-title" style="font-size: 15.2px;">VLSP 2016 · Tách từ thủ công (Gold)</div>
+          <div class="box-navy" style="padding: 10px 15px;">
+            <div class="box-title" style="font-size: 15px;">VLSP 2016 · Tách từ thủ công chuẩn vàng</div>
             <p class="small-note" style="color: var(--ink);">
-              Word vượt <strong>91,82% vs. 89,81% (+2,01%)</strong>; riêng <code>ORG</code> tăng
-              <strong>+5,71%</strong> nhờ biên từ ghép chính xác.
+              Mức từ vượt rõ rệt <strong>91,82% vs. 89,81% (+2,01 điểm, <em>p</em> &lt; 0,001)</strong>; riêng
+              <code>ORG</code> tăng <strong>+5,71 điểm</strong> nhờ biên từ ghép sạch.
             </p>
           </div>
-          <div class="box-terra" style="padding: 11px 15px;">
-            <div class="box-title" style="font-size: 15.2px;">PhoNER_COVID19 · Tách từ tự động</div>
+          <div class="box-terra" style="padding: 10px 15px;">
+            <div class="box-title" style="font-size: 15px;">PhoNER_COVID19 · Tách từ tự động (RDR)</div>
             <p class="small-note" style="color: var(--ink);">
-              Gần tương đương <strong>93,01% vs. 92,73% (+0,28%)</strong> do nhiễu tách từ ⇒ <strong>Chỉ hiệu quả rõ khi
-                tách từ sạch.</strong>
+              F1 gốc <strong>93,07% vs. 92,73%</strong>; quy tọa độ ký tự (<em>Char-Unified</em>):
+              <strong>93,01% vs. 92,73% (+0,28 điểm, <em>p</em> = 0,114)</strong> ⇒ <strong>chỉ hiệu quả rõ khi tách
+                từ sạch.</strong>
             </p>
           </div>
         </div>
@@ -2352,24 +2496,25 @@
       <!-- SLIDE 9: GIỚI HẠN CỦA MÔ HÌNH TỰ HỌC & CẦU NỐI SANG NHÁNH 2 -->
       <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
         data-title="Giới hạn mô hình & Chuyển tiếp TV2"
-        data-note="TV1 kết thúc Phần 1 và chuyển tiếp sang TV2 (~45s): Phân loại đủ 1.166 lỗi của BiLSTM-CharLSTM-CRF trên PhoNER_COVID19 Test: bỏ sót chiếm 35,8% (417 ca), sai biên 28,6% (333 ca), dự đoán thừa 21,1% (246 ca), nhầm loại đúng biên 11,1% (129 ca), sai cả hai 3,5% (41 ca). Nhập nhằng ORG ↔ LOC chiếm 72,9% ca nhầm nhãn có chồng lấn trên PhoNER (124/170 ca, trong đó ORG → LOC 88 ca) và 66,0% trên VLSP (35/53 ca). Vấn đề gốc rễ là mô hình tự học từ đầu chỉ tiếp xúc ~5.000 câu nên thiếu tri thức ngữ nghĩa sâu — xin mời bạn Tạ Duy Khánh trình bày Nhánh 2 với PhoBERT và XLM-RoBERTa.">
+        data-note="TV1 kết thúc Phần 1 và chuyển tiếp sang TV2 (~35s): Phân loại đủ 1.166 lỗi của BiLSTM-CharLSTM-CRF trên PhoNER_COVID19 Test: bỏ sót toàn tập chiếm 35,8% (417 ca), sai biên 28,6% (333 ca), dự đoán thừa 21,1% (246 ca), nhầm loại đúng biên 11,1% (129 ca), sai cả hai 3,5% (41 ca). Riêng lớp hiếm JOB có 173 mẫu test và bị bỏ sót 82 ca (62,1% F1). Nhập nhằng ORG ↔ LOC chiếm 72,9% ca nhầm nhãn có chồng lấn trên PhoNER (124/170 ca, trong đó ORG → LOC 88 ca) và 66,0% trên VLSP (35/53 ca trong 191 lỗi). Vấn đề gốc rễ là mô hình chỉ học từ ~5.000 câu nên thiếu tri thức ngữ nghĩa sâu — xin mời bạn Tạ Duy Khánh trình bày Nhánh 2 với PhoBERT và XLM-RoBERTa.">
         <h2 class="slide-title">Giới hạn BiLSTM-CRF và Cầu nối sang Nhánh 2</h2>
-        <p class="lead mb-12">Đạt <strong>93,07% F1</strong> với &lt;170 MB VRAM, nhưng vẫn tồn tại <strong>3 hạn chế
-            chính</strong> do thiếu tri thức tiền huấn luyện.</p>
+        <p class="lead mb-12" style="font-size: 18.5px;">Đạt <strong>93,07%</strong> (PhoNER) &amp;
+          <strong>91,82%</strong> (VLSP) với &lt;170 MB VRAM; phân tích <strong>1.166 lỗi PhoNER</strong> (bỏ sót lớn
+          nhất: <strong>35,8% — 417 ca</strong>) &amp; <strong>191 lỗi VLSP</strong> cho thấy 3 giới hạn chính:</p>
 
         <div class="grid-3">
           <!-- Điểm mù 1 -->
           <div class="p1-err-card navy">
             <div>
               <div class="p1-err-head">1. Nhập nhằng ngữ cảnh (ORG ↔ LOC)</div>
-              <div class="p1-err-stat mt-8">72,9% ca nhầm nhãn PhoNER</div>
+              <div class="p1-err-stat mt-8">72,9% nhầm nhãn PhoNER · 66% VLSP</div>
             </div>
             <div class="p1-quote">
               "Bác_sĩ Trần_Thanh_Linh, từ <span class="p1-hl">Bệnh_viện Chợ_Rẫy</span> chi_viện…"
             </div>
             <div class="p1-verdict-row">
-              <span class="p1-badge-ok">Đúng: ORG</span>
-              <span class="p1-badge-err">Đoán: LOC</span>
+              <span class="p1-badge-ok">✓ Đúng: ORG</span>
+              <span class="p1-badge-err">✗ Đoán: LOC</span>
             </div>
             <p class="small-note" style="color: var(--ink);">
               Chữ <em>"Bệnh viện"</em> dễ kéo về địa điểm, chưa phân biệt vai trò chủ thể hành động.
@@ -2379,18 +2524,18 @@
           <!-- Điểm mù 2 -->
           <div class="p1-err-card">
             <div>
-              <div class="p1-err-head">2. Thực thể hiếm (JOB)</div>
-              <div class="p1-err-stat mt-8">Bỏ sót 35,8% lỗi (417 ca)</div>
+              <div class="p1-err-head">2. Thực thể hiếm, ít mẫu học (JOB)</div>
+              <div class="p1-err-stat mt-8">JOB: 62,1% F1 · Sót 82/173 ca</div>
             </div>
             <div class="p1-quote">
               "Oanh là <span class="p1-hl">nhân_viên quán rượu</span> tại Bangkok…"
             </div>
             <div class="p1-verdict-row">
-              <span class="p1-badge-ok">Đúng: JOB</span>
-              <span class="p1-badge-err">Đoán: O</span>
+              <span class="p1-badge-ok">✓ Đúng: JOB</span>
+              <span class="p1-badge-err">✗ Đoán: O</span>
             </div>
             <p class="small-note" style="color: var(--ink);">
-              Lớp <code>JOB</code> chỉ đạt <strong>62,1% F1</strong> do quá ít mẫu trong ~5.000 câu huấn luyện.
+              Chỉ có <strong>205 mẫu</strong> <code>JOB</code> trong ~5.000 câu huấn luyện nên mô hình dễ bỏ qua.
             </p>
           </div>
 
@@ -2404,18 +2549,21 @@
               "…biển số <span class="p1-hl">43B 011.65</span>…" · "Ông <span class="p1-hl">Kim_Ju_Deok</span>…"
             </div>
             <div class="p1-verdict-row">
-              <span class="p1-badge-err">43B → PATIENT_ID</span>
-              <span class="p1-badge-err">Kim_Ju_Deok → O</span>
+              <span class="p1-badge-ok">✓ TRANSP.</span>
+              <span class="p1-badge-err">✗ 43B (PAT_ID)</span>
+              <span class="p1-badge-ok">✓ NAME</span>
+              <span class="p1-badge-err">✗ O</span>
             </div>
             <p class="small-note" style="color: var(--ink);">
-              Đặc trưng ký tự chưa đủ phân biệt các mã na ná nhau và tên nước ngoài mới.
+              Đặc trưng ký tự chưa đủ phân biệt mã na ná nhau và tên nước ngoài mới.
             </p>
           </div>
         </div>
 
         <div class="callout-cream mt-16" style="padding: 13px 20px; font-size: 16.5px;">
-          <strong>Cầu nối sang Phần 2:</strong> BiLSTM-CRF chỉ học từ ~5.000 câu. Các mô hình tiền huấn luyện trên hàng
-          trăm GB tiếng Việt (<strong>PhoBERT &amp; XLM-RoBERTa</strong>) sẽ giải quyết những giới hạn này như thế nào?
+          <strong>Cầu nối sang Phần 2:</strong> BiLSTM-CRF chỉ học từ ~5.000 câu. Liệu các mô hình tiền huấn luyện trên
+          hàng trăm GB văn bản (<strong>PhoBERT &amp; XLM-RoBERTa</strong>) có khắc phục được 3 giới hạn này — và đánh
+          đổi bao nhiêu về <strong>tốc độ &amp; VRAM</strong>?
         </div>
       </section>
 
