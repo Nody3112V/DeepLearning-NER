@@ -126,6 +126,8 @@ ${PYTHON_BIN} scripts/analyze_word_vs_syllable.py
 # ------------------------------------------------------------------------------
 echo "[5/6] Sinh bản đồ chú ý Attention Maps (300 DPI)..."
 if [[ -f "outputs/checkpoints/pretrained/exp10_phobert_pooling_concat4/best_model.pt" && \
+      -f "outputs/checkpoints/pretrained/exp02_xlmr_baseline/best_model.pt" && \
+      -f "outputs/checkpoints/pretrained/exp15_phobert_phoner_word/best_model.pt" && \
       -f "outputs/checkpoints/pretrained/exp17_xlmr_phoner_syllable/best_model.pt" ]]; then
   ${PYTHON_BIN} scripts/generate_attention_maps.py
 else

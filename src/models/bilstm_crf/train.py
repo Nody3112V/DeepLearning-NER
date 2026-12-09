@@ -147,7 +147,7 @@ def main() -> None:
     use_crf = cfg["model"].get("use_crf", False) and not args.no_crf
     cfg["model"]["use_char_encoder"] = use_char
     cfg["model"]["use_crf"] = use_crf
-    num_epochs = args.epochs or cfg["train"]["num_epochs"]
+    num_epochs = args.epochs if args.epochs is not None else cfg["train"]["num_epochs"]
     exp_name = args.exp_name or cfg["experiment_name"]
     cfg["train"]["num_epochs"] = num_epochs
     cfg["experiment_name"] = exp_name
@@ -263,7 +263,7 @@ def main() -> None:
         pred_out_path = args.pred_out or (
             f"outputs/predictions/{exp_name}_test.jsonl"
             if args.exp_name is not None
-            else cfg["logging"].get("prediction_out", f"outputs/predictions/{ckpt_dir.name}_test.jsonl")
+            else f"outputs/predictions/{ckpt_dir.name}_test.jsonl"
         )
         test_loss, test_metrics = evaluate(
             model,
@@ -291,13 +291,14 @@ def main() -> None:
     (ckpt_dir / "config.json").write_text(
         json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    use_wandb = bool(cfg["logging"].get("use_wandb", True)) and not args.no_wandb
     logger = ExperimentLogger(
         run_name=exp_name,
         project=cfg["logging"].get("project_name", "vietnamese-ner-acl"),
         config=cfg,
         member="tv1",
         tags=["bilstm_crf", cfg["data"]["dataset"], cfg["data"]["granularity"]],
-        backends="local" if args.no_wandb else "auto",
+        backends="auto" if use_wandb else "local",
         verbose=False,
     )
 
@@ -333,10 +334,10 @@ def main() -> None:
         train_loss = train_loss_sum / max(len(train_loader), 1)
         dev_loss, dev_metrics = evaluate(model, dev_loader, vocab, device)
         dev_f1 = dev_metrics["overall"]["f1"]
+        lr_now = optimizer.param_groups[0]["lr"]
         if scheduler is not None:
             scheduler.step(dev_f1)
         elapsed = time.time() - t0
-        lr_now = optimizer.param_groups[0]["lr"]
 
         log_row = {
             "epoch": epoch,

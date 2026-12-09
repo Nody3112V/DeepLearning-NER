@@ -166,5 +166,34 @@ def test_http_api(state):
         with pytest.raises(urllib.error.HTTPError) as err:
             urllib.request.urlopen(bad)
         assert err.value.code == 400
+        for payload in (b'[]', b'{"sentence": "A", "models": 123}'):
+            bad_req = urllib.request.Request(base + "/api/predict", method="POST", data=payload)
+            with pytest.raises(urllib.error.HTTPError) as err:
+                urllib.request.urlopen(bad_req)
+            assert err.value.code == 400
     finally:
         server.shutdown()
+
+
+def test_offline_fallback_uses_subset_gold_without_processed_data(tmp_path):
+    row = {"id": "phoner_word_test_00001", "tokens": ["Ở", "Hà_Nội"], "tags": ["O", "B-LOCATION"]}
+    sub_path = tmp_path / demo.SUBSET_PATH
+    sub_path.parent.mkdir(parents=True, exist_ok=True)
+    sub_path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    for spec in demo.MODEL_SPECS:
+        p = tmp_path / spec["pred_path"]
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    st = demo.DemoState(root=tmp_path, loaders={s["key"]: FakePredictor for s in demo.MODEL_SPECS})
+    assert st.examples == ["phoner_word_test_00001"]
+    ex = st.example("phoner_word_test_00001")
+    assert ex["gold"][0]["text"] == "Hà Nội"
+
+
+def test_nfd_vietnamese_keeps_character_offsets():
+    import unicodedata
+    sent = unicodedata.normalize("NFD", "Bệnh nhân ở Hà Nội.")
+    ents = entities_from_tags(sent, ["Bệnh_nhân", "ở", "Hà_Nội", "."], ["O", "O", "B-LOCATION", "O"])
+    assert len(ents) == 1 and ents[0]["type"] == "LOCATION"
+    assert unicodedata.normalize("NFC", ents[0]["text"]) == "Hà Nội"
+    assert sent[ents[0]["start"]:ents[0]["end"]] == ents[0]["text"]

@@ -37,7 +37,7 @@
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .score { font-size: 13px; color: var(--muted); white-space: nowrap; }
   .text { font-size: 16px; line-height: 2.1; }
-  .ent { border-radius: 4px; padding: 2px 4px; margin: 0 1px; white-space: nowrap; }
+  .ent { border-radius: 4px; padding: 2px 4px; margin: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .ent sup { font-size: 10px; font-weight: 600; margin-left: 3px; opacity: .8; letter-spacing: .02em; }
   .ent.wrong { outline: 2px dashed var(--bad); outline-offset: 1px; }
   .missed { margin-top: 6px; font-size: 13px; color: var(--bad); }
@@ -96,7 +96,8 @@ const SHORT = {PATIENT_ID:"PID", SYMPTOM_AND_DISEASE:"SYMPTOM", TRANSPORTATION:"
 let MODELS = [];
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeCls = (s) => String(s ?? "").replace(/[^A-Za-z0-9_-]/g, "");
 const key = (e) => `${e.start}:${e.end}:${e.type}`;
 
 $("legend").innerHTML = TYPES.map((t) => `<span class="t-${t}">${t}</span>`).join("");
@@ -108,8 +109,9 @@ function highlight(sentence, ents, gold) {
     if (e.start < cur || e.end <= e.start) continue;
     html += esc(sentence.slice(cur, e.start));
     const wrong = goldSet && !goldSet.has(key(e)) ? " wrong" : "";
-    html += `<span class="ent t-${e.type}${wrong}" title="${e.type}">${esc(sentence.slice(e.start, e.end))}` +
-            `<sup>${SHORT[e.type] || e.type}</sup></span>`;
+    const label = SHORT[e.type] || e.type;
+    html += `<span class="ent t-${safeCls(e.type)}${wrong}" title="${esc(e.type)}">${esc(sentence.slice(e.start, e.end))}` +
+            `<sup>${esc(label)}</sup></span>`;
     cur = e.end;
   }
   return html + esc(sentence.slice(cur));
@@ -123,15 +125,15 @@ function prf(pred, gold) {
 }
 
 function card(title, meta, body, right = "") {
-  return `<div class="card"><div class="head"><h3>${title}<span class="meta">${meta}</span></h3>` +
-         `<span class="score">${right}</span></div>${body}</div>`;
+  return `<div class="card"><div class="head"><h3>${title}<span class="meta">${esc(meta)}</span></h3>` +
+         `<span class="score">${esc(right)}</span></div>${body}</div>`;
 }
 
 async function loadModels() {
   MODELS = await (await fetch("/api/models")).json();
   $("status").innerHTML = MODELS.map((m) => {
-    const st = {ready: "sẵn sàng", not_loaded: "nạp khi dùng lần đầu", unavailable: "không khả dụng"}[m.state];
-    return `<b>${m.branch}</b> ${esc(m.label)}: ${st}`;
+    const st = {ready: "sẵn sàng", not_loaded: "nạp khi dùng lần đầu", unavailable: "không khả dụng"}[m.state] || "không rõ";
+    return `<b>${esc(m.branch)}</b> ${esc(m.label)}: ${esc(st)}`;
   }).join(" · ");
 }
 
@@ -159,16 +161,25 @@ async function runLive(sentence) {
 }
 
 async function showExample(id) {
-  const d = await (await fetch(`/api/example?id=${encodeURIComponent(id)}`)).json();
+  if (!id) return;
+  const resp = await fetch(`/api/example?id=${encodeURIComponent(id)}`);
+  const d = await resp.json();
+  if (!resp.ok) {
+    $("test-out").innerHTML = `<div class="err">Không tải được câu kiểm thử: ${esc(d.error || resp.statusText)}</div>`;
+    return;
+  }
   let html = card("Nhãn vàng", d.id, `<div class="text">${highlight(d.sentence, d.gold)}</div>`, `${d.gold.length} thực thể`);
   for (const m of MODELS) {
     const ents = d.results[m.key].entities, s = prf(ents, d.gold);
     const found = new Set(ents.map(key));
     const missed = d.gold.filter((g) => !found.has(key(g)));
     const miss = missed.length ? `<div class="missed">Chưa khớp nhãn vàng: ` +
-      missed.map((g) => `${esc(g.text)} (${SHORT[g.type] || g.type})`).join(", ") + `</div>` : "";
+      missed.map((g) => `${esc(g.text)} (${esc(SHORT[g.type] || g.type)})`).join(", ") + `</div>` : "";
+    const scoreText = (!d.gold.length && !ents.length)
+      ? "Đúng tuyệt đối · 0/0"
+      : `F1 ${(100 * s.F).toFixed(1)} · đúng ${s.tp}/${d.gold.length}`;
     html += card(esc(m.label), m.branch, `<div class="text">${highlight(d.sentence, ents, d.gold)}</div>${miss}`,
-                 `F1 ${(100 * s.F).toFixed(1)} · đúng ${s.tp}/${d.gold.length}`);
+                 scoreText);
   }
   $("test-out").innerHTML = html;
 }
@@ -176,7 +187,7 @@ async function showExample(id) {
 async function loadExamples() {
   const list = await (await fetch("/api/examples")).json();
   $("example").innerHTML = list.map((e) =>
-    `<option value="${e.id}">${esc(e.id.replace("phoner_word_test_", "#"))} — ${esc(e.sentence.slice(0, 90))}${e.sentence.length > 90 ? "…" : ""}</option>`).join("");
+    `<option value="${esc(e.id)}">${esc(e.id.replace("phoner_word_test_", "#"))} — ${esc(e.sentence.slice(0, 90))}${e.sentence.length > 90 ? "…" : ""}</option>`).join("");
   if (list.length) showExample(list[0].id);
   else $("test-out").innerHTML = `<div class="err">Không tìm thấy tệp dữ liệu kiểm thử hoặc tệp dự đoán.</div>`;
 }
@@ -194,7 +205,7 @@ $("run").onclick = () => runLive($("sentence").value);
 $("sentence").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runLive($("sentence").value); });
 document.querySelectorAll("button.chip[data-s]").forEach((b) => b.onclick = () => { $("sentence").value = b.dataset.s; runLive(b.dataset.s); });
 $("example").onchange = (e) => showExample(e.target.value);
-$("rand").onclick = () => { const s = $("example"); s.selectedIndex = Math.floor(Math.random() * s.options.length); showExample(s.value); };
+$("rand").onclick = () => { const s = $("example"); if (!s.options.length) return; s.selectedIndex = Math.floor(Math.random() * s.options.length); showExample(s.value); };
 
 loadModels().then(loadExamples);
 </script>

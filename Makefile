@@ -8,7 +8,7 @@ help:
 	@echo "  make install    - Cài đặt các thư viện từ requirements.txt"
 	@echo "  make download   - Tải toàn bộ dữ liệu (PhoNER_COVID19 & VLSP 2016) và checkpoint"
 	@echo "  make prep       - Tiền xử lý dữ liệu về chuẩn JSONL (mức từ & âm tiết)"
-	@echo "  make test       - Chạy toàn bộ 20 tệp kiểm thử (pytest: test_*.py và tests_*.py)"
+	@echo "  make test       - Chạy toàn bộ 21 tệp kiểm thử (pytest: test_*.py và tests_*.py)"
 	@echo "  make reproduce  - Tái tạo bảng kết quả chính (scripts/reproduce_main_table.sh)"
 	@echo "  make demo       - Chạy ứng dụng trình diễn tại http://127.0.0.1:7860"
 

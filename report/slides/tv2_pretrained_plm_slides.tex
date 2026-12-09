@@ -213,7 +213,7 @@ XLM-R -- Baseline Syl (\texttt{exp02})     & 100\%   & 7,25\,GB & 1.480\,s & 93,
 \end{itemize}
 \vspace{-0.08cm}
 \begin{alertblock}{Lưu ý học thuật: Trọng số chú ý KHÔNG phải bằng chứng nhân quả}
-Trên \texttt{phoner\_00277}, dù PhoBERT dự đoán đúng 100\%, tầng $L12$ dồn \textbf{43\%} khối lượng vào \texttt{<s>}/\texttt{</s>} và \textbf{56--74\%} phần còn lại vào dấu chấm ``.'' (\textit{no-op delimiter sink}, Clark et al., 2019) $\Rightarrow$ không thể suy diễn nhân quả đơn giản từ Attention (Jain \& Wallace, 2019).
+Trên \texttt{phoner\_00277}, dù PhoBERT dự đoán đúng 100\%, tầng $L12$ dồn \textbf{43\%} khối lượng vào \texttt{<s>}/\texttt{</s>} và \textbf{56--74\%} phần còn lại (ở 4/5 thực thể) vào dấu chấm ``.'' (\textit{no-op delimiter sink}, Clark et al., 2019) $\Rightarrow$ không thể suy diễn nhân quả đơn giản từ Attention (Jain \& Wallace, 2019).
 \end{alertblock}
 \end{frame}
 

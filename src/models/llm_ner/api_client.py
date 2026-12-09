@@ -157,6 +157,7 @@ class BaseLLMClient:
         self.base_delay = base_delay
         self.max_delay = max_delay
         self._cache = _DiskCache(Path(cache_path)) if cache_path else None
+        self._throttle_lock = threading.Lock()
         self._last_start = 0.0
         self._records: List[LLMResponse] = []
         self._sleep: Callable[[float], None] = time.sleep       # thay được khi kiểm thử
@@ -176,11 +177,12 @@ class BaseLLMClient:
 
     # --- khung chung ----------------------------------------------------------
     def _throttle(self) -> None:
-        if self.min_interval:
-            wait = self._last_start + self.min_interval - self._clock()
-            if wait > 0:
-                self._sleep(wait)
-        self._last_start = self._clock()
+        with self._throttle_lock:
+            if self.min_interval:
+                wait = self._last_start + self.min_interval - self._clock()
+                if wait > 0:
+                    self._sleep(wait)
+            self._last_start = self._clock()
 
     def _cache_key(self, prompt, system, json_mode, schema, max_tokens) -> str:
         payload = _stable({"provider": self.provider, "model": self.model, "prompt": prompt,

@@ -164,7 +164,7 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
             "f1": round(tm["overall"]["f1"] * 100, 2),
             "macro": round(tm["macro_f1"] * 100, 2),
             "time_s": round(summ["total_training_time_s"], 1),
-            "vram_mb": round(max(vrams), 1),
+            "vram_mb": round(max(vrams), 1) if vrams else 0.0,
         }
 
     gc = json.loads((ROOT / "outputs" / "tables" / "granularity_comparison_summary.json").read_text(encoding="utf-8"))

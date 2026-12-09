@@ -27,9 +27,15 @@
 \begin{frame}
 \titlepage
 \vspace{-0.4cm}
+\ifdefined\isgroupdeck
+\begin{block}{Nội dung trình bày toàn nhóm (10--12 phút)}
+\textbf{Nhánh 1 (TV1):} BiLSTM-CharLSTM-CRF tự cài đặt $\rightarrow$ \textbf{Nhánh 2 (TV2):} PhoBERT \& XLM-R, Word vs. Syllable \& Attention $\rightarrow$ \textbf{Nhánh 3 (TV3):} LLM Few-shot, Phân tích lỗi chéo \& Demo.
+\end{block}
+\else
 \begin{block}{Phạm vi phần trình bày (Thành viên 1 -- Nhánh 1)}
 Phát biểu bài toán $\rightarrow$ Kiến trúc \textbf{BiLSTM-CharLSTM-CRF} tự cài đặt từ đầu $\rightarrow$ Thí nghiệm cắt bỏ (Ablation), So sánh Word vs. Syllable và Phân tích lỗi.
 \end{block}
+\fi
 \end{frame}
 
 % Slide 2: Phát biểu bài toán & Thách thức tiếng Việt

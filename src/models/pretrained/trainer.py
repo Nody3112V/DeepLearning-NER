@@ -140,14 +140,14 @@ class PLMTrainer:
         classifier_lr = float(self.train_cfg.get("classifier_lr", default_lr * 5))
         weight_decay = float(self.train_cfg.get("weight_decay", 0.01))
 
-        no_decay_names = ["bias", "LayerNorm.weight", "layer_norm.weight", "layernorm.weight"]
+        no_decay_names = ("bias", "layernorm", "layer_norm")
 
         # Lọc tham số của encoder
         encoder_decay_params = []
         encoder_no_decay_params = []
         for name, param in self.model.encoder.named_parameters():
             if param.requires_grad:
-                if any(nd in name.lower() for nd in ["bias", "layernorm"]):
+                if any(nd in name.lower() for nd in no_decay_names):
                     encoder_no_decay_params.append(param)
                 else:
                     encoder_decay_params.append(param)
@@ -298,7 +298,7 @@ class PLMTrainer:
                         "train/step_loss": loss_val,
                         "train/lr": current_lr,
                     }
-                    if torch.cuda.is_available():
+                    if self.device.type == "cuda":
                         log_payload["train/gpu_mem_mb"] = torch.cuda.memory_allocated() / (1024 ** 2)
                     logger.log(log_payload, step=global_step)
 
@@ -535,11 +535,13 @@ class PLMTrainer:
                     "dev/f1_micro": f1_micro,
                     "dev/f1_macro": f1_macro,
                 }
-                if torch.cuda.is_available():
+                if self.device.type == "cuda":
                     log_data["gpu/max_memory_mb"] = torch.cuda.max_memory_allocated() / (1024 ** 2)
 
-                logger.log(log_data, step=epoch)
-                logger.log_ner_metrics(dev_metrics, prefix="dev", step=epoch)
+                # Dùng global_step tăng đơn điệu để tương thích W&B / TensorBoard (tránh lùi step)
+                epoch_end_step = epoch * len(self.train_dataloader)
+                logger.log(log_data, step=epoch_end_step)
+                logger.log_ner_metrics(dev_metrics, prefix="dev", step=epoch_end_step)
 
                 print(
                     f"Epoch {epoch:02d}/{self.num_epochs:02d} [{train_res['duration']:.1f}s] | "

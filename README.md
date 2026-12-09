@@ -38,7 +38,7 @@ DeepLearning-NER/
 ```
 
 ## 4. Hướng dẫn cài đặt môi trường
-Yêu cầu **Python 3.10+**.
+Yêu cầu **Python 3.10+** và **Java JDK ≥ 1.8** (cần cho bộ tách từ `py_vncorenlp` khi suy luận câu tiếng Việt thô ở mức từ; nếu chưa cài Java, hệ thống tự hạ cấp an toàn sang tách token cơ bản).
 
 ```bash
 # Tạo và kích hoạt môi trường ảo
@@ -68,7 +68,7 @@ PYTHONUTF8=1 python -m src.data_prep.process_vlsp
 
 ## 6. Kiểm thử hạ tầng (Unit Tests)
 ```bash
-# Chạy toàn bộ 20 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
+# Chạy toàn bộ 21 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
 # (pytest.ini thu thập cả test_*.py lẫn tests_*.py; tương đương: make test)
 PYTHONUTF8=1 python -m pytest tests/ -v
 ```

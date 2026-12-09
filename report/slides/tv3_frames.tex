@@ -137,7 +137,7 @@ Tập con: chỉ \textbf{2/360} thực thể không mô hình nào nhận đúng
 \begin{itemize}
     \item BiLSTM-CRF chủ yếu \textbf{bỏ sót} (417), ở các cụm dài \texttt{SYMPTOM\_AND\_DISEASE}, \texttt{JOB}.
     \item PhoBERT, XLM-R giảm bỏ sót còn 164 và 190, nhưng \textbf{sai biên} tăng từ 333 lên 510 và 446.
-    \item \texttt{ORGANIZATION}$\to$\texttt{LOCATION}: 88 / 48 / 41 lỗi. Cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 193 lần, \texttt{ORGANIZATION} 41 lần.
+    \item \texttt{ORGANIZATION}$\to$\texttt{LOCATION}: 88 / 48 / 41 lỗi. Cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 193 lần, \texttt{ORGANIZATION} 41 lần (trên train+test, viết thường).
     \item VLSP 2016 lặp lại hai kiểu lỗi này: \texttt{LOC} sai biên nhiều nhất, \texttt{ORG}$\to$\texttt{LOC} 19 / 9 / 12 lỗi.
 \end{itemize}
 \end{block}
@@ -161,7 +161,7 @@ Hai thực thể không mô hình nào nhận đúng đều gây tranh cãi (vd 
 \begin{frame}{Kết luận}
 \footnotesize
 \begin{enumerate}
-    \item \textbf{BiLSTM-CharLSTM-CRF tự cài đặt} đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất (XLM-R mức âm tiết, 94,11) khoảng 1 điểm với dưới 170\,MB bộ nhớ GPU; biểu diễn ký tự và CRF cùng đóng góp gần 5 điểm.
+    \item \textbf{BiLSTM-CharLSTM-CRF tự cài đặt} đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất (XLM-R mức âm tiết, 94,11) khoảng 1 điểm với chỉ 125--168\,MB bộ nhớ GPU (trên các lượt đo VRAM); biểu diễn ký tự và CRF cùng đóng góp gần 5 điểm.
     \item \textbf{PhoBERT cần tách từ:} giảm có ý nghĩa thống kê ở mức âm tiết ($-$1,55 trên VLSP 2016, $-$1,05 trên PhoNER\_COVID19); XLM-RoBERTa ổn định giữa hai mức.
     \item \textbf{Với LLM, chọn mẫu quan trọng hơn số mẫu:} BM25 nâng Gemini từ 87,50 lên 92,73, hơn chọn ngẫu nhiên 3--4 điểm, nhưng vẫn kém PhoBERT 3,8 điểm trên cùng 100 câu.
     \item \textbf{Mỗi nhánh sai một kiểu:} có giám sát sai biên và nhầm \texttt{ORGANIZATION}/\texttt{LOCATION}; LLM sai vì quy ước gán nhãn; lỗi ít trùng nhau (oracle 99,44\%).
@@ -194,7 +194,7 @@ python demo/app.py
 \begin{itemize}
     \item Bảng kết quả chính: suy luận lại từ checkpoint và bộ đệm LLM (không gọi API), chấm lại, đối chiếu với báo cáo.
     \item Bảng và hình lỗi chéo: \texttt{src.analysis.cross\_branch}.
-    \item 20 tệp kiểm thử chạy bằng một lệnh.
+    \item 21 tệp kiểm thử chạy bằng một lệnh.
 \end{itemize}
 \end{block}
 \begin{verbatim}

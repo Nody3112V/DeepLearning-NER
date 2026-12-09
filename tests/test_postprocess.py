@@ -165,3 +165,9 @@ def test_prompt_matches_postprocess_text():
         assert t in p
     shot = build_prompt(toks, examples=[{"tokens": toks, "tags": ["O", "B-PATIENT_ID", "O", "B-LOCATION"]}])
     assert '"text": "669", "type": "PATIENT_ID"' in shot
+
+
+def test_lenient_ignores_bracketed_prose_before_json():
+    raw = 'Note [1]: {"entities": [{"text": "669", "type": "PATIENT_ID"}]}'
+    r = postprocess(WORD, raw, TYPES)
+    assert r.status == "ok" and r.stats.n_repaired == 1 and r.tags[1] == "B-PATIENT_ID"
