@@ -1,59 +1,1402 @@
-% group_slides.tex -- Bản slide ghép toàn nhóm (10--12 phút, khoảng 15--16 slide).
-%
-%   TV1 (~3,5--4 phút): tv1_bilstm_crf_slides.tex     -- slide tiêu đề + Nhánh 1 (5 slide)
-%   TV2 (~3,5--4 phút): tv2_pretrained_plm_slides.tex -- Nhánh 2 (4--5 slide)
-%   TV3 (~4 phút)     : tv3_frames.tex                -- Nhánh 3, lỗi chéo, kết luận, demo (6 slide)
-%
-% Tệp này KHÔNG chép lại nội dung: gói docmute cho phép \input nguyên tệp slide của từng thành
-% viên (bỏ qua phần khai báo, chỉ lấy phần giữa \begin{document} ... \end{document}), nên sửa
-% slide ở tệp gốc là bản ghép tự cập nhật. Khi TV2 thêm tv2_pretrained_plm_slides.tex vào thư
-% mục này (cùng theme Madrid/seahorse như tệp của TV1), phần Nhánh 2 tự được ghép vào; khi
-% chưa có tệp đó, bản ghép hiện một slide giữ chỗ.
-%
-% Biên dịch bằng XeLaTeX (2 lần để có số trang đúng):
-%     cd report/slides
-%     xelatex group_slides.tex && xelatex group_slides.tex
 \documentclass[aspectratio=169,10pt]{beamer}
 
-\usetheme{Madrid}
-\usecolortheme{seahorse}
-\setbeamertemplate{navigation symbols}{}
-
-\usepackage{fontspec}
-\setsansfont{DejaVu Sans}
-\usepackage{amsmath,amssymb}
+% ============================================================================
+% Phong cách LaTeX Beamer mặc định (không dùng \usetheme{...} khác)
+% Biên dịch trực tiếp bằng pdfLaTeX trên Overleaf — không cần ảnh ngoài
+% Có thể thêm lệnh \pause giữa các \item hoặc khối nếu muốn hiện từng ý một
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amssymb}
 \usepackage{booktabs}
-\usepackage{multirow}
-\usepackage{graphicx}
-\graphicspath{{../../outputs/figures/}{figures/}{outputs/figures/}}
-\usepackage{docmute}
-\newcommand{\isgroupdeck}{}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{babel, arrows.meta, positioning, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
 
-\title[NER Tiếng Việt]{Nhận dạng Thực thể có Tên (NER) Tiếng Việt}
-\subtitle{So sánh BiLSTM-CRF tự cài đặt, Mô hình Tiền huấn luyện và LLM Few-shot}
-\author[Vinh -- Khánh -- Hiển]{Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)}
-\institute[UET -- VNU]{Bài tập lớn môn Học sâu -- Đề tài 07}
-\date{Tháng 12, 2026}
+% Giữ nguyên theme mặc định, chỉ bỏ thanh nút điều hướng rườm rà và hiện số trang gọn
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{page number in head/foot}\usebeamercolor[fg]{page number in head/foot}%
+  \insertframenumber\,/\,\inserttotalframenumber\hspace*{1.2em}\vspace*{0.6em}%
+}
+
+% Bảng màu đồng nhất với Beamer mặc định cho biểu đồ TikZ/PGFPlots
+\definecolor{BeamerBlue}{HTML}{262686}
+\definecolor{BeamerBlueLight}{HTML}{6A6AB8}
+\definecolor{BeamerBluePale}{HTML}{EEEEF8}
+\definecolor{BeamerGreen}{HTML}{006000}
+\definecolor{BeamerGreenLight}{HTML}{4D9A4D}
+\definecolor{BeamerGreenPale}{HTML}{EAF4EA}
+\definecolor{BeamerRed}{HTML}{B30000}
+\definecolor{BeamerRedLight}{HTML}{D96666}
+\definecolor{BeamerRedPale}{HTML}{F9EAEA}
+\definecolor{CodeBg}{HTML}{F5F5F5}
+\definecolor{InkGray}{HTML}{444444}
+
+% Hộp mã nguồn nền xám nhạt (#f5f5f5), font monospace gọn gàng
+\newcommand{\codebox}[1]{%
+  \vspace{0.35em}\noindent\colorbox{CodeBg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\ttfamily\scriptsize #1}%
+  }\vspace{0.25em}%
+}
+\newcommand{\lbl}[1]{\textcolor{BeamerBlue}{#1}}
+
+% Thông tin trang bìa (Slide 1)
+\title[NER Tiếng Việt]{Nhận dạng Thực thể có Tên Tiếng Việt}
+\subtitle{Đề tài 07 · Học sâu · So sánh BiLSTM-CRF, Mô hình Tiền huấn luyện và LLM}
+\author[Nhóm Đề tài 07]{%
+  Nguyễn Quang Vinh (24022490) \and Tạ Duy Khánh (24022364) \and Nguyễn Thế Hiển (24022323)%
+}
+\institute[UET--VNU]{Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội}
+\date{Học kỳ 1, Năm học 2026--2027}
 
 \begin{document}
 
-% ---------------------------------------------------------------- Thành viên 1: mở đầu + Nhánh 1
-\input{tv1_bilstm_crf_slides}
+% ============================================================================
+% SLIDE 1: TRANG TIÊU ĐỀ
+% ============================================================================
+\begin{frame}[plain]
+  \titlepage
+  \vspace{-0.4em}
+  \begin{center}
+    \parbox{0.9\textwidth}{\centering\footnotesize
+      Dự án nghiên cứu, thực nghiệm và đối chiếu ba hướng tiếp cận cho bài toán Nhận dạng Thực thể có Tên (NER) tiếng Việt trên hai bộ dữ liệu PhoNER\_COVID19 và VLSP 2016: mạng hồi quy BiLSTM-CharLSTM-CRF, hai mô hình ngôn ngữ tiền huấn luyện PhoBERT và XLM-RoBERTa, cùng phương pháp học trong ngữ cảnh với Gemini. Toàn bộ kết quả được đánh giá trên cùng một thước đo cấp thực thể, kèm phân tích lỗi, ứng dụng thực tế và kinh nghiệm rút ra.%
+    }
+  \end{center}
+\end{frame}
 
-% ---------------------------------------------------------------- Thành viên 2: Nhánh 2
-\IfFileExists{tv2_pretrained_plm_slides.tex}{%
-  \input{tv2_pretrained_plm_slides}%
-}{%
-  \begin{frame}{Nhánh 2: Tinh chỉnh PhoBERT và XLM-RoBERTa}
-  \begin{alertblock}{Slide giữ chỗ}
-  Chưa có tệp \texttt{report/slides/tv2\_pretrained\_plm\_slides.tex}. Khi Thành viên 2 thêm tệp này,
-  biên dịch lại \texttt{group\_slides.tex} để ghép phần Nhánh 2 (căn chỉnh từ phụ, ma trận Word/Syllable,
-  \texttt{concat\_4}, bản đồ chú ý) vào đây.
-  \end{alertblock}
-  \end{frame}
-}
+% ============================================================================
+% SLIDE 2: NỘI DUNG
+% ============================================================================
+\begin{frame}{Nội dung}
+  \small
+  Báo cáo gồm ba phần nối tiếp nhau: từ đặt vấn đề, thách thức, dữ liệu và mô hình học sâu truyền thống, đến tinh chỉnh Transformer tiền huấn luyện, và cuối cùng là học trong ngữ cảnh với LLM, ứng dụng thực tế và tổng kết.
+  \vspace{0.5em}
+  \begin{enumerate}
+    \item \textcolor{BeamerBlue}{Phần 1: Tổng quan dự án, Dữ liệu và Nhánh BiLSTM-CharLSTM-CRF}\\
+    {\footnotesize Bài toán NER và câu hỏi nghiên cứu, thách thức tiếng Việt, ý nghĩa độ đo đánh giá, dữ liệu và tiền xử lý, so sánh 3 nhóm mô hình, kiến trúc và kết quả BiLSTM-CharLSTM-CRF.}
+    \vspace{0.4em}
+    \item \textcolor{BeamerBlue}{Phần 2: Nhánh Mô hình Ngôn ngữ Tiền huấn luyện (PhoBERT và XLM-RoBERTa)}\\
+    {\footnotesize Kiến trúc và cơ chế căn chỉnh từ phụ, thí nghiệm cắt bỏ trên VLSP 2016, đối chứng mức từ--âm tiết với Paired Bootstrap, hiệu năng 14 loại thực thể, đánh đổi GPU, phân tích lỗi và bản đồ chú ý.}
+    \vspace{0.4em}
+    \item \textcolor{BeamerBlue}{Phần 3: Nhánh LLM Few-shot, Lỗi chéo, Ứng dụng, Kết luận và Hướng phát triển}\\
+    {\footnotesize Quy trình học trong ngữ cảnh với Gemini, kết quả BM25, so sánh tổng thể 3 nhánh, phân tích lỗi đặc trưng, tính ứng dụng thực tế, trình diễn demo, kết luận chung và hướng phát triển tiếp theo.}
+  \end{enumerate}
+  \vspace{0.4em}
+  \begin{block}{Nguyên tắc thiết kế thực nghiệm chung}
+    {\footnotesize Cả ba nhánh dùng chung tập kiểm thử, cùng quy ước nhãn BIO, cùng hàm chấm điểm \texttt{src/common/metrics.py} và cùng kiểm định Paired Bootstrap (1.000 lần lặp, \texttt{seed=42}) để mọi so sánh đều công bằng và tái lập được.}
+  \end{block}
+\end{frame}
 
-% ---------------------------------------------------------------- Thành viên 3: Nhánh 3, lỗi chéo, kết luận, demo
-\input{tv3_frames}
+% ============================================================================
+% SLIDE 3: CHUYỂN PHẦN 1
+% ============================================================================
+\begin{frame}
+  \vfill
+  {\large\textcolor{BeamerBlue}{Phần 1}}\\[0.35em]
+  {\LARGE\textcolor{BeamerBlue}{Tổng quan dự án, Dữ liệu và Nhánh BiLSTM-CharLSTM-CRF}}\\[0.5em]
+  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.9em]
+  {\normalsize Trình bày bài toán nhận dạng thực thể tiếng Việt, các câu hỏi nghiên cứu trung tâm, thách thức ngôn ngữ, ý nghĩa độ đo, quy trình chuẩn hóa dữ liệu và kết quả nhánh học sâu truyền thống làm mốc đối chứng.}\\[0.9em]
+  {\footnotesize\textcolor{InkGray}{Bài toán \& Câu hỏi nghiên cứu · Thách thức tiếng Việt · Ý nghĩa độ đo · Dữ liệu \& Tiền xử lý · 3 nhóm mô hình · BiLSTM-CharLSTM-CRF}}
+  \vfill
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: TỔNG QUAN DỰ ÁN, BÀI TOÁN & CÂU HỎI NGHIÊN CỨU
+% ============================================================================
+\begin{frame}{Tổng quan dự án, bài toán NER và câu hỏi nghiên cứu}
+  \begin{exampleblock}{Bài toán Nhận dạng Thực thể có Tên (NER) với sơ đồ nhãn BIO}
+    {\scriptsize Cho câu tiếng Việt đầu vào, hệ thống gán nhãn từng từ theo quy tắc BIO: \texttt{B-LOẠI} đánh dấu từ bắt đầu, \texttt{I-LOẠI} đánh dấu từ tiếp nối bên trong, và \texttt{O} là từ ngoài thực thể.}
+    \vspace{0.2em}
+    \begin{center}
+      \begin{tikzpicture}[
+        scale=0.92, transform shape,
+        tok/.style={draw=black!30, fill=white, rounded corners=1pt, minimum height=0.72cm, inner xsep=4pt, align=center, font=\scriptsize},
+        entb/.style={tok, draw=BeamerBlue, fill=BeamerBluePale},
+        entg/.style={tok, draw=BeamerGreen, fill=BeamerGreenPale},
+        entr/.style={tok, draw=BeamerRed, fill=BeamerRedPale}
+      ]
+        \node[tok]  (t1) {Bệnh\_nhân\\[-1pt]\texttt{\tiny O}};
+        \node[entb, right=0.14cm of t1] (t2) {448\\[-1pt]\textcolor{BeamerBlue}{\texttt{\tiny B-PATIENT\_ID}}};
+        \node[tok,  right=0.14cm of t2] (t3) {điều\_trị\\[-1pt]\texttt{\tiny O}};
+        \node[tok,  right=0.14cm of t3] (t4) {tại\\[-1pt]\texttt{\tiny O}};
+        \node[entg, right=0.14cm of t4] (t5) {Bệnh\_viện\\[-1pt]\textcolor{BeamerGreen}{\texttt{\tiny B-LOCATION}}};
+        \node[entg, right=0.14cm of t5] (t6) {Đà\_Nẵng\\[-1pt]\textcolor{BeamerGreen}{\texttt{\tiny I-LOCATION}}};
+        \node[tok,  right=0.14cm of t6] (t7) {ngày\\[-1pt]\texttt{\tiny O}};
+        \node[entr, right=0.14cm of t7] (t8) {22/6\\[-1pt]\textcolor{BeamerRed}{\texttt{\tiny B-DATE}}};
+      \end{tikzpicture}
+    \end{center}
+  \end{exampleblock}
+
+  \vspace{0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Bốn câu hỏi nghiên cứu của dự án}
+        \scriptsize
+        \begin{enumerate}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{Kiến trúc truyền thống:} Đặc trưng ký tự và tầng CRF cải thiện BiLSTM bao nhiêu trên tiếng Việt?
+          \item \lbl{Đơn vị biểu diễn:} Đầu vào mức từ hay mức âm tiết tốt hơn trên từng mô hình?
+          \item \lbl{Hiệu năng và chi phí:} Giữa BiLSTM-CRF, PhoBERT, XLM-R và Gemini, mô hình nào hợp từng giới hạn phần cứng?
+          \item \lbl{Bản chất lỗi:} Mỗi nhóm mắc lỗi kiểu nào và có bổ trợ nhau không?
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Tổng quan thiết kế ba nhánh song song}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{Nhánh 1 (Học sâu truyền thống):} Huấn luyện BiLSTM-CharLSTM-CRF gọn nhẹ trên dữ liệu gán nhãn.
+          \item \lbl{Nhánh 2 (Mô hình tiền huấn luyện):} Tinh chỉnh PhoBERT-base-v2 và XLM-RoBERTa-base, kèm bản đồ chú ý.
+          \item \lbl{Nhánh 3 (LLM học trong ngữ cảnh):} Gọi Gemini không cập nhật trọng số theo chế độ 0-shot và few-shot (ngẫu nhiên, BM25).
+          \item \lbl{Tích hợp chung:} Dùng chung giao thức \texttt{predict()}, phân tích lỗi chéo và demo web.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: THÁCH THỨC ĐẶC THÙ CỦA NER TIẾNG VIỆT
+% ============================================================================
+\begin{frame}{Thách thức đặc thù của NER tiếng Việt}
+  \footnotesize
+  So với tiếng Anh, nhận dạng thực thể trong tiếng Việt chịu ảnh hưởng mạnh của cấu trúc âm tiết đơn lập, cách viết hoa không đồng nhất và tính phụ thuộc ngữ cảnh cao.
+  \vspace{0.25em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{1. Ranh giới từ không trùng với khoảng trắng}
+        \footnotesize Khoảng trắng trong tiếng Việt phân tách âm tiết chứ không phân tách từ ghép. Một thực thể có thể ghép từ nhiều âm tiết liền nhau như \texttt{nhà\_hàng Chân\_trời\_góc\_bể} hoặc \texttt{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân}. Nếu tách từ sai, mô hình dễ cắt thiếu hoặc kéo dài thừa ranh giới.
+      \end{alertblock}
+      \vspace{0.15em}
+      \begin{block}{3. Nhập nhằng vai trò ngữ cảnh giữa các loại}
+        \footnotesize Cùng một cụm từ bề mặt có thể thuộc hai loại thực thể khác nhau tùy động từ đi kèm. Trong PhoNER\_COVID19, cụm \emph{Bệnh\_viện Bệnh nhiệt\_đới} được gán \texttt{LOCATION} tới 193 lần khi chỉ nơi điều trị, nhưng mang nhãn \texttt{ORGANIZATION} 41 lần khi đóng vai trò đơn vị công bố hay chuyển viện.
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{2. Thực thể ngoài từ điển (OOV) liên tục xuất hiện}
+        \footnotesize Văn bản tin tức và dịch tễ thường xuyên chứa tên riêng nước ngoài (\emph{Kim Ju Deok}), mã bệnh nhân, số hiệu chuyến bay hoặc biển số xe có ký tự đặc biệt như \texttt{47B - 023.15}. Các từ này hiếm khi có trong từ điển huấn luyện nên mô hình chỉ dựa vào từ vựng cố định rất dễ bỏ sót.
+      \end{alertblock}
+      \vspace{0.15em}
+      \begin{block}{4. Lệch phân bố nhãn nặng và các lớp hiếm}
+        \footnotesize Phần lớn token trong câu thuộc nhãn ngoài thực thể \texttt{O} (chiếm 74,17\% trên PhoNER và tới 93,33\% trên VLSP 2016). Một số nhóm như nghề nghiệp (\texttt{JOB}) hay thực thể hỗn hợp (\texttt{MISC}) có rất ít mẫu và cách diễn đạt đa dạng, dễ bị chìm nếu chỉ nhìn vào độ chính xác chung.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: Ý NGHĨA CÁC ĐỘ ĐO ĐÁNH GIÁ VÀ KIỂM ĐỊNH THỐNG KÊ
+% ============================================================================
+\begin{frame}{Ý nghĩa các độ đo đánh giá và kiểm định thống kê}
+  \begin{block}{Tiêu chuẩn chấm điểm khớp chính xác cấp thực thể (Exact Entity-level Match)}
+    \footnotesize Một thực thể dự đoán chỉ được tính là đúng ($TP$) khi khớp đồng thời cả vị trí bắt đầu, vị trí kết thúc và loại nhãn với đáp án chuẩn. Mọi ca lệch biên một từ hoặc sai loại đều bị phạt kép (tạo cả $FP$ và $FN$).
+    \[
+      \text{Precision} = \frac{TP}{TP + FP}, \qquad
+      \text{Recall} = \frac{TP}{TP + FN}, \qquad
+      F_1 = \frac{2 \cdot P \cdot R}{P + R}
+    \]
+  \end{block}
+  \vspace{0.25em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Precision và Recall}
+        \footnotesize
+        \begin{itemize}
+          \item \lbl{Precision:} Tỷ lệ dự đoán đúng trong tổng số thực thể trích ra; thấp chứng tỏ mô hình hay gán thừa.
+          \item \lbl{Recall:} Tỷ lệ thực thể tìm lại được trên tổng số thực thể thật; thấp chứng tỏ mô hình hay bỏ sót.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{Micro-F1 và Macro-F1}
+        \footnotesize
+        \begin{itemize}
+          \item \lbl{Micro-F1:} Cộng gộp $TP, FP, FN$ mọi lớp rồi tính $F_1$; phản ánh tổng thể nhưng bị chi phối bởi lớp đông.
+          \item \lbl{Macro-F1:} Trung bình cộng $F_1$ của từng lớp; phát hiện ngay điểm yếu ở lớp hiếm (\texttt{JOB}, \texttt{MISC}).
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Paired Bootstrap \& $p$-value}
+        \footnotesize Khi hai mô hình chỉ chênh nhau 0,3--0,7 điểm $F_1$, nhóm lấy mẫu lại có hoàn lại 1.000 lần trên cùng danh sách câu kiểm thử (\texttt{seed=42}) để tính khoảng tin cậy 95\%. Chỉ kết luận có ý nghĩa thống kê khi $p < 0{,}05$ (khoảng tin cậy không chứa 0).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: DỮ LIỆU, ĐẶC ĐIỂM DỮ LIỆU & TIỀN XỬ LÝ
+% ============================================================================
+\begin{frame}{Dữ liệu, đặc điểm dữ liệu và quy trình tiền xử lý}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.35\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=2pt, bar width=7pt, width=\linewidth, height=3.15cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) Quy mô số câu}},
+          title style={yshift=-4pt},
+          symbolic x coords={Train,Dev,Test}, xtick=data,
+          ymin=0, ymax=16000, ytick={0,5000,10000,15000},
+          yticklabels={0,5k,10k,15k},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny, rotate=0},
+          legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(Train,13486) (Dev,1500) (Test,1872)};
+          \addplot[fill=BeamerGreen, draw=none] coordinates {(Train,5027) (Dev,2000) (Test,3000)};
+          \legend{VLSP 2016, PhoNER}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, bar width=18pt, width=\linewidth, height=3.15cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) Thực thể tập Test}},
+          title style={yshift=-4pt},
+          symbolic x coords={VLSP,PhoNER}, xtick=data,
+          enlarge x limits=0.45,
+          ymin=0, ymax=14500, ytick={0,5000,10000},
+          yticklabels={0,5k,10k},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(VLSP,1804)};
+          \addplot[fill=BeamerGreen, draw=none] coordinates {(PhoNER,11735)};
+        \end{axis}
+        \node[font=\tiny, InkGray] at (1.55,-0.55) {0,96 vs. 3,91 thực thể/câu};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          xbar stacked, bar width=11pt, width=\linewidth, height=3.15cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(c) Tỷ lệ nhãn O (\%)}},
+          title style={yshift=-4pt},
+          symbolic y coords={PhoNER,VLSP}, ytick=data,
+          enlarge y limits=0.45,
+          xmin=0, xmax=100, xtick={0,50,100},
+          tick label style={font=\tiny},
+          axis lines*=left,
+          legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue!25, draw=none] coordinates {(93.33,VLSP) (74.17,PhoNER)};
+          \addplot[fill=BeamerRed, draw=none] coordinates {(6.67,VLSP) (25.83,PhoNER)};
+          \legend{Nhãn O, Thực thể B/I}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.05em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Đặc điểm đối lập giữa hai bộ dữ liệu chuẩn}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{VLSP 2016 (báo chí, 4 lớp):} 13.486 Train / 1.500 Dev / 1.872 Test; thực thể thưa (0,96 thực thể/câu, 93,33\% nhãn \texttt{O}), bản mức từ tách thủ công chuẩn vàng.
+          \item \lbl{PhoNER\_COVID19 (dịch tễ, 10 lớp):} 5.027 Train / 2.000 Dev / 3.000 Test; mật độ dày gấp 4 lần (3,91 thực thể/câu), bản mức từ tách bằng \texttt{RDRSegmenter}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{exampleblock}{Quy trình tiền xử lý thống nhất (\texttt{process\_vlsp.py})}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{Chuẩn hóa JSONL chung:} Đưa về cấu trúc \texttt{\{id, tokens, tags\}} với 9 nhãn BIO (VLSP) và 21 nhãn BIO (PhoNER); chia Train/Dev VLSP theo \texttt{seed=42}.
+          \item \lbl{Ánh xạ 1--1 Word $\leftrightarrow$ Syllable:} Tách từ ghép bảo toàn nhãn BIO (\texttt{B-X $\to$ B-X, I-X...}), giữ nguyên ID câu và xử lý ký tự trắng vô hình \texttt{\textbackslash u200b}.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: TỔNG QUAN 3 NHÓM MÔ HÌNH — NGUYÊN LÝ, ƯU & NHƯỢC ĐIỂM
+% ============================================================================
+\begin{frame}{Tổng quan ba nhóm mô hình: nguyên lý, ưu điểm và nhược điểm}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}p{0.165\textwidth}p{0.255\textwidth}p{0.255\textwidth}p{0.255\textwidth}@{}}
+    \toprule
+    \textbf{\textcolor{BeamerBlue}{Nhóm mô hình}} & \textbf{\textcolor{BeamerBlue}{Nguyên lý hoạt động}} & \textbf{\textcolor{BeamerBlue}{Ưu điểm chính}} & \textbf{\textcolor{BeamerBlue}{Nhược điểm chính}} \\
+    \midrule
+    BiLSTM-CharLSTM-CRF (Nhánh 1) & Học vector từ kết hợp đặc trưng ký tự, mã hóa ngữ cảnh hai chiều bằng BiLSTM và giải mã chuỗi tối ưu bằng tầng CRF. & Rất nhẹ bộ nhớ (dưới 170 MB VRAM), huấn luyện nhanh, giải mã Viterbi ràng buộc BIO đảm bảo 0 lỗi chuyển tiếp nhãn. & Không có tri thức tiền huấn luyện nên dễ bỏ sót thực thể dài, lớp hiếm (\texttt{JOB}), tên mới OOV và nhập nhằng ngữ cảnh. \\
+    \midrule
+    Pretrained PLM (PhoBERT \& XLM-R, Nhánh 2) & Tinh chỉnh mô hình Transformer 12 tầng đã tiền huấn luyện trên hàng trăm GB văn bản để phân loại nhãn BIO từng token. & Đạt độ chính xác cao nhất trên cả hai bộ dữ liệu, hiểu sâu ngữ cảnh dài và xử lý tốt nhiều tên riêng phức tạp. & Tiêu thụ nhiều VRAM (4,5--10,5 GB) và thời gian huấn luyện; cần căn chỉnh từ phụ; lớp Softmax chưa có ràng buộc CRF. \\
+    \midrule
+    LLM Few-shot (Gemini, Nhánh 3) & Gán nhãn trực tiếp bằng câu lệnh mô tả nhãn và một vài câu ví dụ trong ngữ cảnh mà không cập nhật trọng số. & Không cần GPU và không cần tập huấn luyện lớn; linh hoạt khi mở rộng sang loại thực thể mới chỉ bằng sửa câu lệnh. & Độ trễ cao (1,7--2,5 giây/câu), phụ thuộc API và dễ dự đoán thừa hoặc lệch biên khi quy ước nhãn đặc thù. \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.3em}
+  \begin{block}{Mục tiêu đối chiếu giữa ba nhóm mô hình}
+    {\footnotesize Thay vì tìm một mô hình tối ưu duy nhất cho mọi hoàn cảnh, dự án đặt cả ba hướng tiếp cận trên cùng thước đo để lượng hóa rõ sự đánh đổi giữa độ chính xác (Micro-F1, Macro-F1), chi phí tính toán (VRAM, thời gian chạy) và yêu cầu dữ liệu huấn luyện.}
+  \end{block}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: NHÁNH 1 — KIẾN TRÚC BILSTM-CHARLSTM-CRF & GIẢI THÍCH THAM SỐ
+% ============================================================================
+\begin{frame}{Nhánh 1: Kiến trúc BiLSTM-CharLSTM-CRF và giải thích tham số}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.82, transform shape,
+        box/.style={draw=BeamerBlue, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=4pt},
+        arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.8pt}
+      ]
+        % Input boxes
+        \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=3.8cm, minimum height=0.95cm] (we) at (-2.1,0)
+          {\textcolor{BeamerGreen}{Word Embedding (100d)}\\[-1pt]\tiny Giữ phân biệt chữ hoa/thường};
+        \node[box, fill=BeamerBluePale, minimum width=3.8cm, minimum height=0.95cm] (ce) at (2.1,0)
+          {\textcolor{BeamerBlue}{Char-BiLSTM ($d_c=100$)}\\[-1pt]\tiny Hình thái ký tự, số cho OOV};
+
+        % Concat
+        \node[box, draw=black!50, fill=white, minimum width=6.4cm, minimum height=0.58cm] (cat) at (0,1.2)
+          {Ghép $[e_{\text{word}}; e_{\text{char}}]$ (200d) $\to$ Input Dropout ($p=0{,}5$)};
+        \draw[arr] (we.north) -- ($(cat.south)+(-1.1,0)$);
+        \draw[arr] (ce.north) -- ($(cat.south)+(1.1,0)$);
+
+        % BiLSTM
+        \node[box, fill=BeamerBluePale, line width=0.9pt, minimum width=8.0cm, minimum height=0.95cm] (bilstm) at (0,2.45)
+          {\textcolor{BeamerBlue}{Bộ mã hóa ngữ cảnh BiLSTM hai chiều (256 chiều ẩn)}\\[-1pt]\tiny Trái sang phải (128d) + phải sang trái (128d), \texttt{pack\_padded\_sequence}};
+        \draw[arr] (cat.north) -- (bilstm.south);
+
+        % Linear emission
+        \node[box, fill=CodeBg, minimum width=7.2cm, minimum height=0.62cm] (lin) at (0,3.6)
+          {Output Dropout ($p=0{,}5$) $\to$ Chiếu tuyến tính ($256 \to |Y|$) $\to$ Điểm phát xạ $P$};
+        \draw[arr] (bilstm.north) -- (lin.south);
+
+        % CRF
+        \node[box, draw=BeamerRed, fill=BeamerRedPale, line width=0.9pt, minimum width=8.0cm, minimum height=0.95cm] (crf) at (0,4.78)
+          {\textcolor{BeamerRed}{Tầng giải mã chuỗi Linear-chain CRF (\texttt{crf.py})}\\[-1pt]\tiny Ma trận chuyển tiếp $A$ · Forward Log-Sum-Exp · Viterbi ràng buộc BIO};
+        \draw[arr] (lin.north) -- (crf.south);
+
+        % Output BIO tags
+        \node[box, draw=black!45, fill=CodeBg, minimum width=1.65cm, minimum height=0.55cm] (o1) at (-3.15,5.95) {\texttt{O}};
+        \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.05cm, minimum height=0.55cm] (o2) at (-1.05,5.95) {\textcolor{BeamerGreen}{\texttt{B-PATIENT\_ID}}};
+        \node[box, draw=black!45, fill=CodeBg, minimum width=1.5cm, minimum height=0.55cm] (o3) at (0.98,5.95) {\texttt{O}};
+        \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.0cm, minimum height=0.55cm] (o4) at (3.0,5.95) {\textcolor{BeamerGreen}{\texttt{B-LOCATION}}};
+        \foreach \x in {o1,o2,o3,o4} {\draw[arr] (\x.south |- crf.north) -- (\x.south);}
+
+        \node[font=\tiny, InkGray] at (0,-0.78) {Đầu vào ví dụ: ``Bệnh\_nhân'' · ``18'' · ``tại'' · ``Hà\_Nội''};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Vai trò các thành phần và tham số}
+        \footnotesize
+        \begin{itemize}
+          \item \lbl{Char-BiLSTM ($d_c=100$):} Đọc từng ký tự trong từ để nhận diện quy luật viết hoa, chữ số và gạch nối --- rất hiệu quả với tên riêng mới và mã bệnh nhân.
+          \item \lbl{BiLSTM ($2d_h=256$) \& Dropout (0,5):} Mã hóa ngữ cảnh hai chiều; Dropout tắt ngẫu nhiên 50\% kết nối khi huấn luyện để chống quá khớp.
+          \item \lbl{Tầng CRF và Viterbi:} Học ma trận chuyển tiếp nhãn (cấm \texttt{O $\to$ I-LOC}) để tìm chuỗi nhãn tối ưu toàn câu.
+        \end{itemize}
+      \end{block}
+      \vspace{0.25em}
+      \begin{exampleblock}{Tác động kỹ thuật đo được}
+        \footnotesize Giải mã Viterbi ràng buộc BIO giảm số lỗi chuyển tiếp bất hợp lệ từ 380 xuống 0. Đỉnh bộ nhớ huấn luyện chỉ 125--168 MB VRAM (tốc độ học tối ưu trên Dev là $\eta=10^{-3}$).
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: NHÁNH 1 — KẾT QUẢ THÍ NGHIỆM CẮT BỎ
+% ============================================================================
+\begin{frame}{Nhánh 1: Kết quả thí nghiệm cắt bỏ và đánh giá nhanh}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        xbar=1.5pt, bar width=5pt, width=0.66\textwidth, height=3.85cm,
+        xmin=78, xmax=96.8,
+        xlabel={\scriptsize Điểm F1 trên tập kiểm thử PhoNER\_COVID19 mức từ (\%, \texttt{seed=42})},
+        symbolic y coords={
+          {BiLSTM thuần},
+          {BiLSTM + CRF},
+          {BiLSTM + Char-CNN (50d)},
+          {BiLSTM + Char-LSTM (100d)},
+          {BiLSTM + Char-CNN (100d) + CRF},
+          {BiLSTM + Char-CNN (50d) + CRF},
+          {BiLSTM + Char-LSTM (100d) + CRF}
+        },
+        ytick=data, tick label style={font=\scriptsize},
+        xmajorgrids=true, grid style={dashed, black!15},
+        axis lines*=left,
+        nodes near coords, every node near coord/.append style={font=\tiny},
+        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
+      ]
+        \addplot[fill=BeamerBlue, draw=none] coordinates {
+          (88.13,{BiLSTM thuần})
+          (90.59,{BiLSTM + CRF})
+          (90.68,{BiLSTM + Char-CNN (50d)})
+          (91.01,{BiLSTM + Char-LSTM (100d)})
+          (92.63,{BiLSTM + Char-CNN (100d) + CRF})
+          (92.79,{BiLSTM + Char-CNN (50d) + CRF})
+          (93.07,{BiLSTM + Char-LSTM (100d) + CRF})
+        };
+        \addplot[fill=BeamerGreenLight, draw=none] coordinates {
+          (83.00,{BiLSTM thuần})
+          (85.23,{BiLSTM + CRF})
+          (86.30,{BiLSTM + Char-CNN (50d)})
+          (87.29,{BiLSTM + Char-LSTM (100d)})
+          (88.81,{BiLSTM + Char-CNN (100d) + CRF})
+          (88.92,{BiLSTM + Char-CNN (50d) + CRF})
+          (89.70,{BiLSTM + Char-LSTM (100d) + CRF})
+        };
+        \legend{Micro-F1 (\%), Macro-F1 (\%)}
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Đóng góp CharEncoder \& CRF}
+        \scriptsize Thêm riêng Char-LSTM tăng +2,88 Micro-F1 (riêng \texttt{NAME} tăng +21,64 điểm nhờ nhận diện viết hoa). Thêm riêng CRF tăng +2,46 điểm (\texttt{ORGANIZATION} tăng +8,21 điểm).
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{Char-LSTM vượt Char-CNN}
+        \scriptsize Ở cùng $d_c=100$ và có CRF, Char-LSTM (93,07\%) vượt Char-CNN (92,63\%) đúng +0,45 điểm có ý nghĩa thống kê ($p=0{,}008$), tổng tăng +4,94 điểm so với BiLSTM thuần.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Đánh giá nhanh Nhánh 1}
+        \scriptsize Với dưới 170 MB VRAM, mức 93,07\% Micro-F1 và 89,70\% Macro-F1 trên PhoNER là mốc đối chứng rất mạnh, chỉ kém Transformer tốt nhất khoảng 1 điểm.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: NHÁNH 1 — MỨC TỪ/ÂM TIẾT & PHÂN TÍCH LỖI
+% ============================================================================
+\begin{frame}{Nhánh 1: Mức từ với mức âm tiết và phân tích lỗi, nhược điểm}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        ybar=4pt, bar width=18pt, width=0.84\textwidth, height=3.25cm,
+        ymin=84, ymax=96.5,
+        ylabel={\scriptsize Micro-F1 (\%)},
+        symbolic x coords={VLSP 2016 (tách vàng), PhoNER\_COVID19 (tách tự động)},
+        xtick=data, enlarge x limits=0.38,
+        tick label style={font=\scriptsize},
+        ymajorgrids=true, grid style={dashed, black!15},
+        axis lines*=left,
+        nodes near coords, every node near coord/.append style={font=\scriptsize},
+        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
+      ]
+        \addplot[fill=BeamerBlue, draw=none] coordinates {
+          (VLSP 2016 (tách vàng),91.82)
+          (PhoNER\_COVID19 (tách tự động),93.01)
+        };
+        \addplot[fill=BeamerBlueLight, draw=none] coordinates {
+          (VLSP 2016 (tách vàng),89.81)
+          (PhoNER\_COVID19 (tách tự động),92.73)
+        };
+        \legend{Đầu vào mức từ (Word), Đầu vào mức âm tiết (Syllable)}
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Đánh giá ảnh hưởng của tách từ}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{VLSP 2016 (tách từ vàng):} Mức từ (91,82\%) cao hơn mức âm tiết (89,81\%) rõ rệt +2,01 điểm ($p<0{,}001$), riêng lớp \texttt{ORG} tăng +5,71 điểm.
+          \item \lbl{PhoNER\_COVID19 (tách tự động):} Quy về cùng tọa độ ký tự, chênh lệch chỉ còn +0,28 điểm (93,01\% so với 92,73\%, $p=0{,}114$) do bộ tách từ tự động chịu nhiễu trên thuật ngữ y tế.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{Phân tích lỗi và nhược điểm của BiLSTM-CRF}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{Bỏ sót thực thể dài và hiếm (417 lỗi trên PhoNER):} Hay bỏ qua cụm mô tả nghề nghiệp (\texttt{JOB} chỉ đạt 62,12\%, ví dụ \emph{``nhân\_viên quán rượu''}) và tên nước ngoài OOV.
+          \item \lbl{Nhập nhằng vai trò ngữ cảnh:} Cặp \texttt{ORG $\leftrightarrow$ LOC} chiếm 72,9\% tổng ca nhầm nhãn trên PhoNER (66,0\% trên VLSP) do thiếu tri thức tiền huấn luyện.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12: CHUYỂN PHẦN 2
+% ============================================================================
+\begin{frame}
+  \vfill
+  {\large\textcolor{BeamerBlue}{Phần 2}}\\[0.35em]
+  {\LARGE\textcolor{BeamerBlue}{Mô hình Ngôn ngữ Tiền huấn luyện: PhoBERT và XLM-RoBERTa}}\\[0.5em]
+  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.9em]
+  {\normalsize Khai thác biểu diễn ngữ nghĩa học sẵn từ dữ liệu lớn để giải quyết tình trạng bỏ sót thực thể hiếm của Nhánh 1, đồng thời kiểm định kỹ chiến lược tinh chỉnh, mức từ--âm tiết, lỗi thực tế và bản đồ chú ý.}\\[0.9em]
+  {\footnotesize\textcolor{InkGray}{PhoBERT \& XLM-R · Căn chỉnh từ phụ -100 · Cắt bỏ VLSP · Ma trận 2×2 \& Bootstrap · 14 lớp \& Pareto · Lỗi thực tế · Bản đồ chú ý}}
+  \vfill
+\end{frame}
+
+% ============================================================================
+% SLIDE 13: KIẾN TRÚC NHÁNH 2, THAM SỐ & CĂN CHỈNH TỪ PHỤ
+% ============================================================================
+\begin{frame}{Nhánh 2: Kiến trúc, tham số tinh chỉnh và căn chỉnh từ phụ}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Hai Transformer đối chiếu (12 tầng, 12 heads, $H=768$)}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{PhoBERT-base-v2 (135,0 triệu tham số):} Đơn ngữ tiếng Việt, dùng BPE 64.000 mục học trên 140 GB văn bản đã tách từ sẵn.
+          \item \lbl{XLM-RoBERTa-base (278,1 triệu tham số):} Đa ngữ 100 ngôn ngữ, dùng SentencePiece 250.002 mục (riêng bảng nhúng chiếm 192 triệu tham số), học trên âm tiết thô.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Giải thích các tham số tinh chỉnh chính}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item \lbl{Tốc độ học phân biệt (AdamW):} Encoder dùng $\eta_{\text{enc}} = 2\cdot 10^{-5}$ giữ tri thức tiền huấn luyện, tầng phân loại dùng $\eta_{\text{cls}} = 10^{-4}$ để hội tụ nhanh.
+          \item \lbl{Gộp 4 tầng cuối (\texttt{concat\_4}) \& AMP FP16:} Ghép 4 tầng cuối (3.072 chiều) kết hợp cú pháp và ngữ nghĩa; dùng AMP FP16 tiết kiệm VRAM trên GPU 8 GB.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  {\scriptsize\textcolor{BeamerBlue}{Do Transformer tách một từ thành nhiều từ phụ (subword), chỉ từ phụ đầu tiên nhận nhãn thật, phần còn lại gán \texttt{-100} để bỏ qua khi tính mất mát:}}\\[0.15em]
+  \centering
+  \scriptsize
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{\textcolor{BeamerBlue}{Chuỗi từ phụ sau mã hóa}} & \textbf{\texttt{<s>}} & \textbf{\texttt{Bệnh\_viện}} & \textbf{\texttt{Đà\_@@}} & \textbf{\texttt{Nẵng}} & \textbf{\texttt{tiếp\_nhận}} & \textbf{\texttt{</s>}} \\
+    \midrule
+    Nhãn huấn luyện (Cross-Entropy) & \textcolor{InkGray}{\texttt{-100}} & \textcolor{BeamerBlue}{\texttt{B-LOC}} & \textcolor{BeamerBlue}{\texttt{I-LOC}} & \textcolor{InkGray}{\texttt{-100}} & \texttt{O} & \textcolor{InkGray}{\texttt{-100}} \\
+    Phục hồi về từ gốc khi suy luận & \emph{bỏ qua} & \texttt{B-LOC} & \texttt{I-LOC} & \emph{bỏ qua} & \texttt{O} & \emph{bỏ qua} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15em}
+  \begin{exampleblock}{Đóng gói suy luận an toàn cho văn bản dài (\texttt{predictor.py})}
+    \scriptsize Khi huấn luyện, câu vượt quá $L_{\max}=256$ từ phụ hoặc gặp ký tự \texttt{\textbackslash u200b} được gán dự phòng \texttt{O} để bảo toàn ánh xạ 1--1. Khi chạy demo, văn bản dài tự động chia bằng cửa sổ trượt chồng lấn 16 token (\texttt{overlap=16}) để không bỏ sót thực thể ở cuối đoạn.
+  \end{exampleblock}
+\end{frame}
+
+% ============================================================================
+% SLIDE 14: NHÁNH 2 — THÍ NGHIỆM CẮT BỎ VLSP 2016
+% ============================================================================
+\begin{frame}{Nhánh 2: Kết quả thí nghiệm cắt bỏ trên VLSP 2016}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        ybar=2.5pt, bar width=9.5pt, width=0.88\textwidth, height=4.0cm,
+        ymin=0, ymax=108,
+        ylabel={\scriptsize Entity-level F1 (\%)},
+        symbolic x coords={
+          {Đóng băng thân (exp03)},
+          {XLM-R Syl (exp02)},
+          {Đóng băng Emb (exp05)},
+          {Lịch Cosine (exp08)},
+          {PhoBERT last (exp01)},
+          {PhoBERT concat\_4 (exp10)}
+        },
+        xtick=data, tick label style={font=\tiny, align=center, text width=1.7cm},
+        ymajorgrids=true, grid style={dashed, black!15},
+        axis lines*=left,
+        nodes near coords, every node near coord/.append style={font=\tiny},
+        legend style={at={(0.02,0.96)}, anchor=north west, draw=none, font=\scriptsize}
+      ]
+        \addplot[fill=BeamerBlue, draw=none] coordinates {
+          ({Đóng băng thân (exp03)},19.69)
+          ({XLM-R Syl (exp02)},93.47)
+          ({Đóng băng Emb (exp05)},93.96)
+          ({Lịch Cosine (exp08)},94.17)
+          ({PhoBERT last (exp01)},94.21)
+          ({PhoBERT concat\_4 (exp10)},94.74)
+        };
+        \addplot[fill=BeamerGreenLight, draw=none] coordinates {
+          ({Đóng băng thân (exp03)},8.78)
+          ({XLM-R Syl (exp02)},89.25)
+          ({Đóng băng Emb (exp05)},88.26)
+          ({Lịch Cosine (exp08)},89.55)
+          ({PhoBERT last (exp01)},89.76)
+          ({PhoBERT concat\_4 (exp10)},91.14)
+        };
+        \legend{Micro-F1 (\%), Macro-F1 (\%)}
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{Đóng băng encoder (\texttt{exp03})}
+        \scriptsize Chỉ huấn luyện 6.921 tham số lớp cuối trong 4 epoch chỉ đạt 19,69\% Micro-F1 (\texttt{ORG} và \texttt{MISC} đều 0\%). Bắt buộc phải tinh chỉnh cả encoder cho biên BIO.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Đóng băng Emb \& Cosine}
+        \scriptsize Đóng băng bảng nhúng (\texttt{exp05}) giữ 63,4\% tham số, giảm 47\% thời gian chạy (222 giây so với 420 giây) và giữ 93,96\% Micro-F1. Lịch \texttt{cosine} (94,17\%) gần tương đương \texttt{linear} (94,21\%).
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{Ghép 4 tầng cuối (\texttt{concat\_4})}
+        \scriptsize Đạt đỉnh cao nhất trên VLSP 2016 với 94,74\% Micro-F1 (+0,53) và 91,14\% Macro-F1 (+1,38); lớp hiếm \texttt{MISC} tăng +4,05 điểm trong khi chỉ tốn thêm 77 MB VRAM.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 15: NHÁNH 2 — ĐỐI CHỨNG MỨC TỪ–ÂM TIẾT & PAIRED BOOTSTRAP
+% ============================================================================
+\begin{frame}{Nhánh 2: Đối chứng mức từ--âm tiết và kiểm định Paired Bootstrap}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.64\textwidth, height=4.05cm,
+        xmin=-1.1, xmax=3.85, ymin=0.4, ymax=6.6,
+        xlabel={\scriptsize Chênh lệch $\Delta$ Micro-F1 (\%) kèm khoảng tin cậy 95\% (Paired Bootstrap 1.000 lần, \texttt{seed=42})},
+        ytick={1,2,3,4,5,6},
+        yticklabels={
+          {PhoNER: PhoBERT (W) $-$ XLM-R (S)},
+          {VLSP: PhoBERT (W) $-$ XLM-R (S)},
+          {PhoNER: XLM-R (S) $-$ XLM-R (W)},
+          {VLSP: XLM-R (S) $-$ XLM-R (W)},
+          {PhoNER: PhoBERT (W) $-$ PhoBERT (S)},
+          {VLSP: PhoBERT (W) $-$ PhoBERT (S)}
+        },
+        tick label style={font=\scriptsize},
+        xmajorgrids=true, grid style={dashed, black!15},
+        axis lines*=left
+      ]
+        \draw[dashed, black!70, line width=0.8pt] (axis cs:0,0.4) -- (axis cs:0,6.6);
+
+        \addplot+[only marks, mark=*, mark size=2.4pt, color=BeamerGreen,
+          error bars/.cd, x dir=both, x explicit, error bar style={line width=1.4pt, color=BeamerGreen}]
+        coordinates {
+          (1.55,6) +- (0.87,0.88)
+          (1.05,5) +- (0.41,0.43)
+        };
+        \addplot+[only marks, mark=square*, mark size=2.3pt, color=BeamerBlueLight,
+          error bars/.cd, x dir=both, x explicit, error bar style={line width=1.2pt, color=BeamerBlueLight}]
+        coordinates {
+          (0.52,4) +- (0.87,0.85)
+          (0.24,3) +- (0.32,0.37)
+          (0.74,2) +- (1.05,1.04)
+          (-0.30,1) +- (0.39,0.37)
+        };
+
+        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:2.48,6) {$+1{,}55\%$ ($p<0{,}001$)};
+        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:1.54,5) {$+1{,}05\%$ ($p<0{,}001$)};
+        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:1.43,4) {$+0{,}52\%$ ($p=0{,}234$)};
+        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:0.68,3) {$+0{,}24\%$ ($p=0{,}150$)};
+        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:1.84,2) {$+0{,}74\%$ ($p=0{,}140$)};
+        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:0.14,1) {$-0{,}30\%$ ($p=0{,}116$)};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.25em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{1. PhoBERT cần tách từ}
+        \scriptsize Hai thanh xanh nằm trọn bên phải vạch 0: bỏ tách từ làm PhoBERT tụt $-1{,}55$ điểm trên VLSP và $-1{,}05$ điểm trên PhoNER ($p<0{,}001$).
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{2. XLM-R ổn định hai mức}
+        \scriptsize Mức âm tiết chỉ cao hơn mức từ $+0{,}52$ (VLSP, $p=0{,}234$) và $+0{,}24$ điểm (PhoNER, $p=0{,}150$); khoảng tin cậy cắt qua 0 nên chưa có ý nghĩa thống kê.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{3. Đánh giá liên mô hình}
+        \scriptsize Ở cấu hình \texttt{last}, Micro-F1 giữa PhoBERT mức từ (94,21\% / 93,81\%) và XLM-R mức âm tiết (93,47\% / 94,11\%) sát nhau ($p\ge 0{,}116$); khác biệt nằm ở lớp hiếm và GPU.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 16: NHÁNH 2 — HIỆU NĂNG 14 LOẠI THỰC THỂ
+% ============================================================================
+\begin{frame}{Nhánh 2: Hiệu năng chi tiết theo 14 loại thực thể}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.38\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=2pt, bar width=6.5pt, width=\linewidth, height=4.05cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) VLSP 2016 (4 lớp)}},
+          title style={yshift=-4pt},
+          symbolic x coords={PER,LOC,MISC,ORG}, xtick=data,
+          ymin=72, ymax=102,
+          ylabel={\scriptsize F1 (\%)},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          legend style={at={(0.5,-0.22)}, anchor=north, legend columns=1, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerGreen, draw=none] coordinates {(PER,97.88) (LOC,94.22) (MISC,90.62) (ORG,81.82)};
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(PER,97.65) (LOC,93.47) (MISC,86.57) (ORG,81.35)};
+          \addplot[fill=BeamerRedLight, draw=none] coordinates {(PER,97.41) (LOC,92.59) (MISC,89.23) (ORG,77.78)};
+          \legend{PhoBERT concat\_4 (W), PhoBERT last (W), XLM-R last (S)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=1.5pt, bar width=5.5pt, width=\linewidth, height=4.05cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) PhoNER\_COVID19 (10 lớp)}},
+          title style={yshift=-4pt},
+          symbolic x coords={DATE,PID,GEN,AGE,LOC,TRN,NAME,SYM,ORG,JOB}, xtick=data,
+          ymin=45, ymax=103,
+          tick label style={font=\tiny, rotate=25, anchor=east},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {
+            (DATE,98.7) (PID,97.7) (GEN,96.5) (AGE,95.7) (LOC,94.7)
+            (TRN,92.9) (NAME,89.4) (SYM,87.5) (ORG,87.2) (JOB,50.3)
+          };
+          \addplot[fill=BeamerGreen, draw=none] coordinates {
+            (DATE,98.6) (PID,98.1) (GEN,96.0) (AGE,96.3) (LOC,94.2)
+            (TRN,95.1) (NAME,94.2) (SYM,87.6) (ORG,86.8) (JOB,67.6)
+          };
+          \legend{PhoBERT (Word), XLM-R (Syllable)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Ưu thế trên miền tin tức tổng quát (VLSP 2016)}
+        \scriptsize Cấu hình \texttt{PhoBERT concat\_4} đứng đầu cả 4 loại (\texttt{PER} 97,88\%, \texttt{LOC} 94,22\%, \texttt{MISC} 90,62\%, \texttt{ORG} 81,82\%). Lớp \texttt{ORG} khó nhất vì hay lồng tên địa danh bên trong.
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{exampleblock}{Ưu thế trên miền dịch tễ y tế (PhoNER\_COVID19)}
+        \scriptsize XLM-R mức âm tiết dẫn đầu Macro-F1 (91,45\% so với 89,05\%, +2,40 điểm) nhờ vượt trội ở lớp nghề nghiệp \texttt{JOB} (67,6\% so với 50,3\%), \texttt{NAME} (94,2\%) và \texttt{TRANSPORTATION} (95,1\%).
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 17: NHÁNH 2 — ĐÁNH ĐỔI HIỆU NĂNG VỚI THỜI GIAN VÀ VRAM
+% ============================================================================
+\begin{frame}{Nhánh 2: Đánh đổi hiệu năng với thời gian và bộ nhớ GPU}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=4.15cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) Micro-F1 vs. Thời gian huấn luyện (phút)}},
+          title style={yshift=-4pt},
+          xlabel={\scriptsize Thời gian huấn luyện (phút)},
+          ylabel={\scriptsize Test Micro-F1 (\%)},
+          xmin=0, xmax=65, ymin=92.2, ymax=95.1,
+          tick label style={font=\tiny},
+          grid=both, grid style={dashed, black!15},
+          axis lines*=left
+        ]
+          \addplot[only marks, mark=*, mark size=2.6pt, color=BeamerBlue] coordinates {(7.0,94.21) (7.4,92.66) (5.5,93.81) (4.8,92.76)};
+          \addplot[only marks, mark=diamond*, mark size=3.3pt, color=BeamerGreen] coordinates {(7.2,94.74) (26.6,94.11)};
+          \addplot[only marks, mark=triangle*, mark size=2.8pt, color=BeamerRed] coordinates {(24.7,93.47) (44.4,92.95) (59.6,93.86)};
+
+          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:8.2,94.78) {PhoBERT concat\_4 (VLSP)};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:8.2,94.22) {PhoBERT W (VLSP)};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:6.8,93.75) {PhoBERT W (PhoNER)};
+          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:27.8,94.16) {XLM-R S (PhoNER)};
+          \node[anchor=west, font=\tiny, BeamerRed]   at (axis cs:25.8,93.45) {XLM-R S (VLSP)};
+          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:58.5,93.65) {XLM-R W (PhoNER, 60p)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=4.15cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) Micro-F1 vs. Đỉnh VRAM (GB, RTX 4060)}},
+          title style={yshift=-4pt},
+          xlabel={\scriptsize Đỉnh bộ nhớ GPU (GB VRAM)},
+          xmin=3.8, xmax=11.2, ymin=92.2, ymax=95.1,
+          tick label style={font=\tiny},
+          grid=both, grid style={dashed, black!15},
+          axis lines*=left
+        ]
+          \draw[dashed, BeamerRed, line width=0.9pt] (axis cs:8.0,92.2) -- (axis cs:8.0,95.1);
+          \node[anchor=west, font=\tiny, BeamerRed] at (axis cs:8.08,92.45) {Ngưỡng 8 GB};
+
+          \addplot[only marks, mark=*, mark size=2.6pt, color=BeamerBlue] coordinates {(4.38,94.21) (4.76,92.66) (5.77,93.81) (6.61,92.76)};
+          \addplot[only marks, mark=diamond*, mark size=3.3pt, color=BeamerGreen] coordinates {(4.46,94.74) (10.13,94.11)};
+          \addplot[only marks, mark=triangle*, mark size=2.8pt, color=BeamerRed] coordinates {(7.08,93.47) (9.16,92.95) (10.32,93.86)};
+
+          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:4.65,94.78) {PhoBERT concat\_4};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:4.60,94.20) {PhoBERT (VLSP)};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:5.95,93.80) {PhoBERT (PhoNER)};
+          \node[anchor=east, font=\tiny, BeamerGreen] at (axis cs:9.95,94.25) {XLM-R S (10,1 GB)};
+          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:10.15,93.65) {XLM-R W (10,3 GB)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{PhoBERT tối ưu tốc độ}
+        \scriptsize Nhanh hơn XLM-R từ 3,5 đến 4,9 lần (5--7 phút so với 25--27 phút) và tiết kiệm 38--43\% VRAM (4,5--5,9 GB, chạy gọn trên GPU 8 GB).
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Hệ số tách từ phụ (Fertility)}
+        \scriptsize Là số từ phụ trung bình sinh ra cho mỗi từ gốc. Hệ số càng cao thì chuỗi đầu vào càng dài, làm tăng mạnh thời gian và bộ nhớ tự chú ý.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{Cảnh báo XLM-R mức từ}
+        \scriptsize Dấu gạch dưới \texttt{\_} bị SentencePiece băm vụn khiến fertility tăng lên $2{,}04\times$ (60,2 từ phụ/câu), kéo thời gian gần 60 phút và cắt cụt 2 câu (18 token).
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 18: NHÁNH 2 — PHÂN TÍCH LỖI THỰC TẾ & NHƯỢC ĐIỂM
+% ============================================================================
+\begin{frame}{Nhánh 2: Phân tích lỗi thực tế và nhược điểm của PhoBERT, XLM-R}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}p{0.125\textwidth}p{0.31\textwidth}p{0.115\textwidth}p{0.17\textwidth}p{0.17\textwidth}@{}}
+    \toprule
+    \textbf{\textcolor{BeamerBlue}{Mã câu test}} & \textbf{\textcolor{BeamerBlue}{Trích đoạn câu thực tế}} & \textbf{\textcolor{BeamerBlue}{Nhãn đúng}} & \textbf{\textcolor{BeamerBlue}{PhoBERT (Word)}} & \textbf{\textcolor{BeamerBlue}{XLM-R (Syllable)}} \\
+    \midrule
+    \texttt{vlsp\_00018} & ``...ra\_mắt \emph{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân}...'' & \texttt{ORG} (cả cụm) & \textcolor{BeamerGreen}{Đúng trọn cụm} & \textcolor{BeamerRed}{Cắt thiếu: chỉ bắt Thiện Nhân} \\
+    \texttt{phoner\_00009} & ``...tên N.M.C., là \emph{nhân\_viên ngân\_hàng} tại 38 Hàng Da...'' & \texttt{JOB} & \textcolor{BeamerRed}{Bỏ sót (gán \texttt{O})} & \textcolor{BeamerGreen}{Đúng \texttt{JOB}} \\
+    \texttt{phoner\_00406} & ``...biển kiểm\_soát \emph{47B - 023.15}, chạy tuyến Đăk\_Lăk...'' & \texttt{TRANSPORT.} & \textcolor{BeamerRed}{Tách sai thành 2 cụm \texttt{47B}, \texttt{023.15}} & \textcolor{BeamerGreen}{Đúng cả biển số} \\
+    \texttt{phoner\_00073} & ``...chuyển sang \emph{Khoa\_Y học Nhiệt\_đới} của \emph{Bệnh\_viện Đà\_Nẵng}...'' & Cả 2 là \texttt{ORG} & \textcolor{BeamerRed}{Nhầm cả 2 sang \texttt{LOCATION}} & \textcolor{BeamerRed}{Nhầm cả 2 sang \texttt{LOCATION}} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.35em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{Nhược điểm riêng của PhoBERT-base-v2}
+        \footnotesize
+        \begin{itemize}
+          \item Phụ thuộc chặt vào chất lượng bộ tách từ tiếng Việt; sai bước tách từ truyền thẳng thành sai ranh giới thực thể.
+          \item Kém hơn XLM-R ở cụm nghề nghiệp hiếm (\texttt{JOB} 50,3\%) và mã biển số hay ký hiệu chứa gạch ngang, chữ số pha ký tự Latin.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{Nhược điểm của XLM-R và hạn chế chung Nhánh 2}
+        \footnotesize
+        \begin{itemize}
+          \item XLM-R tiêu thụ nhiều VRAM (vượt ngưỡng 8 GB trên PhoNER), huấn luyện chậm và đôi khi cắt thiếu biên cụm tổ chức dài tiếng Việt.
+          \item Cả hai dùng lớp phân loại tuyến tính Softmax (chưa có tầng CRF) nên vẫn nhạy với lỗi lệch biên và nhập nhằng \texttt{ORG $\leftrightarrow$ LOC}.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 19: NHÁNH 2 — TRỰC QUAN HÓA ATTENTION & RANH GIỚI DIỄN GIẢI
+% ============================================================================
+\begin{frame}{Nhánh 2: Trực quan hóa bản đồ chú ý và ranh giới diễn giải}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=3.8cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) Tiến hóa Entropy chú ý (PhoBERT, \texttt{vlsp\_00627})}},
+          title style={yshift=-4pt},
+          xlabel={\scriptsize Tầng Transformer},
+          ylabel={\scriptsize Entropy (nats)},
+          symbolic x coords={L1,L4,L8,L12}, xtick=data,
+          ymin=1.0, ymax=2.8,
+          tick label style={font=\scriptsize},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny}
+        ]
+          \addplot[color=BeamerBlue, line width=1.4pt, mark=*, mark size=2.4pt] coordinates {
+            (L1,2.42) (L4,1.98) (L8,1.45) (L12,1.61)
+          };
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, bar width=18pt, width=\linewidth, height=3.8cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) Phân bổ trọng số L12 trên \texttt{phoner\_00277} (\%)}},
+          title style={yshift=-4pt},
+          symbolic x coords={Token đặc biệt, Dấu câu cuối, Từ nội dung}, xtick=data,
+          enlarge x limits=0.28,
+          ymin=0, ymax=80,
+          ylabel={\scriptsize Tỷ trọng chú ý (\%)},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny}
+        ]
+          \addplot[fill=BeamerRedLight, draw=none] coordinates {(Token đặc biệt,43)};
+          \addplot[fill=BeamerRed, draw=none]      coordinates {(Dấu câu cuối,65)};
+          \addplot[fill=BeamerBlue, draw=none]     coordinates {(Từ nội dung,26)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.1em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Cách đọc bản đồ chú ý và xu hướng quan sát}
+        \footnotesize Trọng số từ phụ được gom về mức từ gốc (cộng theo trục Key, trung bình theo trục Query). Entropy giảm từ 2,42 xuống 1,45 nats ($L1 \to L8$) khi mô hình gom cụm danh từ liền kề; XLM-R ở $L12$ đóng khối rõ tên địa danh và nối hai mốc ngày \texttt{22/6 $\leftrightarrow$ 17/7}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{Lưu ý: Hiện tượng ``hố chú ý'' (Delimiter Sink)}
+        \footnotesize Trên \texttt{phoner\_00277}, dù dự đoán đúng 5/5 thực thể, PhoBERT $L12$ vẫn đổ 43\% trọng số vào \texttt{<s>/</s>} và 56--74\% phần còn lại vào dấu chấm cuối câu như một vị trí nghỉ (Clark et al., 2019). Do đó, không được coi bản đồ chú ý là bằng chứng nhân quả cho quyết định gán nhãn.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 20: CHUYỂN PHẦN 3
+% ============================================================================
+\begin{frame}
+  \vfill
+  {\large\textcolor{BeamerBlue}{Phần 3}}\\[0.35em]
+  {\LARGE\textcolor{BeamerBlue}{LLM Few-shot, Phân tích Lỗi chéo, Ứng dụng và Tổng kết}}\\[0.5em]
+  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.9em]
+  {\normalsize Đánh giá phương pháp học trong ngữ cảnh không huấn luyện lại với Gemini, đối chiếu hiệu năng và bản chất lỗi giữa cả ba nhánh, trình bày ứng dụng thực tế, trình diễn demo, kinh nghiệm rút ra và hướng phát triển tiếp theo.}\\[0.9em]
+  {\footnotesize\textcolor{InkGray}{Gemini Few-shot \& BM25 · So sánh 3 nhánh · Đặc trưng lỗi · Ứng dụng thực tế · Demo \& Tái tạo · Kết luận \& Kinh nghiệm · Hướng phát triển}}
+  \vfill
+\end{frame}
+
+% ============================================================================
+% SLIDE 21: NHÁNH 3 — QUY TRÌNH GEMINI & GIẢI THÍCH KHÁI NIỆM
+% ============================================================================
+\begin{frame}{Nhánh 3: Học trong ngữ cảnh với Gemini và giải thích khái niệm}
+  \begin{block}{Giải thích các khái niệm chính của Nhánh 3}
+    \footnotesize Học trong ngữ cảnh (In-Context Learning) không cập nhật trọng số mô hình mà hướng dẫn LLM bằng văn bản đầu vào (Zero-shot là không kèm ví dụ; Few-shot là kèm $k$ câu ví dụ đã gán nhãn). Thuật toán BM25 xếp hạng mức độ trùng lặp từ khóa để chọn ra $k$ câu mẫu trong tập huấn luyện giống nhất với câu cần dự đoán.
+  \end{block}
+
+  \vspace{0.3em}
+  \begin{center}
+    \begin{tikzpicture}[
+      stepbox/.style={rounded corners=1.5pt, text width=3.75cm, minimum height=1.95cm, inner sep=5pt, align=left, font=\scriptsize},
+      arr/.style={-{Stealth[length=6pt]}, draw=BeamerBlue, line width=1.1pt}
+    ]
+      \node[stepbox, draw=BeamerBlue, fill=BeamerBluePale] (s1) at (0,0) {
+        \textcolor{BeamerBlue}{1. Câu lệnh (Prompt)}\\[3pt]
+        $\triangleright$ Mô tả ngắn 10 loại thực thể bám sát quy ước PhoNER\_COVID19.\\[2pt]
+        $\triangleright$ Yêu cầu trích nguyên văn cụm từ, không lồng nhau, xuất JSON.
+      };
+      \node[stepbox, draw=BeamerGreen, fill=BeamerGreenPale] (s2) at (4.55,0) {
+        \textcolor{BeamerGreen}{2. Chọn $k$ mẫu ngữ cảnh}\\[3pt]
+        $\triangleright$ Đối chiếu chọn ngẫu nhiên với truy hồi BM25 ($k=0,1,3,5,10$).\\[2pt]
+        $\triangleright$ Loại câu trùng và đặt mẫu giống nhất sát câu cần dự đoán.
+      };
+      \node[stepbox, draw=BeamerBlue, fill=BeamerBluePale] (s3) at (9.1,0) {
+        \textcolor{BeamerBlue}{3. Hậu xử lý về BIO}\\[3pt]
+        $\triangleright$ Đọc JSON theo 3 mức dự phòng, chỉ nhận thực thể khớp biên token.\\[2pt]
+        $\triangleright$ Luôn tạo chuỗi BIO hợp lệ dài đúng $n$ nhãn để chấm chung.
+      };
+      \draw[arr] (s1.east) -- (s2.west);
+      \draw[arr] (s2.east) -- (s3.west);
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{0.25em}
+  \begin{exampleblock}{Thiết lập thực nghiệm kiểm soát}
+    \footnotesize Dùng \texttt{gemini-3.1-flash-lite} trên tập con cố định 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể). Toàn bộ 9 cấu hình (900 lượt gọi) được lưu đệm trên đĩa để tái tạo không cần gọi lại API; kiểm thử đầu ra vàng giả lập xác nhận chuỗi hậu xử lý bảo toàn 100\% nhãn.
+  \end{exampleblock}
+\end{frame}
+
+% ============================================================================
+% SLIDE 22: NHÁNH 3 — KẾT QUẢ FEW-SHOT & NHƯỢC ĐIỂM
+% ============================================================================
+\begin{frame}{Nhánh 3: Kết quả few-shot và nhược điểm của LLM}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.92\textwidth, height=3.85cm,
+        xlabel={\scriptsize Số câu mẫu ngữ cảnh ($k$)},
+        ylabel={\scriptsize Micro-F1 (\%)},
+        xtick={0,1,3,5,10}, xmin=-0.5, xmax=10.7,
+        ymin=86.5, ymax=94.0,
+        tick label style={font=\scriptsize},
+        grid=both, grid style={dashed, black!15},
+        axis lines*=left,
+        legend style={at={(0.98,0.08)}, anchor=south east, draw=none, font=\scriptsize}
+      ]
+        \addplot[color=BeamerGreen, line width=1.5pt, mark=*, mark size=2.4pt,
+          nodes near coords, every node near coord/.append style={font=\tiny, above=1pt}] coordinates {
+          (0,87.50) (1,89.96) (3,92.54) (5,92.16) (10,92.73)
+        };
+        \addplot[color=BeamerRed, dashed, line width=1.3pt, mark=square*, mark size=2.2pt,
+          nodes near coords, every node near coord/.append style={font=\tiny, below=2pt}] coordinates {
+          (0,87.50) (1,88.02) (3,89.54) (5,88.05) (10,88.98)
+        };
+        \legend{Truy hồi BM25, Chọn ngẫu nhiên (Random)}
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{exampleblock}{Chọn mẫu đúng quan trọng hơn chọn nhiều}
+        \scriptsize
+        \begin{itemize}
+          \item Không mẫu (0-shot) đạt 87,50\%; chọn ngẫu nhiên chỉ quanh 88,0--89,5\% kể cả khi tăng tới 10 mẫu.
+          \item BM25 đạt 92,54\% ngay từ $k=3$ và đỉnh 92,73\% ở $k=10$, vượt ngẫu nhiên +3 đến +4 điểm ($p\le 0{,}01$).
+          \item Mức tăng đến chủ yếu từ Precision (83,9\% lên 91,6\%): mẫu tương đồng giúp LLM hiểu đúng quy ước gán nhãn.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{alertblock}{Phân tích lỗi và nhược điểm của nhánh LLM}
+        \scriptsize
+        \begin{itemize}
+          \item Dễ gán thừa ngoài quy ước (32/67 lỗi ở 0-shot): gán cả tên quan chức, tuổi người thân hay chữ \emph{COVID-19}.
+          \item Sai biên địa danh (26 lỗi ở 0-shot): hay bỏ tiền tố (\emph{huyện, đường, sân\_bay}); dùng 10 mẫu BM25 giảm thừa còn 14 và sai biên còn 12.
+          \item Độ trễ 1,7--2,5 giây/câu, phụ thuộc kết nối và chi phí API.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 23: SO SÁNH HIỆU NĂNG BA NHÁNH VÀ ORACLE
+% ============================================================================
+\begin{frame}{So sánh hiệu năng ba nhánh và phân loại lỗi chéo}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.38\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, bar width=9pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) PhoNER 100 câu (3 nhánh)}},
+          title style={yshift=-4pt},
+          symbolic x coords={LLM0,LLM10,BiLSTM,XLMR,PhoB}, xtick=data,
+          ymin=84, ymax=99, ylabel={\scriptsize Micro-F1 (\%)},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {
+            (LLM0,87.50) (LLM10,92.73) (BiLSTM,94.81) (XLMR,95.59) (PhoB,96.55)
+          };
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=1.5pt, bar width=7pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) PhoNER 3.000 câu}},
+          title style={yshift=-4pt},
+          symbolic x coords={BiLSTM,PhoB,XLMR}, xtick=data,
+          enlarge x limits=0.25,
+          ymin=85, ymax=97.5,
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny},
+          legend style={at={(0.5,-0.22)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,93.07) (PhoB,93.81) (XLMR,94.11)};
+          \addplot[fill=BeamerGreenLight, draw=none] coordinates {(BiLSTM,89.70) (PhoB,89.05) (XLMR,91.45)};
+          \legend{Micro, Macro}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=1.5pt, bar width=7pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(c) VLSP 1.872 câu}},
+          title style={yshift=-4pt},
+          symbolic x coords={BiLSTM,XLMR,PhoB4}, xtick=data,
+          enlarge x limits=0.25,
+          ymin=85, ymax=97.5,
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          nodes near coords, every node near coord/.append style={font=\tiny},
+          legend style={at={(0.5,-0.22)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,91.82) (XLMR,93.47) (PhoB4,94.74)};
+          \addplot[fill=BeamerGreenLight, draw=none] coordinates {(BiLSTM,87.54) (XLMR,89.25) (PhoB4,91.14)};
+          \legend{Micro, Macro}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{block}{Đánh giá nhanh hiệu năng giữa ba nhánh}
+        \scriptsize
+        \begin{itemize}
+          \item \lbl{Trên cùng 100 câu PhoNER:} PhoBERT (96,55\%) và XLM-R (95,59\%) đều vượt LLM 10 mẫu BM25 (92,73\%) có ý nghĩa thống kê (+3,82 và +2,86 điểm); BiLSTM-CRF (94,81\%) đứng giữa.
+          \item \lbl{Trên toàn tập kiểm thử:} XLM-R mức âm tiết cao nhất trên PhoNER (94,11\% / 91,45\%); PhoBERT \texttt{concat\_4} cao nhất trên VLSP (94,74\% / 91,14\%); BiLSTM-CRF bám sát (93,07\% và 91,82\%) với VRAM nhỏ hơn 25--60 lần.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{exampleblock}{Độ phủ hợp nhất (Oracle): 99,44\%}
+        \scriptsize Chỉ số Oracle đo tỷ lệ thực thể có ít nhất một mô hình dự đoán đúng. Trên tập con 100 câu, chỉ có 2/360 thực thể không mô hình nào nhận đúng (và trên toàn tập, 3 mô hình có giám sát đạt 96,84--96,95\%), cho thấy lỗi các nhánh ít trùng nhau và có khả năng bổ trợ cao.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 24: PHÂN TÍCH SÂU ĐẶC TRƯNG LỖI VÀ MA TRẬN NHẦM LẪN
+% ============================================================================
+\begin{frame}{Phân tích sâu đặc trưng lỗi và ma trận nhầm lẫn}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=1.5pt, bar width=7pt, width=\linewidth, height=3.8cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(a) 5 nhóm lỗi toàn tập PhoNER (3.000 câu)}},
+          title style={yshift=-4pt},
+          symbolic x coords={Sai biên,Nhầm loại,Cả hai,Bỏ sót,Thừa}, xtick=data,
+          ymin=0, ymax=580, ylabel={\scriptsize Số lỗi},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          legend style={at={(0.98,0.98)}, anchor=north east, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlueLight, draw=none] coordinates {(Sai biên,333) (Nhầm loại,129) (Cả hai,41) (Bỏ sót,417) (Thừa,246)};
+          \addplot[fill=BeamerBlue, draw=none]      coordinates {(Sai biên,510) (Nhầm loại,78)  (Cả hai,24) (Bỏ sót,164) (Thừa,259)};
+          \addplot[fill=BeamerGreen, draw=none]     coordinates {(Sai biên,446) (Nhầm loại,88)  (Cả hai,39) (Bỏ sót,190) (Thừa,257)};
+          \legend{BiLSTM-CRF, PhoBERT, XLM-R}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar=1.2pt, bar width=6pt, width=\linewidth, height=3.8cm,
+          title={\scriptsize\textcolor{BeamerBlue}{(b) 5 nhóm lỗi tập con 100 câu (gồm LLM)}},
+          title style={yshift=-4pt},
+          symbolic x coords={Sai biên,Nhầm loại,Cả hai,Bỏ sót,Thừa}, xtick=data,
+          ymin=0, ymax=38, ylabel={\scriptsize Số lỗi},
+          tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15},
+          axis lines*=left,
+          legend style={at={(0.5,0.98)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+        ]
+          \addplot[fill=BeamerBlue, draw=none]      coordinates {(Sai biên,8)  (Nhầm loại,0) (Cả hai,1) (Bỏ sót,4)  (Thừa,6)};
+          \addplot[fill=BeamerBlueLight, draw=none] coordinates {(Sai biên,9)  (Nhầm loại,1) (Cả hai,1) (Bỏ sót,12) (Thừa,4)};
+          \addplot[fill=BeamerRedLight, draw=none]  coordinates {(Sai biên,26) (Nhầm loại,3) (Cả hai,2) (Bỏ sót,4)  (Thừa,32)};
+          \addplot[fill=BeamerRed, draw=none]       coordinates {(Sai biên,12) (Nhầm loại,3) (Cả hai,2) (Bỏ sót,8)  (Thừa,14)};
+          \legend{PhoBERT, BiLSTM, LLM-0s, LLM-10BM25}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.15em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{BiLSTM-CRF: Hay bỏ sót}
+        \scriptsize Trên toàn tập PhoNER, BiLSTM-CRF bỏ sót 417 thực thể (cao nhất), chủ yếu ở cụm mô tả dài thuộc triệu chứng và nghề nghiệp.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{PLM: Lệch biên \& ORG$\to$LOC}
+        \scriptsize Giảm bỏ sót còn 164 và 190 nhưng tăng lỗi sai biên (510 và 446). Cặp \texttt{ORG $\to$ LOC} nhầm nhiều nhất (88 / 48 / 41 ca) vì chính dữ liệu gán tên bệnh viện theo hai nhãn tùy câu.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{LLM \& Nhiễu nhãn vàng}
+        \scriptsize LLM chủ yếu sai quy ước (gán thừa và thiếu tiền tố địa danh). Cả 2 ca mọi mô hình cùng sai đều có nhãn vàng tranh cãi (ví dụ số \emph{69} trong \emph{``bệnh\_nhân 69 tuổi''} bị gán \texttt{PATIENT\_ID}).
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 25: TÍNH ỨNG DỤNG THỰC TẾ CỦA HỆ THỐNG NER TIẾNG VIỆT
+% ============================================================================
+\begin{frame}{Tính ứng dụng thực tế của hệ thống NER tiếng Việt}
+  \small
+  Hệ thống nhận dạng thực thể giúp chuyển đổi văn bản tiếng Việt phi cấu trúc thành dữ liệu có cấu trúc, phục vụ trực tiếp bốn bài toán ứng dụng phổ biến.
+  \vspace{0.35em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{1. Y tế số và giám sát dịch tễ}
+        \footnotesize Tự động trích xuất mã bệnh nhân, tuổi, triệu chứng, cơ sở điều trị, phương tiện di chuyển và mốc thời gian từ bệnh án điện tử hay bản tin y tế. Dữ liệu trích xuất hỗ trợ lập bảng thống kê, theo dõi ca bệnh và cảnh báo ổ dịch nhanh hơn nhiều so với nhập liệu thủ công.
+      \end{block}
+      \vspace{0.3em}
+      \begin{exampleblock}{3. Tìm kiếm thông minh và hỏi đáp doanh nghiệp}
+        \footnotesize Kết nối các thực thể (người -- tổ chức -- địa điểm -- thời gian) thành đồ thị tri thức và lọc chính xác đoạn văn bản liên quan trong kho công văn, hợp đồng, tài liệu pháp lý tiếng Việt, nâng cao độ chính xác cho hệ thống tìm kiếm và trợ lý nội bộ.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{2. Báo chí, truyền thông và phân tích tài chính}
+        \footnotesize Tự động gắn thẻ nhân vật, tổ chức, doanh nghiệp và địa bàn trên hàng chục nghìn bài báo mỗi ngày. Giúp tòa soạn và đơn vị tài chính tổng hợp dòng sự kiện, theo dõi độ phủ thương hiệu và phát hiện sớm tin tức liên quan đến doanh nghiệp mục tiêu.
+      \end{block}
+      \vspace{0.3em}
+      \begin{exampleblock}{4. Ẩn danh hóa dữ liệu cá nhân nhạy cảm (PII)}
+        \footnotesize Tự động phát hiện và che mờ tên người, tuổi, địa chỉ, biển số xe hay mã hồ sơ trong bệnh án và lịch sử chăm sóc khách hàng trước khi lưu trữ, chia sẻ liên đơn vị hoặc đưa vào huấn luyện mô hình AI khác, đáp ứng yêu cầu bảo vệ dữ liệu cá nhân.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 26: TRÌNH DIỄN ỨNG DỤNG MINH HỌA VÀ KHẢ NĂNG TÁI TẠO
+% ============================================================================
+\begin{frame}{Trình diễn ứng dụng minh họa và khả năng tái tạo}
+  \begin{center}
+    \begin{tikzpicture}[
+      scale=0.86, transform shape,
+      box/.style={rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=4pt},
+      arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.9pt}
+    ]
+      \node[box, draw=black!50, fill=CodeBg, minimum width=2.6cm, minimum height=1.1cm] (in) at (0,0)
+        {Câu tiếng Việt thô\\[-1pt]\tiny Nhập trực tiếp trên web};
+      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=2.9cm, minimum height=1.1cm] (pre) at (3.55,0)
+        {\textcolor{BeamerBlue}{Tiền xử lý chung}\\[-1pt]\tiny VnCoreNLP tách từ + chia đoạn};
+
+      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=3.55cm, minimum height=0.52cm] (m1) at (7.75,0.75)
+        {\textcolor{BeamerBlue}{Nhánh 1: BiLSTM-CRF.predict()}};
+      \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=3.55cm, minimum height=0.52cm] (m2) at (7.75,0)
+        {\textcolor{BeamerGreen}{Nhánh 2: PhoBERT / XLM-R.predict()}};
+      \node[box, draw=BeamerRed, fill=BeamerRedPale, minimum width=3.55cm, minimum height=0.52cm] (m3) at (7.75,-0.75)
+        {\textcolor{BeamerRed}{Nhánh 3: Gemini Few-shot.predict()}};
+
+      \node[box, draw=BeamerGreen, fill=BeamerGreenPale, line width=0.9pt, minimum width=3.2cm, minimum height=1.35cm] (ui) at (12.0,0)
+        {\textcolor{BeamerGreen}{Hiển thị song song (Gradio)}\\[-1pt]\tiny Tô màu theo \texttt{schema.py}\\[-1pt]\tiny Đối chiếu 3 mô hình};
+
+      \draw[arr] (in.east) -- (pre.west);
+      \draw[arr] (pre.east) -- (m1.west);
+      \draw[arr] (pre.east) -- (m2.west);
+      \draw[arr] (pre.east) -- (m3.west);
+      \draw[arr] (m1.east) -- (ui.west);
+      \draw[arr] (m2.east) -- (ui.west);
+      \draw[arr] (m3.east) -- (ui.west);
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{0.1em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{exampleblock}{Chạy ứng dụng web minh họa (\texttt{demo/app.py})}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item Thống nhất giao diện suy luận \texttt{predict(sentence)} trả về danh sách thực thể theo chuẩn \texttt{src/common/schema.py}.
+          \item Hỗ trợ chọn miền PhoNER\_COVID19 hoặc VLSP 2016, tự động chia cửa sổ trượt cho câu dài quá 256 từ phụ và xử lý an toàn câu rỗng.
+        \end{itemize}
+        \codebox{python demo/app.py\\\# Mở trình duyệt tại http://127.0.0.1:7860}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Tái tạo toàn bộ kết quả và kiểm thử tự động}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2pt}
+          \item Trọng số nén FP16 của các mô hình tốt nhất và bộ đệm 900 lượt gọi LLM được đóng gói sẵn để chấm lại không cần huấn luyện hay gọi API.
+          \item Kèm 20 tệp kiểm thử tự động xác nhận căn chỉnh từ phụ, giải mã BIO, CRF và độ khớp số liệu báo cáo.
+        \end{itemize}
+        \codebox{bash data/download\_data.sh\\bash scripts/reproduce\_main\_table.sh\\python -m src.analysis.cross\_branch --config configs/cross\_branch.yaml\\python -m pytest tests/}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 27: KẾT LUẬN CHUNG VÀ KINH NGHIỆM RÚT RA
+% ============================================================================
+\begin{frame}{Kết luận chung và kinh nghiệm rút ra từ dự án}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{exampleblock}{Kết luận chính về hiệu năng và lựa chọn mô hình}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{2.5pt}
+          \item \lbl{BiLSTM-CharLSTM-CRF (Nhánh 1):} Đạt 93,07\% Micro-F1 trên PhoNER với dưới 170 MB VRAM; đặc trưng ký tự và CRF cùng đóng góp +4,94 điểm, tối ưu cho phần cứng hạn chế.
+          \item \lbl{PhoBERT-base-v2 (Nhánh 2):} Phụ thuộc rõ vào bước tách từ ($p<0{,}001$), đạt đỉnh 94,74\% Micro-F1 trên VLSP 2016 với \texttt{concat\_4}, nhanh hơn XLM-R 3,5--4,9 lần và chạy gọn trên GPU 8 GB.
+          \item \lbl{XLM-RoBERTa (Nhánh 2):} Ổn định ở mức âm tiết và dẫn đầu miền dịch tễ PhoNER (94,11\% Micro-F1, 91,45\% Macro-F1) nhờ thế mạnh ở \texttt{JOB}, \texttt{NAME} và mã phương tiện.
+          \item \lbl{Gemini Few-shot (Nhánh 3):} BM25 đạt 92,73\% (hơn ngẫu nhiên 3--4 điểm) nhưng vẫn kém PhoBERT 3,8 điểm trên 100 câu; độ phủ hợp nhất Oracle đạt 99,44\%.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Năm kinh nghiệm thực tế rút ra khi làm dự án}
+        \scriptsize
+        \begin{enumerate}
+          \setlength{\itemsep}{2.5pt}
+          \item \lbl{Kiểm tra dữ liệu trước khi chỉnh mô hình:} Các lỗi ẩn như ký tự \texttt{\textbackslash u200b} ở mẫu 01800 hay nhãn vàng không nhất quán có thể làm lệch căn chỉnh hoặc tạo trần hiệu năng.
+          \item \lbl{Tiền xử lý phải khớp tiền huấn luyện:} Tách từ giúp PhoBERT tăng mạnh (+1,55\%), nhưng làm SentencePiece của XLM-R băm vụn dấu gạch dưới (fertility $2{,}04\times$) và chậm gấp đôi.
+          \item \lbl{Không đánh giá chỉ qua Micro-F1:} Cần thêm Macro-F1 cho lớp hiếm và Paired Bootstrap để tránh kết luận vội.
+          \item \lbl{Thận trọng khi diễn giải Attention:} Hiện tượng \emph{delimiter sink} cho thấy bản đồ chú ý chỉ dùng quan sát, không phải bằng chứng nhân quả.
+          \item \lbl{Chất lượng mẫu LLM quan trọng hơn số lượng:} 3 câu mẫu chọn bằng BM25 hiệu quả hơn hẳn 10 câu mẫu ngẫu nhiên.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 28: HƯỚNG PHÁT TRIỂN TIẾP THEO
+% ============================================================================
+\begin{frame}{Hướng phát triển tiếp theo}
+  \footnotesize
+  Từ các giới hạn và đặc trưng lỗi đã định lượng trong dự án, nhóm đề xuất bốn hướng mở rộng trực tiếp cho giai đoạn tiếp theo.
+  \vspace{0.2em}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{1. Kết hợp tầng CRF cho PhoBERT \texttt{concat\_4} và XLM-R}
+        \scriptsize Hai mô hình tiền huấn luyện hiện dùng lớp phân loại tuyến tính Softmax nên số lỗi sai biên vẫn còn cao (510 và 446 ca trên PhoNER). Bổ sung tầng giải mã CRF ràng buộc BIO lên đặc trưng \texttt{concat\_4} hứa hẹn khóa chặt ranh giới các cụm địa danh và tổ chức dài.
+      \end{block}
+      \vspace{0.18em}
+      \begin{exampleblock}{3. Kết hợp đa mô hình và chưng cất tri thức}
+        \scriptsize Độ phủ hợp nhất Oracle đạt 99,44\% trên tập con và gần 97\% trên toàn tập cho thấy các nhánh mắc lỗi khác nhau. Có thể thử nghiệm biểu quyết giữa PhoBERT và XLM-R hoặc chưng cất tri thức từ XLM-R sang PhoBERT để vừa nhanh nhẹ vừa giữ độ phủ cao ở lớp hiếm.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{2. Mở rộng đánh giá LLM và tinh chỉnh câu lệnh}
+        \scriptsize Mở rộng đánh giá nhánh LLM trên toàn bộ 3.000 câu PhoNER\_COVID19 và 1.872 câu VLSP 2016, thử nghiệm thêm các mô hình nguồn mở chạy cục bộ, đồng thời đưa quy tắc biên (giữ tiền tố địa danh, phân biệt bệnh nhân với quan chức) thành hướng dẫn tường minh.
+      \end{block}
+      \vspace{0.18em}
+      \begin{exampleblock}{4. Đánh giá đa hạt giống và tối ưu triển khai}
+        \scriptsize Huấn luyện lặp trên 3--5 hạt giống ngẫu nhiên để báo cáo độ lệch chuẩn bên cạnh Paired Bootstrap, đồng thời lượng tử hóa mô hình (INT8 / ONNX) nhằm tăng tốc suy luận trên CPU cho các ứng dụng thực tế không có GPU chuyên dụng.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.35em}
+  \begin{center}
+    {\normalsize\textcolor{BeamerBlue}{Cảm ơn thầy và các bạn đã lắng nghe!}}
+  \end{center}
+\end{frame}
 
 \end{document}
