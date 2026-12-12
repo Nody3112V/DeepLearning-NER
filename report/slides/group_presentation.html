@@ -3,22 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Đề tài 07 · Nhận dạng Thực thể có Tên (NER) Tiếng Việt — Trình chiếu Toàn nhóm</title>
+<title>Đề tài 07 · Nhận dạng Thực thể có Tên Tiếng Việt</title>
 <style>
   :root {
-    /* Bảng màu trung thành tuyệt đối với Mau-slide.pdf (UET-VNU) */
-    --navy: #2B3A70;
-    --navy-dark: #1E2952;
-    --terracotta: #A85327;
-    --cream: #F7EFE6;
-    --ice: #EEF3FC;
-    --gray-box: #F5F6F8;
-    --ink: #1F242D;
-    --muted: #5A6270;
-    --rule: #2A2F3A;
-    --rule-soft: #D6DBE4;
-    --badge-bg: #8C8C8C;
-    --white: #FFFFFF;
+    --beamer-blue: #262686;
+    --beamer-blue-bg: #eeeef8;
+    --beamer-alert: #b30000;
+    --beamer-alert-bg: #f9eaea;
+    --beamer-example: #006000;
+    --beamer-example-bg: #eaf4ea;
+    --ink: #111111;
+    --muted: #444444;
+    --code-bg: #f5f5f5;
+    --white: #ffffff;
     --stage-w: 1280px;
     --stage-h: 720px;
   }
@@ -33,14 +30,13 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #1B1E26;
-    font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+    background: var(--white);
+    font-family: "Latin Modern Sans", "Computer Modern Sans", "Noto Sans", "Source Sans 3", "Segoe UI", Arial, sans-serif;
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
 
-  /* Viewport căn giữa stage 16:9 cố định (1280x720) và scale mượt mọi màn hình */
   #viewport {
     position: fixed;
     inset: 0;
@@ -48,6 +44,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    background: var(--white);
   }
 
   #deck-stage {
@@ -55,92 +52,33 @@
     width: var(--stage-w);
     height: var(--stage-h);
     background: var(--white);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
     overflow: hidden;
     transform-origin: center center;
   }
 
-  /* Thanh tiến độ siêu mảnh trên cùng */
-  #progress-track {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background: rgba(43, 58, 112, 0.08);
-    z-index: 40;
-  }
-  #progress-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--navy), var(--terracotta));
-    transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* Nhãn phần trình bày rất gọn ở góc trên phải (chỉ hiện nhẹ từ slide nội dung) */
-  #part-indicator {
-    position: absolute;
-    top: 18px;
-    right: 44px;
-    z-index: 35;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--muted);
-    background: #F6F7FA;
-    border: 1px solid #E2E6EF;
-    border-radius: 999px;
-    padding: 4px 13px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: opacity 260ms ease;
-  }
-  #part-indicator .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--navy);
-  }
-  #part-indicator[data-part="1"] .dot { background: var(--navy); }
-  #part-indicator[data-part="2"] .dot { background: var(--terracotta); }
-  #part-indicator[data-part="3"] .dot { background: #2A6F68; }
-  #part-indicator.hidden { opacity: 0; pointer-events: none; }
-
-  /* Ô số trang góc dưới phải — dấu ấn đặc trưng của Mau-slide.pdf */
   #slide-number {
     position: absolute;
-    right: 16px;
+    right: 28px;
     bottom: 14px;
     z-index: 40;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 7px;
-    border-radius: 4px;
-    background: var(--badge-bg);
-    color: var(--white);
     font-size: 14px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: 0.01em;
+    color: #555555;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Hệ thống Slide + Transition mượt có hướng */
   .slide {
     position: absolute;
     inset: 0;
-    padding: 52px 62px 46px 62px;
+    padding: 36px 52px 38px 52px;
     background: var(--white);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translate3d(42px, 0, 0) scale(0.992);
+    transform: translate3d(36px, 0, 0);
     transition:
-      opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 420ms;
+      opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 360ms;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -149,433 +87,406 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     z-index: 10;
   }
   .slide.exit-left {
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(-42px, 0, 0) scale(0.992);
+    transform: translate3d(-36px, 0, 0);
     z-index: 5;
   }
   .slide.exit-right {
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(42px, 0, 0) scale(0.992);
+    transform: translate3d(36px, 0, 0);
     z-index: 5;
   }
   .slide.enter-from-left {
     transition: none;
     opacity: 0;
-    transform: translate3d(-42px, 0, 0) scale(0.992);
+    transform: translate3d(-36px, 0, 0);
   }
   .slide.enter-from-right {
     transition: none;
     opacity: 0;
-    transform: translate3d(42px, 0, 0) scale(0.992);
+    transform: translate3d(36px, 0, 0);
   }
   .slide.instant-switch {
     transition: none !important;
   }
 
-  /* Kiểu chữ học thuật giống Mau-slide.pdf */
+  /* Vùng nội dung chính tự giãn đều để tránh trống diện tích slide */
+  .slide-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  /* Slide 1: Trang tiêu đề căn giữa ngang và dọc trên nền trắng */
+  .slide.title-slide {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 46px 84px;
+  }
   h1.cover-title {
-    font-size: 46px;
-    line-height: 1.15;
+    font-size: 44px;
+    line-height: 1.2;
     font-weight: 700;
-    color: var(--navy);
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    margin-bottom: 12px;
+    color: var(--beamer-blue);
+    margin-bottom: 14px;
   }
   .cover-subtitle {
-    font-size: 23px;
-    font-weight: 700;
-    color: var(--navy);
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    margin-bottom: 28px;
+    font-size: 24px;
+    line-height: 1.35;
+    font-weight: 400;
+    color: var(--beamer-blue);
+    margin-bottom: 36px;
   }
-  h2.slide-title {
-    font-size: 29px;
-    line-height: 1.18;
-    font-weight: 700;
-    color: var(--navy);
-    text-transform: uppercase;
-    letter-spacing: -0.005em;
-    margin-bottom: 14px;
-    padding-right: 215px;
-  }
-  p.lead {
-    font-size: 20px;
-    line-height: 1.48;
+  .cover-meta {
+    font-size: 19.5px;
+    line-height: 1.75;
     color: var(--ink);
-    margin-bottom: 14px;
+    margin-bottom: 32px;
   }
-  p.body {
+  .cover-summary {
+    max-width: 1020px;
     font-size: 17.5px;
-    line-height: 1.48;
+    line-height: 1.58;
     color: var(--ink);
-  }
-  .small-note {
-    font-size: 14.5px;
-    line-height: 1.42;
-    color: var(--muted);
-  }
-  .math {
-    font-family: "Cambria Math", "Times New Roman", Georgia, serif;
-    font-style: italic;
-    font-size: 1.04em;
-  }
-  .math-rm {
-    font-family: "Cambria Math", "Times New Roman", Georgia, serif;
-    font-style: normal;
-  }
-  code, .mono {
-    font-family: "Consolas", "Cascadia Mono", "Courier New", monospace;
-    font-size: 0.9em;
-    background: #F1F3F8;
-    color: var(--navy-dark);
-    padding: 1px 5px;
-    border-radius: 4px;
+    text-align: center;
   }
 
-  /* Hộp Callout chuẩn Mau-slide.pdf */
-  .callout-cream {
-    background: var(--cream);
-    border-left: 5px solid var(--terracotta);
-    border-radius: 8px;
-    padding: 20px 26px;
-    font-size: 20px;
-    line-height: 1.52;
-    color: var(--ink);
-  }
-  .callout-cream.compact {
-    padding: 13px 18px;
-    font-size: 16px;
-    line-height: 1.45;
-  }
-  .callout-ice {
-    background: var(--ice);
-    border-left: 5px solid var(--navy);
-    border-radius: 6px;
-    padding: 16px 22px;
-    font-size: 16.5px;
-    line-height: 1.48;
-    color: var(--ink);
-  }
-
-  /* Trang phân đoạn Section Divider (giống trang 8, 14, 29, 50, 64 của Mau-slide.pdf) */
+  /* Slide chuyển phần */
   .slide.divider {
     justify-content: center;
-    padding-left: 72px;
-  }
-  .divider-wrap {
-    border-left: 5px solid var(--terracotta);
-    padding: 10px 0 12px 34px;
-    max-width: 1020px;
+    align-items: flex-start;
+    padding: 50px 88px;
   }
   .divider-num {
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 6px;
+    color: var(--beamer-blue);
+    margin-bottom: 10px;
   }
   .divider-title {
-    font-size: 46px;
-    line-height: 1.15;
+    font-size: 40px;
+    line-height: 1.2;
     font-weight: 700;
-    color: var(--navy);
+    color: var(--beamer-blue);
     margin-bottom: 18px;
   }
-  .divider-speaker {
-    display: inline-block;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--terracotta);
-    background: var(--cream);
-    padding: 5px 14px;
-    border-radius: 6px;
-    margin-bottom: 20px;
+  .divider-rule {
+    width: 100%;
+    height: 2px;
+    background: var(--beamer-blue);
+    margin-bottom: 24px;
   }
   .divider-desc {
-    font-size: 24px;
-    line-height: 1.45;
+    font-size: 22px;
+    line-height: 1.52;
     color: var(--ink);
     margin-bottom: 22px;
-    max-width: 900px;
+    max-width: 1020px;
   }
   .divider-topics {
-    font-size: 18px;
+    font-size: 17.5px;
     line-height: 1.5;
     color: var(--muted);
   }
 
-  /* Bảng học thuật tối giản giống trang 2, 26, 65–68 của Mau-slide.pdf */
-  table.mau-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 16px;
-    line-height: 1.38;
-  }
-  table.mau-table.dense {
-    font-size: 14.5px;
-  }
-  table.mau-table.ultra-dense {
-    font-size: 13.5px;
-  }
-  table.mau-table thead tr {
-    background: var(--cream);
-    border-bottom: 1.6px solid var(--rule);
-  }
-  table.mau-table th {
+  /* Tiêu đề mỗi slide: căn trái, xanh Beamer, không in hoa toàn bộ */
+  h2.slide-title {
+    font-size: 29.5px;
+    line-height: 1.22;
+    font-weight: 700;
+    color: var(--beamer-blue);
     text-align: left;
-    font-weight: 700;
-    color: var(--ink);
-    padding: 9px 11px;
-  }
-  table.mau-table td {
-    padding: 7.5px 11px;
-    border-bottom: 1px solid #3C424E;
-    color: var(--ink);
-    vertical-align: middle;
-  }
-  table.mau-table.dense th,
-  table.mau-table.dense td {
-    padding: 6px 8px;
-  }
-  table.mau-table.ultra-dense th,
-  table.mau-table.ultra-dense td {
-    padding: 4.5px 7px;
-  }
-  table.mau-table td.num,
-  table.mau-table th.num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  table.mau-table td.ctr,
-  table.mau-table th.ctr {
-    text-align: center;
-  }
-  table.mau-table tr.best-row {
-    background: #F0F5FC;
-    font-weight: 700;
-  }
-  table.mau-table tr.group-row td {
-    background: #F6F7FA;
-    font-style: italic;
-    font-weight: 600;
-    color: var(--navy);
-    border-bottom: 1px solid var(--rule-soft);
-    padding: 5px 8px;
+    margin-bottom: 14px;
   }
 
-  /* Danh sách gọn sạch */
-  ul.clean-list, ol.clean-list {
-    padding-left: 22px;
+  p.lead {
+    font-size: 18.5px;
+    line-height: 1.48;
+    color: var(--ink);
+  }
+  p.body {
+    font-size: 17px;
+    line-height: 1.48;
+    color: var(--ink);
+  }
+  .small-note {
+    font-size: 15.2px;
+    line-height: 1.44;
+    color: var(--ink);
+  }
+  .muted { color: var(--muted); }
+
+  .math {
+    font-family: "Latin Modern Math", "Cambria Math", "Computer Modern", "Times New Roman", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .math-display {
+    font-family: "Latin Modern Math", "Cambria Math", "Computer Modern", "Times New Roman", Georgia, serif;
+    font-size: 20px;
+    text-align: center;
+    padding: 10px 0;
+    color: var(--ink);
+  }
+
+  code {
+    font-family: "Fira Code", "Consolas", "Courier New", monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    color: var(--ink);
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+  pre.code-box {
+    font-family: "Fira Code", "Consolas", "Courier New", monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    background: var(--code-bg);
+    color: var(--ink);
+    padding: 10px 14px;
+    border-radius: 2px;
+    margin-top: 8px;
+    white-space: pre-wrap;
+  }
+
+  /* 3 kiểu Beamer Block phẳng đặc trưng — chỉ tiêu đề block in đậm, nội dung chữ thường */
+  .beamer-block,
+  .beamer-alertblock,
+  .beamer-exampleblock {
+    border-radius: 2px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 17px;
-    line-height: 1.44;
   }
-  ul.clean-list.compact, ol.clean-list.compact {
-    font-size: 15.5px;
-    gap: 6px;
-    line-height: 1.4;
-  }
-  ul.clean-list li::marker {
-    color: var(--terracotta);
-  }
-  ol.clean-list li::marker {
-    color: var(--navy);
-    font-weight: 700;
-  }
-
-  /* Khung thẻ viền Navy / Terracotta giống trang 11, 15, 17, 48 của Mau-slide.pdf */
-  .box-navy {
-    border: 2px solid var(--navy);
-    background: #F7FAFF;
-    border-radius: 10px;
-    padding: 14px 18px;
-  }
-  .box-terra {
-    border: 2px solid var(--terracotta);
-    background: #FCF6F0;
-    border-radius: 10px;
-    padding: 14px 18px;
-  }
-  .box-neutral {
-    border: 1.5px solid #C8CFD9;
-    background: #FAFAFC;
-    border-radius: 10px;
-    padding: 14px 18px;
-  }
-  .box-title {
+  .beamer-block-title {
+    padding: 7px 14px;
     font-size: 16.5px;
     font-weight: 700;
-    margin-bottom: 7px;
+    color: var(--white);
+    line-height: 1.3;
   }
-  .box-navy .box-title { color: var(--navy); }
-  .box-terra .box-title { color: var(--terracotta); }
-  .box-neutral .box-title { color: var(--ink); }
+  .beamer-block-body {
+    padding: 13px 17px;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.52;
+    color: var(--ink);
+    flex: 1;
+  }
+  .beamer-block-body.compact-text {
+    padding: 10px 14px;
+    font-size: 15.2px;
+    line-height: 1.44;
+  }
+  .beamer-block .beamer-block-title { background: var(--beamer-blue); }
+  .beamer-block .beamer-block-body { background: var(--beamer-blue-bg); }
 
-  /* Bố cục Grid linh hoạt */
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
+  .beamer-alertblock .beamer-block-title { background: var(--beamer-alert); }
+  .beamer-alertblock .beamer-block-body { background: var(--beamer-alert-bg); }
+
+  .beamer-exampleblock .beamer-block-title { background: var(--beamer-example); }
+  .beamer-exampleblock .beamer-block-body { background: var(--beamer-example-bg); }
+
+  /* Danh sách tam giác ▸ màu #262686, chữ thường không in đậm */
+  ul.beamer-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--ink);
   }
-  .grid-3 {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 18px;
-    align-items: stretch;
+  ul.beamer-list.compact {
+    font-size: 15.6px;
+    gap: 7.5px;
+    line-height: 1.45;
   }
-  .grid-split-56-44 {
+  ul.beamer-list li {
+    position: relative;
+    padding-left: 18px;
+  }
+  ul.beamer-list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--beamer-blue);
+    font-size: 0.95em;
+  }
+
+  ol.beamer-enum {
+    list-style: none;
+    counter-reset: item;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  ol.beamer-enum.compact {
+    font-size: 15.6px;
+    gap: 8px;
+    line-height: 1.45;
+  }
+  ol.beamer-enum li {
+    counter-increment: item;
+    position: relative;
+    padding-left: 26px;
+  }
+  ol.beamer-enum li::before {
+    content: counter(item) ".";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--beamer-blue);
+    font-weight: 600;
+  }
+
+  /* Mục lục Slide 2 */
+  ol.toc-list {
+    list-style: none;
+    counter-reset: toc;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 6px 0;
+  }
+  ol.toc-list li {
+    counter-increment: toc;
     display: grid;
-    grid-template-columns: 1.28fr 1fr;
-    gap: 24px;
+    grid-template-columns: 34px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 20px;
+    line-height: 1.42;
+  }
+  ol.toc-list li::before {
+    content: counter(toc) ".";
+    font-weight: 700;
+    color: var(--beamer-blue);
+  }
+  ol.toc-list a {
+    color: var(--beamer-blue);
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  ol.toc-list a:hover { text-decoration: underline; }
+  ol.toc-list .toc-sub {
+    display: block;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink);
+    margin-top: 4px;
+  }
+
+  /* Bảng booktabs — chỉ th in đậm, td chữ thường */
+  table.beamer-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15.6px;
+    font-weight: 400;
+    line-height: 1.42;
+    border-top: 1.8px solid var(--ink);
+    border-bottom: 1.8px solid var(--ink);
+  }
+  table.beamer-table.dense { font-size: 14.8px; }
+  table.beamer-table thead tr {
+    background: var(--beamer-blue-bg);
+    border-bottom: 1.3px solid var(--beamer-blue);
+  }
+  table.beamer-table th {
+    text-align: left;
+    font-weight: 700;
+    color: var(--beamer-blue);
+    padding: 8px 10px;
+  }
+  table.beamer-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #dddddd;
+    color: var(--ink);
+    vertical-align: top;
+    font-weight: 400;
+  }
+  table.beamer-table.dense th,
+  table.beamer-table.dense td { padding: 6.5px 9px; }
+  table.beamer-table tbody tr:last-child td { border-bottom: none; }
+  table.beamer-table td.num,
+  table.beamer-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.beamer-table td.ctr,
+  table.beamer-table th.ctr { text-align: center; }
+
+  /* Chip BIO minh họa trên Slide 4 */
+  .bio-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .bio-tok {
+    display: inline-flex;
+    flex-direction: column;
     align-items: center;
-  }
-  .grid-split-52-48 {
-    display: grid;
-    grid-template-columns: 1.08fr 1fr;
-    gap: 22px;
-    align-items: start;
-  }
-  .grid-split-38-62 {
-    display: grid;
-    grid-template-columns: 0.62fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  /* Khung ảnh minh họa sắc nét + click phóng to */
-  .fig-card {
+    padding: 6px 12px;
     background: var(--white);
-    border: 1px solid #E1E5EE;
-    border-radius: 8px;
-    padding: 8px;
+    border: 1px solid #cfd4e2;
+    border-radius: 2px;
+    min-width: 82px;
+  }
+  .bio-tok.ent-blue { background: var(--beamer-blue-bg); border-color: var(--beamer-blue); }
+  .bio-tok.ent-green { background: var(--beamer-example-bg); border-color: var(--beamer-example); }
+  .bio-tok.ent-red { background: var(--beamer-alert-bg); border-color: var(--beamer-alert); }
+  .bio-w { font-size: 16px; color: var(--ink); }
+  .bio-t { font-family: "Fira Code", "Consolas", monospace; font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .bio-tok.ent-blue .bio-t { color: var(--beamer-blue); }
+  .bio-tok.ent-green .bio-t { color: var(--beamer-example); }
+  .bio-tok.ent-red .bio-t { color: var(--beamer-alert); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  .grid-split-56-44 { display: grid; grid-template-columns: 1.22fr 1fr; gap: 20px; align-items: stretch; }
+  .grid-split-54-46 { display: grid; grid-template-columns: 1.18fr 1fr; gap: 16px; align-items: stretch; }
+
+  .fig-wrap {
+    background: var(--white);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
   }
-  .fig-card img {
+  .fig-wrap img {
     display: block;
     max-width: 100%;
     height: auto;
     object-fit: contain;
     cursor: zoom-in;
-    border-radius: 4px;
-    transition: transform 180ms ease;
-  }
-  .fig-card img:hover {
-    transform: scale(1.01);
   }
   .fig-caption {
-    margin-top: 6px;
-    font-size: 13px;
+    margin-top: 5px;
+    font-size: 13.8px;
     color: var(--muted);
     text-align: center;
   }
 
-  /* Agenda trang 2 — giống trang 6 Mau-slide.pdf */
-  .agenda-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 20px;
-    margin-top: 12px;
-  }
-  .agenda-part {
-    border-top: 4px solid var(--navy);
-    background: #FAFBFD;
-    border-radius: 0 0 8px 8px;
-    padding: 16px 18px;
-    border-left: 1px solid #E6E9F2;
-    border-right: 1px solid #E6E9F2;
-    border-bottom: 1px solid #E6E9F2;
-  }
-  .agenda-part.p2 { border-top-color: var(--terracotta); background: #FCF9F5; }
-  .agenda-part.p3 { border-top-color: #2A6F68; background: #F6FBF9; }
-  .agenda-part-head {
-    font-size: 13.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .agenda-presenter {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--navy);
-    margin-bottom: 12px;
-  }
-  .agenda-part.p2 .agenda-presenter { color: var(--terracotta); }
-  .agenda-part.p3 .agenda-presenter { color: #205B55; }
-  .agenda-links {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .agenda-links li {
-    font-size: 15.5px;
-    line-height: 1.35;
-  }
-  .agenda-links a {
-    color: var(--terracotta);
-    text-decoration: none;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color 150ms ease;
-  }
-  .agenda-links a:hover {
-    color: var(--navy);
-    text-decoration: underline;
-  }
-
-  /* Thẻ KPI tối giản */
-  .kpi-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    margin-top: 12px;
-  }
-  .kpi-item {
-    background: var(--cream);
-    border-left: 4px solid var(--terracotta);
-    border-radius: 6px;
-    padding: 10px 14px;
-  }
-  .kpi-item.navy {
-    background: var(--ice);
-    border-left-color: var(--navy);
-  }
-  .kpi-val {
-    font-size: 24px;
-    font-weight: 800;
-    color: var(--navy);
-    line-height: 1.15;
-  }
-  .kpi-item:not(.navy) .kpi-val { color: var(--terracotta); }
-  .kpi-lbl {
-    font-size: 13.5px;
-    color: var(--ink);
-    margin-top: 3px;
-    line-height: 1.32;
-  }
-
-  /* Sơ đồ luồng SVG/HTML kiểu Mau-slide.pdf trang 17 */
   .flow-row {
     display: grid;
-    grid-template-columns: 1fr 44px 1fr 44px 1fr;
-    align-items: center;
+    grid-template-columns: 1fr 34px 1fr 34px 1fr;
+    align-items: stretch;
     gap: 4px;
-    margin: 12px 0 18px 0;
   }
   .flow-arrow {
     display: flex;
@@ -583,60 +494,18 @@
     justify-content: center;
   }
 
-  /* Thanh điều khiển nổi tinh tế ở góc dưới trái (tự mờ khi không rê chuột) */
-  #hud-controls {
-    position: fixed;
-    left: 18px;
-    bottom: 16px;
-    z-index: 80;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(27, 30, 38, 0.84);
-    backdrop-filter: blur(8px);
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    opacity: 0;
-    transition: opacity 220ms ease;
+  .lead-label {
+    color: var(--beamer-blue);
   }
-  #hud-controls:hover,
-  body.hud-awake #hud-controls {
-    opacity: 0.96;
-  }
-  .hud-btn {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #F3F5F9;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 150ms ease, border-color 150ms ease;
-  }
-  .hud-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-  .hud-sep {
-    width: 1px;
-    height: 18px;
-    background: rgba(255, 255, 255, 0.2);
-    margin: 0 2px;
-  }
-  .hud-hint {
-    color: #B8C0D0;
-    font-size: 12px;
-    padding: 0 6px;
-  }
+  .text-blue { color: var(--beamer-blue); }
+  .text-alert { color: var(--beamer-alert); }
+  .text-example { color: var(--beamer-example); }
 
-  /* Lightbox phóng to hình ảnh khi click */
   #lightbox {
     position: fixed;
     inset: 0;
     z-index: 200;
-    background: rgba(15, 18, 26, 0.92);
+    background: rgba(255, 255, 255, 0.97);
     display: none;
     align-items: center;
     justify-content: center;
@@ -645,63 +514,14 @@
     cursor: zoom-out;
   }
   #lightbox.open { display: flex; }
-  #lightbox img {
-    max-width: 94vw;
-    max-height: 84vh;
-    background: var(--white);
-    padding: 12px;
-    border-radius: 10px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-  }
-  #lightbox-cap {
-    color: #E5E9F2;
-    margin-top: 12px;
-    font-size: 15px;
-    max-width: 82vw;
-    text-align: center;
-  }
+  #lightbox img { max-width: 94vw; max-height: 84vh; border: 1px solid #cccccc; }
+  #lightbox-cap { color: var(--ink); margin-top: 12px; font-size: 15px; max-width: 82vw; text-align: center; }
 
-  /* Khung ghi chú diễn giả (phím N) */
-  #notes-drawer {
-    position: fixed;
-    left: 50%;
-    bottom: 66px;
-    transform: translateX(-50%);
-    width: min(920px, 92vw);
-    background: rgba(25, 29, 38, 0.95);
-    color: #F2F4F8;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-left: 5px solid var(--terracotta);
-    border-radius: 10px;
-    padding: 14px 20px;
-    z-index: 120;
-    display: none;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-  }
-  #notes-drawer.open { display: block; }
-  #notes-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    font-weight: 700;
-    color: #F4B998;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 6px;
-  }
-  #notes-body {
-    font-size: 15px;
-    line-height: 1.5;
-    color: #EDF0F6;
-  }
-
-  /* Chế độ xem lưới toàn bộ slide (phím G) */
   #overview-modal {
     position: fixed;
     inset: 0;
     z-index: 180;
-    background: rgba(18, 22, 31, 0.96);
+    background: #ffffff;
     display: none;
     flex-direction: column;
     padding: 26px 36px;
@@ -712,56 +532,54 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: #FFFFFF;
-    margin-bottom: 18px;
+    color: var(--beamer-blue);
+    border-bottom: 1.5px solid var(--beamer-blue);
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .ov-close {
+    border: 1px solid var(--beamer-blue);
+    background: var(--white);
+    color: var(--beamer-blue);
+    padding: 4px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 2px;
   }
   .overview-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
   }
   .ov-card {
-    background: #FFFFFF;
-    border-radius: 8px;
-    padding: 12px 14px;
+    background: var(--beamer-blue-bg);
+    border-radius: 2px;
+    padding: 10px 12px;
     cursor: pointer;
-    border: 3px solid transparent;
-    transition: transform 150ms ease, border-color 150ms ease;
+    border-left: 3px solid transparent;
   }
-  .ov-card:hover { transform: translateY(-2px); border-color: var(--terracotta); }
-  .ov-card.current { border-color: var(--navy); background: #EEF3FC; }
+  .ov-card:hover { border-left-color: var(--beamer-blue); }
+  .ov-card.current { border-left-color: var(--beamer-blue); background: #dcdcf2; }
   .ov-meta {
     display: flex;
     justify-content: space-between;
     font-size: 12px;
-    font-weight: 700;
     color: var(--muted);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .ov-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--navy);
+    font-size: 13.8px;
+    font-weight: 600;
+    color: var(--beamer-blue);
     line-height: 1.3;
   }
 
-  /* Tiện ích khoảng cách */
-  .mt-8 { margin-top: 8px; }
-  .mt-12 { margin-top: 12px; }
-  .mt-16 { margin-top: 16px; }
-  .mt-20 { margin-top: 20px; }
-  .mb-8 { margin-bottom: 8px; }
-  .mb-12 { margin-bottom: 12px; }
-  .text-navy { color: var(--navy); }
-  .text-terra { color: var(--terracotta); }
-  .fw-700 { font-weight: 700; }
-
-  /* Hỗ trợ in PDF trực tiếp từ trình duyệt */
   @media print {
     html, body { overflow: visible; background: white; }
-    #hud-controls, #notes-drawer, #overview-modal, #lightbox, #progress-track { display: none !important; }
+    #overview-modal, #lightbox { display: none !important; }
     #viewport { position: static; display: block; }
-    #deck-stage { width: auto; height: auto; transform: none !important; box-shadow: none; overflow: visible; }
+    #deck-stage { width: auto; height: auto; transform: none !important; overflow: visible; }
     .slide {
       position: relative !important;
       width: 1280px;
@@ -778,866 +596,1185 @@
 
 <div id="viewport">
   <div id="deck-stage">
-    <div id="progress-track"><div id="progress-bar"></div></div>
-    <div id="part-indicator" class="hidden" data-part="0">
-      <span class="dot"></span>
-      <span id="part-text">Tổng quan</span>
-    </div>
-    <div id="slide-number">1</div>
+    <div id="slide-number">1 / 28</div>
 
     <!-- =====================================================================
-         SLIDE 1: TRANG BÌA (COVER — Phong cách Trang 1 Mau-slide.pdf)
+         SLIDE 1: TRANG TIÊU ĐỀ
          ===================================================================== -->
-    <section class="slide active" data-part="0" data-part-label="Trang bìa"
-             data-title="Trang bìa: NER Tiếng Việt — Đề tài 07"
-             data-note="TV1 mở đầu (~30s): Kính chào thầy và các bạn. Hôm nay nhóm gồm 3 thành viên — Nguyễn Quang Vinh, Tạ Duy Khánh và Nguyễn Thế Hiển — trình bày Đề tài 07: Nhận dạng Thực thể có Tên Tiếng Việt, so sánh có kiểm soát ba hướng tiếp cận từ BiLSTM-CRF tự cài đặt, Mô hình Ngôn ngữ Tiền huấn luyện đến LLM học trong ngữ cảnh.">
-      <div style="margin-top: 34px;">
-        <h1 class="cover-title">Nhận dạng Thực thể có Tên (NER) Tiếng Việt</h1>
-        <div class="cover-subtitle">Đề tài 07 · Học sâu (Deep Learning) · So sánh 3 Hướng tiếp cận</div>
+    <section class="slide title-slide active" data-part="0" data-part-label="Trang tiêu đề"
+             data-title="Trang bìa: Nhận dạng Thực thể có Tên Tiếng Việt">
+      <h1 class="cover-title">Nhận dạng Thực thể có Tên Tiếng Việt</h1>
+      <div class="cover-subtitle">Đề tài 07 · Học sâu · So sánh BiLSTM-CRF, Mô hình Tiền huấn luyện và LLM</div>
 
-        <div class="callout-cream" style="margin: 26px 0 34px 0;">
-          Đánh giá có kiểm soát ba kiến trúc tiêu biểu trên <strong>PhoNER_COVID19</strong> và <strong>VLSP 2016</strong>:
-          <strong>BiLSTM-CharLSTM-CRF</strong> tự cài đặt từ đầu (93,07% F1, &lt;170 MB VRAM),
-          mô hình tiền huấn luyện <strong>PhoBERT &amp; XLM-RoBERTa</strong> (đỉnh 94,74% VLSP / 94,11% PhoNER),
-          và học trong ngữ cảnh <strong>Gemini Few-shot</strong> (92,73% với BM25); kết hợp phân tích lỗi chéo và ứng dụng demo tích hợp.
-        </div>
-
-        <div style="font-size: 20px; line-height: 1.7; color: var(--ink);">
-          <div><strong>Thành viên:</strong> Nguyễn Quang Vinh (24022490) · Tạ Duy Khánh (24022364) · Nguyễn Thế Hiển (24022323)</div>
-          <div style="color: var(--muted);">Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (UET – VNU)</div>
-          <div style="color: var(--muted);">Học kỳ 1, Năm học 2026–2027 · Tháng 12, 2026</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =====================================================================
-         SLIDE 2: NỘI DUNG & PHÂN CÔNG 3 PHẦN (Style Trang 6 Mau-slide.pdf)
-         ===================================================================== -->
-    <section class="slide" data-part="0" data-part-label="Lộ trình 3 phần"
-             data-title="Nội dung & Phân công 3 Thành viên"
-             data-note="TV1 giới thiệu lộ trình (~35s): Bài trình bày gồm 3 phần tương ứng 3 thành viên (~12–14 phút). Phần 1 (Vinh): Bài toán, dữ liệu và Nhánh 1 BiLSTM-CRF tự cài đặt. Phần 2 (Khánh): Nhánh 2 tinh chỉnh PhoBERT & XLM-R, đối chứng Word/Syllable và Attention Map. Phần 3 (Hiển): Nhánh 3 Gemini Few-shot, phân tích lỗi chéo ba nhánh, kết luận và demo trực tiếp. Có thể bấm vào bất kỳ mục nào để nhảy nhanh khi hỏi đáp.">
-      <h2 class="slide-title">Nội dung và Phân công Trình bày</h2>
-      <p class="lead">Toàn bộ dự án được đánh giá thống nhất trên cùng bộ chấm điểm cấp thực thể <code>src/common/metrics.py</code>, hạt giống <code>seed=42</code> và kiểm định <em>Paired Bootstrap</em> (1.000 lần lặp).</p>
-
-      <div class="agenda-grid">
-        <div class="agenda-part p1">
-          <div class="agenda-part-head">Phần 1 · ~4 phút</div>
-          <div class="agenda-presenter">TV1: Nguyễn Quang Vinh</div>
-          <ul class="agenda-links">
-            <li>1. <a onclick="goToSlide(2)">Mở đầu &amp; Nhánh 1: BiLSTM-CRF</a></li>
-            <li>2. <a onclick="goToSlide(3)">Bài toán NER &amp; 2 Bộ dữ liệu chuẩn</a></li>
-            <li>3. <a onclick="goToSlide(4)">Kiến trúc BiLSTM-CharLSTM-CRF</a></li>
-            <li>4. <a onclick="goToSlide(5)">Thí nghiệm cắt bỏ &amp; Siêu tham số</a></li>
-            <li>5. <a onclick="goToSlide(6)">Word vs. Syllable &amp; Phân tích lỗi</a></li>
-          </ul>
-        </div>
-
-        <div class="agenda-part p2">
-          <div class="agenda-part-head">Phần 2 · ~4,5 phút</div>
-          <div class="agenda-presenter">TV2: Tạ Duy Khánh</div>
-          <ul class="agenda-links">
-            <li>6. <a onclick="goToSlide(7)">Nhánh 2: Pretrained PLM</a></li>
-            <li>7. <a onclick="goToSlide(8)">PhoBERT, XLM-R &amp; Căn chỉnh -100</a></li>
-            <li>8. <a onclick="goToSlide(9)">Ablation VLSP 2016 (concat_4)</a></li>
-            <li>9. <a onclick="goToSlide(10)">Ma trận 2×2 &amp; Paired Bootstrap</a></li>
-            <li>10. <a onclick="goToSlide(11)">14 loại thực thể &amp; Pareto VRAM</a></li>
-            <li>11. <a onclick="goToSlide(13)">Bản đồ Attention &amp; Ranh giới diễn giải</a></li>
-          </ul>
-        </div>
-
-        <div class="agenda-part p3">
-          <div class="agenda-part-head">Phần 3 · ~4 phút</div>
-          <div class="agenda-presenter">TV3: Nguyễn Thế Hiển</div>
-          <ul class="agenda-links">
-            <li>12. <a onclick="goToSlide(14)">Nhánh 3: LLM Few-shot &amp; Lỗi chéo</a></li>
-            <li>13. <a onclick="goToSlide(15)">Quy trình In-Context Gemini (3 bước)</a></li>
-            <li>14. <a onclick="goToSlide(16)">Kết quả Few-shot (Random vs. BM25)</a></li>
-            <li>15. <a onclick="goToSlide(17)">So sánh 3 nhánh &amp; Phân loại lỗi chéo</a></li>
-            <li>16. <a onclick="goToSlide(18)">Mỗi nhánh sai một kiểu &amp; Nhầm nhãn</a></li>
-            <li>17. <a onclick="goToSlide(19)">Tổng kết, Demo &amp; Tái tạo</a></li>
-          </ul>
-        </div>
+      <div class="cover-meta">
+        <div>Nhóm thực hiện: Nguyễn Quang Vinh (24022490) · Tạ Duy Khánh (24022364) · Nguyễn Thế Hiển (24022323)</div>
+        <div>Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội</div>
+        <div>Học kỳ 1, Năm học 2026–2027</div>
       </div>
 
-      <div class="callout-ice mt-20">
-        <strong>Mẹo trình chiếu:</strong> Dùng phím mũi tên <code>←</code> / <code>→</code> để chuyển slide · Click trực tiếp vào bất kỳ biểu đồ nào để phóng to toàn màn hình · Phím <code>G</code> xem lưới slide · Phím <code>N</code> bật ghi chú diễn giả · Phím <code>F</code> toàn màn hình.
-      </div>
-    </section>
-
-    <!-- =====================================================================
-         PHẦN 1 — THÀNH VIÊN 1: NGUYỄN QUANG VINH
-         ===================================================================== -->
-
-    <!-- SLIDE 3: SECTION DIVIDER 1 -->
-    <section class="slide divider" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-             data-title="Phần 1: Bài toán, Dữ liệu & Nhánh 1 BiLSTM-CRF"
-             data-note="TV1 bắt đầu Phần 1 (~20s): Em xin trình bày Phần 1 gồm phát biểu bài toán NER tiếng Việt, hai bộ dữ liệu chuẩn và kiến trúc BiLSTM-CharLSTM-CRF tự cài đặt hoàn toàn từ đầu trên PyTorch.">
-      <div class="divider-wrap">
-        <div class="divider-num">1.</div>
-        <div class="divider-title">Bài toán, Dữ liệu và Nhánh 1:<br>BiLSTM-CharLSTM-CRF</div>
-        <div class="divider-speaker">Thành viên 1 · Nguyễn Quang Vinh (MSV: 24022490)</div>
-        <div class="divider-desc">
-          Xây dựng mô hình gán nhãn chuỗi kinh điển từ đầu trên PyTorch làm nền đối chứng mạnh, gọn nhẹ và minh bạch trước khi mở rộng sang Transformer và LLM.
-        </div>
-        <div class="divider-topics">
-          Phát biểu bài toán · PhoNER_COVID19 &amp; VLSP 2016 · Char-BiLSTM + CRF · Ablation · Word vs. Syllable
-        </div>
-      </div>
-    </section>
-
-    <!-- SLIDE 4: BÀI TOÁN, QUY ƯỚC & DỮ LIỆU (Style Trang 2 Mau-slide.pdf) -->
-    <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-             data-title="Phát biểu Bài toán & Hai Bộ Dữ liệu Chuẩn"
-             data-note="TV1 (~50s): Bài toán NER ánh xạ chuỗi token x=(x_1,...,x_n) sang chuỗi nhãn BIO hợp lệ để trích tập thực thể. Chúng em đánh giá đồng nhất bằng khớp chính xác cấp thực thể trên hai tập dữ liệu đối lập: PhoNER_COVID19 miền y tế dày đặc thực thể (10 lớp) và VLSP 2016 miền báo chí (4 lớp, tách từ thủ công chuẩn vàng). Tiếng Việt có 3 thách thức lớn: ranh giới từ ghép, từ OOV và lệch nhãn nặng (74–93% nhãn O).">
-      <h2 class="slide-title">Phát biểu Bài toán và Hai Bộ Dữ liệu Chuẩn</h2>
-      <p class="body mb-12">
-        <strong>Định nghĩa:</strong> Cho chuỗi token <span class="math">x</span> = (<span class="math">x</span><sub>1</sub>, …, <span class="math">x<sub>n</sub></span>) (mức từ hoặc âm tiết), tìm chuỗi nhãn BIO hợp lệ <span class="math">ŷ</span> ∈ <span class="math">𝒴<sup>n</sup></span> ⇒ tập thực thể {(<span class="math">s<sub>k</sub></span>, <span class="math">e<sub>k</sub></span>, <span class="math">c<sub>k</sub></span>)}. Chấm điểm <strong>khớp chính xác cấp thực thể</strong> (Micro-F1, Macro-F1) bằng <code>metrics.py</code>.
+      <p class="cover-summary">
+        Dự án nghiên cứu, thực nghiệm và đối chiếu ba hướng tiếp cận chính cho bài toán Nhận dạng Thực thể có Tên (NER) tiếng Việt trên hai bộ dữ liệu PhoNER_COVID19 và VLSP 2016: mô hình mạng hồi quy BiLSTM-CharLSTM-CRF, hai mô hình ngôn ngữ tiền huấn luyện PhoBERT và XLM-RoBERTa, cùng phương pháp học trong ngữ cảnh với Gemini. Toàn bộ kết quả được đánh giá trên cùng một thước đo cấp thực thể, kèm phân tích lỗi, ứng dụng thực tế và kinh nghiệm rút ra.
       </p>
-
-      <table class="mau-table mb-12">
-        <thead>
-          <tr>
-            <th>Bộ dữ liệu</th>
-            <th>Miền &amp; Số lớp</th>
-            <th>Tách từ (Word)</th>
-            <th class="num">Train</th>
-            <th class="num">Dev</th>
-            <th class="num">Test</th>
-            <th class="num">Thực thể Test</th>
-            <th class="num">Tỷ lệ O</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>PhoNER_COVID19</strong></td>
-            <td>Dịch tễ y tế · 10 lớp (21 BIO)</td>
-            <td>Tự động (<code>RDRSegmenter</code>)</td>
-            <td class="num">5.027</td>
-            <td class="num">2.000</td>
-            <td class="num">3.000</td>
-            <td class="num">11.735</td>
-            <td class="num">74,17%</td>
-          </tr>
-          <tr>
-            <td><strong>VLSP 2016</strong></td>
-            <td>Báo chí · 4 lớp (9 BIO)</td>
-            <td>Thủ công chuẩn vàng (<em>Gold</em>)</td>
-            <td class="num">13.486</td>
-            <td class="num">1.500</td>
-            <td class="num">1.872</td>
-            <td class="num">1.804</td>
-            <td class="num">93,33%</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="grid-3 mt-12">
-        <div class="box-navy">
-          <div class="box-title">1. Ngôn ngữ đơn lập</div>
-          <p class="small-note" style="color: var(--ink);">Khoảng trắng tách <em>âm tiết</em> chứ không phải <em>từ</em> (vd: <code>Bệnh_viện Đà_Nẵng</code>) ⇒ dễ lệch biên thực thể.</p>
-        </div>
-        <div class="box-terra">
-          <div class="box-title">2. Từ ngoài từ điển (OOV)</div>
-          <p class="small-note" style="color: var(--ink);">Tên riêng nước ngoài, mã bệnh nhân (<code>PATIENT_ID</code>), biển số/chuyến bay (<code>TRANSPORTATION</code>) liên tục mới.</p>
-        </div>
-        <div class="box-neutral">
-          <div class="box-title">3. Lệch nhãn &amp; Nhập nhằng</div>
-          <p class="small-note" style="color: var(--ink);">Nhãn <code>O</code> chiếm 74–93%; các lớp hiếm như <code>JOB</code>, <code>ORG</code> ít mẫu và dễ nhập nhằng ngữ cảnh <code>ORG ↔ LOC</code>.</p>
-        </div>
-      </div>
     </section>
 
-    <!-- SLIDE 5: KIẾN TRÚC BILSTM-CHARLSTM-CRF -->
-    <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-             data-title="Kiến trúc BiLSTM-CharLSTM-CRF Tự cài đặt"
-             data-note="TV1 (~55s): Nhánh 1 tự cài đặt 100% trên PyTorch không dùng thư viện CRF bên ngoài. Kiến trúc ghép Word Embedding 100 chiều với Char-BiLSTM 100 chiều có mặt nạ PAD, đi qua BiLSTM 2 chiều 256 chiều với pack_padded_sequence và Dropout 0,5. Tầng CRF tự cài Forward log-sum-exp và Viterbi ràng buộc BIO, đưa số chuyển tiếp BIO bất hợp lệ từ 380 về đúng 0, khớp tuyệt đối với vét cạn trong tests_bilstm.py, và chỉ tốn 125–168 MB VRAM.">
-      <h2 class="slide-title">Kiến trúc BiLSTM-CharLSTM-CRF Tự cài đặt từ đầu</h2>
-      <div class="grid-split-56-44" style="flex: 1;">
-        <div class="fig-card">
-          <img src="../../outputs/figures/bilstm_crf_architecture.png"
-               alt="Kiến trúc BiLSTM-CharLSTM-CRF"
-               data-caption="Sơ đồ kiến trúc BiLSTM-CharLSTM-CRF tự cài đặt hoàn toàn trên PyTorch (Nhánh 1)"
-               style="max-height: 495px;" />
-          <div class="fig-caption">Sơ đồ luồng dữ liệu BiLSTM-CharLSTM-CRF (click ảnh để phóng to)</div>
-        </div>
+    <!-- =====================================================================
+         SLIDE 2: NỘI DUNG
+         ===================================================================== -->
+    <section class="slide" data-part="0" data-part-label="Nội dung"
+             data-title="Nội dung trình bày">
+      <h2 class="slide-title">Nội dung</h2>
+      <div class="slide-main">
+        <p class="lead">Báo cáo gồm ba phần nối tiếp nhau: từ đặt vấn đề, thách thức, dữ liệu và mô hình học sâu truyền thống, đến tinh chỉnh Transformer tiền huấn luyện, và cuối cùng là học trong ngữ cảnh với LLM, ứng dụng thực tế và tổng kết.</p>
 
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="box-navy">
-            <div class="box-title">100% tự lập trình trên PyTorch</div>
-            <ul class="clean-list compact">
-              <li><strong>Word + Char (<code>char_encoder.py</code>):</strong> Ghép nhúng từ (100d) + Char-BiLSTM (50d × 2) che mặt nạ <code>&lt;PAD&gt;</code>.</li>
-              <li><strong>BiLSTM (<code>model.py</code>):</strong> 2 chiều (256d), dùng <code>pack_padded_sequence</code> + Input/Output Dropout (<em>p</em> = 0,5).</li>
-              <li><strong>CRF (<code>crf.py</code>):</strong> Forward <em>log-sum-exp</em> tính NLL; giải mã Viterbi ràng buộc chuyển tiếp BIO.</li>
-            </ul>
+        <ol class="toc-list">
+          <li>
+            <div>
+              <a onclick="goToSlide(2)">Phần 1: Tổng quan dự án, Dữ liệu và Nhánh BiLSTM-CharLSTM-CRF</a>
+              <span class="toc-sub">Bài toán NER và câu hỏi nghiên cứu, thách thức tiếng Việt, ý nghĩa độ đo đánh giá, dữ liệu và tiền xử lý, so sánh 3 nhóm mô hình, kiến trúc và kết quả BiLSTM-CharLSTM-CRF.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <a onclick="goToSlide(11)">Phần 2: Nhánh Mô hình Ngôn ngữ Tiền huấn luyện (PhoBERT và XLM-RoBERTa)</a>
+              <span class="toc-sub">Kiến trúc và cơ chế căn chỉnh từ phụ, thí nghiệm cắt bỏ trên VLSP 2016, đối chứng mức từ–âm tiết với Paired Bootstrap, hiệu năng 14 loại thực thể, đánh đổi GPU, phân tích lỗi và bản đồ chú ý.</span>
+            </div>
+          </li>
+          <li>
+            <div>
+              <a onclick="goToSlide(19)">Phần 3: Nhánh LLM Few-shot, Lỗi chéo, Ứng dụng, Kết luận và Hướng phát triển</a>
+              <span class="toc-sub">Quy trình học trong ngữ cảnh với Gemini, kết quả BM25, so sánh tổng thể 3 nhánh, phân tích lỗi đặc trưng, tính ứng dụng thực tế, trình diễn demo, kết luận chung và hướng phát triển tiếp theo.</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="beamer-block">
+          <div class="beamer-block-title">Nguyên tắc thiết kế thực nghiệm chung</div>
+          <div class="beamer-block-body">
+            Cả ba nhánh dùng chung tập kiểm thử, cùng quy ước nhãn BIO, cùng hàm chấm điểm <code>src/common/metrics.py</code> và cùng phương pháp kiểm định Paired Bootstrap (1.000 lần lặp, <code>seed=42</code>) để mọi so sánh đều công bằng và tái lập được.
           </div>
-
-          <div class="callout-cream compact">
-            <strong>Kiểm chứng kỹ thuật:</strong>
-            <ul class="clean-list compact mt-8">
-              <li>Viterbi ràng buộc giảm lỗi chuyển tiếp BIO: <strong>380 → 0 lỗi</strong>.</li>
-              <li><code>tests_bilstm.py</code> kiểm định khớp tuyệt đối với tính vét cạn.</li>
-              <li>Siêu gọn nhẹ: đỉnh bộ nhớ GPU chỉ <strong>125–168 MB VRAM</strong>.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SLIDE 6: ABLATION NHÁNH 1 -->
-    <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-             data-title="Nhánh 1: Thí nghiệm Cắt bỏ & Siêu tham số"
-             data-note="TV1 (~55s): Trên PhoNER_COVID19 mức từ, mô hình BiLSTM thuần chỉ đạt 88,13% Micro-F1. Thêm riêng Char-Encoder tăng 2,55–2,88 điểm, mạnh nhất ở lớp NAME (+21,64 điểm) nhờ nhận diện quy luật viết hoa và hình thái ký tự. Thêm riêng CRF tăng 2,46 điểm, đặc biệt khóa biên thực thể dài ORGANIZATION (+8,21 điểm). Ở cùng số chiều d_c=100, Char-LSTM vượt Char-CNN-100 có ý nghĩa thống kê (+0,45%, p=0,008). Kết hợp cả hai đạt 93,07% Micro-F1 (+4,94%).">
-      <h2 class="slide-title">Nhánh 1: Thí nghiệm Cắt bỏ và Tinh chỉnh Siêu tham số</h2>
-
-      <table class="mau-table dense">
-        <thead>
-          <tr>
-            <th>Cấu hình mô hình (PhoNER_COVID19, Word, <code>seed=42</code>)</th>
-            <th class="num">Dev F1 (%)</th>
-            <th class="num">Test P (%)</th>
-            <th class="num">Test R (%)</th>
-            <th class="num">Micro-F1 (%)</th>
-            <th class="num">Macro-F1 (%)</th>
-            <th class="num">Δ Micro</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>BiLSTM thuần (Softmax, không Char, không CRF)</td>
-            <td class="num">89,05</td><td class="num">86,61</td><td class="num">89,71</td>
-            <td class="num">88,13</td><td class="num">83,00</td><td class="num">—</td>
-          </tr>
-          <tr>
-            <td>BiLSTM + Char-CNN (<span class="math">d<sub>c</sub></span> = 50, bỏ CRF)</td>
-            <td class="num">91,64</td><td class="num">90,23</td><td class="num">91,13</td>
-            <td class="num">90,68</td><td class="num">86,30</td><td class="num">+2,55</td>
-          </tr>
-          <tr>
-            <td>BiLSTM + Char-LSTM (<span class="math">d<sub>c</sub></span> = 100, bỏ CRF)</td>
-            <td class="num">91,88</td><td class="num">90,88</td><td class="num">91,14</td>
-            <td class="num">91,01</td><td class="num">87,29</td><td class="num">+2,88</td>
-          </tr>
-          <tr>
-            <td>BiLSTM + CRF (bỏ CharEncoder)</td>
-            <td class="num">91,70</td><td class="num">91,22</td><td class="num">89,96</td>
-            <td class="num">90,59</td><td class="num">85,23</td><td class="num">+2,46</td>
-          </tr>
-          <tr>
-            <td>BiLSTM + Char-CNN (<span class="math">d<sub>c</sub></span> = 50) + CRF</td>
-            <td class="num">93,66</td><td class="num">93,09</td><td class="num">92,48</td>
-            <td class="num">92,79</td><td class="num">88,92</td><td class="num">+4,66</td>
-          </tr>
-          <tr>
-            <td>BiLSTM + Char-CNN (<span class="math">d<sub>c</sub></span> = 100) + CRF</td>
-            <td class="num">93,52</td><td class="num">92,67</td><td class="num">92,58</td>
-            <td class="num">92,63</td><td class="num">88,81</td><td class="num">+4,50</td>
-          </tr>
-          <tr class="best-row">
-            <td>BiLSTM + Char-LSTM (<span class="math">d<sub>c</sub></span> = 100) + CRF (Tối ưu)</td>
-            <td class="num">93,67</td><td class="num">93,55</td><td class="num">92,59</td>
-            <td class="num text-navy">93,07</td><td class="num text-navy">89,70</td><td class="num text-terra">+4,94</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="grid-3 mt-16">
-        <div class="callout-ice" style="padding: 12px 15px; font-size: 14.8px;">
-          <strong>1. Bổ trợ cộng dồn:</strong> CharEncoder kéo mạnh lớp OOV (<code>NAME</code> +21,64%); CRF khóa biên thực thể dài (<code>ORG</code> +8,21%). Kết hợp tăng <strong>+4,94%</strong> Micro-F1.
-        </div>
-        <div class="callout-cream compact" style="padding: 12px 15px; font-size: 14.8px;">
-          <strong>2. Char-LSTM &gt; Char-CNN:</strong> Ở cùng <span class="math">d<sub>c</sub></span> = 100 + CRF, Char-LSTM vượt <strong>+0,45%</strong> (95% CI [+0,11; +0,77], <em>p</em> = 0,008).
-        </div>
-        <div class="box-neutral" style="padding: 12px 15px; font-size: 14.8px;">
-          <strong>3. Siêu tham số (Dev):</strong> Tinh chỉnh <em>one-factor-at-a-time</em> chốt <span class="math">η</span> = 10<sup>−3</sup>, dropout = 0,5, 2<span class="math">d<sub>h</sub></span> = 256.
-        </div>
-      </div>
-    </section>
-
-    <!-- SLIDE 7: NHÁNH 1 WORD VS SYLLABLE & LỖI -->
-    <section class="slide" data-part="1" data-part-label="Phần 1 · TV1 Nguyễn Quang Vinh"
-             data-title="Nhánh 1: Word vs. Syllable & Phân tích Lỗi"
-             data-note="TV1 (~55s): Khi so sánh mức từ và mức âm tiết, kết quả phụ thuộc chặt vào chất lượng tách từ. Trên VLSP 2016 tách từ chuẩn vàng thủ công, Word vượt mạnh +2,01% Micro-F1 (p<0,001, riêng ORG +5,71%). Trên PhoNER_COVID19 tách từ tự động bằng RDRSegmenter, khi quy về tọa độ ký tự thống nhất, khoảng cách thu hẹp còn +0,28% (p=0,114). Tuy gọn nhẹ, BiLSTM-CRF vẫn gặp hạn chế ở thực thể hiếm (JOB 62,12%) và nhập nhằng ngữ cảnh ORG/LOC (72,9% ca nhầm nhãn) — đó là lý do chuyển sang Nhánh 2 do bạn Khánh trình bày.">
-      <h2 class="slide-title">Nhánh 1: Mức Từ vs. Mức Âm tiết và Giới hạn Mô hình</h2>
-
-      <div class="fig-card mb-12">
-        <img src="../../outputs/figures/bilstm_word_vs_syllable_f1.png"
-             alt="BiLSTM Word vs Syllable F1"
-             data-caption="So sánh F1 tổng thể và theo từng loại thực thể của BiLSTM-CharLSTM-CRF giữa mức từ và mức âm tiết trên PhoNER_COVID19 và VLSP 2016"
-             style="max-height: 315px;" />
-      </div>
-
-      <div class="grid-3">
-        <div class="box-navy" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;">VLSP 2016 (Tách từ vàng)</div>
-          <p class="small-note" style="color: var(--ink);">Word vượt rõ Syllable: <strong>91,82% vs. 89,81%</strong> (<strong>+2,01%</strong>, <em>p</em> &lt; 0,001); riêng lớp <code>ORG</code> tăng +5,71% nhờ biên từ ghép chuẩn.</p>
-        </div>
-        <div class="box-neutral" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;">PhoNER_COVID19 (RDRSegmenter)</div>
-          <p class="small-note" style="color: var(--ink);">Quy về <em>Char-Unified F1</em>: <strong>93,01% vs. 92,73%</strong> (+0,28%, <em>p</em> = 0,114) do tách từ tự động chịu nhiễu trên miền y tế.</p>
-        </div>
-        <div class="box-terra" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;">Giới hạn ⇒ Động lực Nhánh 2</div>
-          <p class="small-note" style="color: var(--ink);">Bỏ sót lớp hiếm (<code>JOB</code> 62,12%) và nhập nhằng <code>ORG ↔ LOC</code> (72,9% ca nhầm PhoNER; 66,0% VLSP) do thiếu tri thức tiền huấn luyện.</p>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         PHẦN 2 — THÀNH VIÊN 2: TẠ DUY KHÁNH
+         PHẦN 1: TỔNG QUAN, THÁCH THỨC, ĐỘ ĐO, DỮ LIỆU & NHÁNH 1 (SLIDE 3 – 11)
          ===================================================================== -->
 
-    <!-- SLIDE 8: SECTION DIVIDER 2 -->
-    <section class="slide divider" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Phần 2: Nhánh 2 — Pretrained PLM (PhoBERT & XLM-R)"
-             data-note="TV2 bắt đầu Phần 2 (~20s): Cảm ơn Vinh. Tiếp nối hạn chế thiếu biểu diễn ngữ nghĩa tiền huấn luyện của Nhánh 1, em là Tạ Duy Khánh trình bày Nhánh 2: tinh chỉnh có kiểm soát PhoBERT-base-v2 và XLM-RoBERTa-base, kiểm định thống kê ma trận 2x2 Word–Syllable và trực quan hóa bản đồ tự chú ý.">
-      <div class="divider-wrap">
-        <div class="divider-num">2.</div>
-        <div class="divider-title">Nhánh 2: Mô hình Ngôn ngữ<br>Tiền huấn luyện (Pretrained PLM)</div>
-        <div class="divider-speaker">Thành viên 2 · Tạ Duy Khánh (MSV: 24022364)</div>
-        <div class="divider-desc">
-          Tinh chỉnh PhoBERT-base-v2 và XLM-RoBERTa-base cho phân loại token BIO: đánh giá gộp tầng ẩn, đối chứng mức từ--âm tiết và phân tích cơ chế tự chú ý.
+    <!-- SLIDE 3: CHUYỂN PHẦN 1 -->
+    <section class="slide divider" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Phần 1: Tổng quan dự án, Dữ liệu và BiLSTM-CharLSTM-CRF">
+      <div class="divider-num">Phần 1</div>
+      <div class="divider-title">Tổng quan dự án, Dữ liệu và Nhánh BiLSTM-CharLSTM-CRF</div>
+      <div class="divider-rule"></div>
+      <div class="divider-desc">
+        Trình bày bài toán nhận dạng thực thể tiếng Việt, các câu hỏi nghiên cứu trung tâm, thách thức ngôn ngữ, ý nghĩa độ đo, quy trình chuẩn hóa dữ liệu và kết quả nhánh học sâu truyền thống làm mốc đối chứng.
+      </div>
+      <div class="divider-topics">
+        Bài toán &amp; Câu hỏi nghiên cứu · Thách thức tiếng Việt · Ý nghĩa độ đo · Dữ liệu &amp; Tiền xử lý · 3 nhóm mô hình · BiLSTM-CharLSTM-CRF
+      </div>
+    </section>
+
+    <!-- SLIDE 4: TỔNG QUAN DỰ ÁN, BÀI TOÁN & CÂU HỎI NGHIÊN CỨU -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Tổng quan dự án, Bài toán NER và Câu hỏi Nghiên cứu">
+      <h2 class="slide-title">Tổng quan dự án, bài toán NER và câu hỏi nghiên cứu</h2>
+      <div class="slide-main">
+        <div class="beamer-exampleblock">
+          <div class="beamer-block-title">Bài toán Nhận dạng Thực thể có Tên (NER) với sơ đồ nhãn BIO</div>
+          <div class="beamer-block-body">
+            Cho một câu tiếng Việt đầu vào, hệ thống gán nhãn từng từ theo quy tắc BIO: <code>B-LOẠI</code> đánh dấu từ bắt đầu (Beginning) của thực thể, <code>I-LOẠI</code> đánh dấu từ tiếp nối bên trong (Inside), và <code>O</code> là từ ngoài thực thể (Outside).
+            <div class="bio-strip">
+              <div class="bio-tok"><span class="bio-w">Bệnh_nhân</span><span class="bio-t">O</span></div>
+              <div class="bio-tok ent-blue"><span class="bio-w">448</span><span class="bio-t">B-PATIENT_ID</span></div>
+              <div class="bio-tok"><span class="bio-w">điều_trị</span><span class="bio-t">O</span></div>
+              <div class="bio-tok"><span class="bio-w">tại</span><span class="bio-t">O</span></div>
+              <div class="bio-tok ent-green"><span class="bio-w">Bệnh_viện</span><span class="bio-t">B-LOCATION</span></div>
+              <div class="bio-tok ent-green"><span class="bio-w">Đà_Nẵng</span><span class="bio-t">I-LOCATION</span></div>
+              <div class="bio-tok"><span class="bio-w">ngày</span><span class="bio-t">O</span></div>
+              <div class="bio-tok ent-red"><span class="bio-w">22/6</span><span class="bio-t">B-DATE</span></div>
+            </div>
+          </div>
         </div>
-        <div class="divider-topics">
-          PhoBERT vs. XLM-R · Căn chỉnh từ phụ -100 · Ablation concat_4 · Ma trận 2×2 &amp; Bootstrap · Pareto VRAM · Attention Map
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Bốn câu hỏi nghiên cứu của dự án</div>
+            <div class="beamer-block-body">
+              <ol class="beamer-enum compact">
+                <li><span class="lead-label">Kiến trúc truyền thống:</span> Đặc trưng ký tự và tầng CRF cải thiện BiLSTM bao nhiêu trên dữ liệu tiếng Việt?</li>
+                <li><span class="lead-label">Đơn vị biểu diễn:</span> Đầu vào mức từ (đã tách từ) hay mức âm tiết (chưa tách từ) tốt hơn trên từng mô hình?</li>
+                <li><span class="lead-label">Hiệu năng và chi phí:</span> Giữa BiLSTM-CRF, PhoBERT, XLM-R và LLM Gemini, mô hình nào phù hợp với từng miền và giới hạn phần cứng?</li>
+                <li><span class="lead-label">Bản chất lỗi:</span> Mỗi nhóm mô hình mắc lỗi kiểu nào và có bổ trợ cho nhau không?</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="beamer-block">
+            <div class="beamer-block-title">Tổng quan thiết kế ba nhánh song song</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Nhánh 1 (Học sâu truyền thống):</span> Huấn luyện BiLSTM-CharLSTM-CRF gọn nhẹ trên dữ liệu gán nhãn.</li>
+                <li><span class="lead-label">Nhánh 2 (Mô hình tiền huấn luyện):</span> Tinh chỉnh PhoBERT-base-v2 và XLM-RoBERTa-base, kết hợp trực quan hóa bản đồ chú ý.</li>
+                <li><span class="lead-label">Nhánh 3 (LLM học trong ngữ cảnh):</span> Gọi Gemini không cập nhật trọng số theo chế độ 0-shot và few-shot (ngẫu nhiên và BM25).</li>
+                <li><span class="lead-label">Tích hợp chung:</span> Dùng chung giao thức dự đoán <code>predict()</code>, phân tích lỗi chéo và ứng dụng web minh họa.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 9: KIẾN TRÚC NHÁNH 2 & CĂN CHỈNH TỪ PHỤ -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Nhánh 2: PhoBERT, XLM-R & Căn chỉnh Từ phụ (-100)"
-             data-note="TV2 (~55s): Hai mô hình đều có 12 tầng encoder, 12 heads, chiều ẩn 768, nhưng khác biệt lớn ở từ điển: PhoBERT 135M tham số dùng Slow BPE 64K học trên tiếng Việt đã tách từ; XLM-R 278M tham số dùng Fast SentencePiece 250K học trực tiếp trên âm tiết thô (riêng bảng nhúng chiếm 192M tham số). Trong tokenizer_utils.py, em thống nhất quy tắc first-subword: chỉ từ phụ đầu tiên của mỗi từ gốc nhận nhãn thật, phần sau và token đặc biệt gán -100 để loại khỏi loss; đồng thời xử lý an toàn 2 ca biên là cắt cụt Lmax=256 và ký tự trắng vô hình \u200b ở câu 01800 của PhoNER.">
-      <h2 class="slide-title">Kiến trúc Nhánh 2 và Căn chỉnh Từ phụ (<code>-100</code>)</h2>
+    <!-- SLIDE 5: TÁCH RIÊNG — THÁCH THỨC CỦA NER TIẾNG VIỆT -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Thách thức đặc thù của NER Tiếng Việt">
+      <h2 class="slide-title">Thách thức đặc thù của NER tiếng Việt</h2>
+      <div class="slide-main">
+        <p class="lead">So với tiếng Anh, nhận dạng thực thể trong tiếng Việt chịu ảnh hưởng mạnh của cấu trúc âm tiết đơn lập, cách viết hoa không đồng nhất và tính phụ thuộc ngữ cảnh cao.</p>
 
-      <div class="grid-2 mb-12">
-        <div class="box-navy">
-          <div class="box-title">PhoBERT-base-v2 (Đơn ngữ · 135,0M tham số)</div>
-          <ul class="clean-list compact">
-            <li>12 tầng, 12 heads, <span class="math">H</span> = 768 · <strong>Slow BPE 64.000 mục</strong>.</li>
-            <li>Tiền huấn luyện trên 140 GB tiếng Việt <strong>đã tách từ</strong> (<code>RDRSegmenter</code>).</li>
-            <li><strong>4 chế độ gộp tầng:</strong> <code>last</code>, <code>concat_4</code> (4<span class="math">H</span> = 3.072), <code>mean_4</code>, <code>weighted</code>.</li>
-          </ul>
-        </div>
-        <div class="box-terra">
-          <div class="box-title">XLM-RoBERTa-base (Đa ngữ · 278,1M tham số)</div>
-          <ul class="clean-list compact">
-            <li>12 tầng, 12 heads, <span class="math">H</span> = 768 · <strong>Fast SentencePiece 250.002 mục</strong> (192M bảng nhúng).</li>
-            <li>Tiền huấn luyện trên 2,5 TB CommonCrawl (137 GB tiếng Việt <strong>âm tiết thô</strong>).</li>
-            <li><strong>Tối ưu chung:</strong> <code>AdamW</code> (<span class="math">η</span><sub>enc</sub> = 2·10<sup>−5</sup>, <span class="math">η</span><sub>cls</sub> = 10<sup>−4</sup>), <code>batch=32</code>, AMP FP16, RTX 4060 8 GB.</li>
-          </ul>
-        </div>
-      </div>
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">1. Ranh giới từ không trùng với khoảng trắng</div>
+            <div class="beamer-block-body">
+              Khoảng trắng trong tiếng Việt phân tách âm tiết chứ không phân tách từ ghép. Một thực thể có thể ghép từ nhiều âm tiết liền nhau như <code>nhà_hàng Chân_trời_góc_bể</code> hoặc <code>chi_hội bảo_trợ bệnh_nhân nghèo Thiện_Nhân</code>. Nếu tách từ sai, mô hình dễ cắt thiếu hoặc kéo dài thừa ranh giới thực thể.
+            </div>
+          </div>
 
-      <p class="small-note fw-700 text-navy mb-8">Quy tắc căn chỉnh thống nhất cho cả Slow &amp; Fast Tokenizer (<code>tokenizer_utils.py</code>):</p>
-      <table class="mau-table dense mb-12">
-        <thead>
-          <tr>
-            <th>Chuỗi từ phụ</th>
-            <th class="ctr"><code>&lt;s&gt;</code></th>
-            <th class="ctr"><code>Bệnh_viện</code></th>
-            <th class="ctr"><code>Đà_@@</code></th>
-            <th class="ctr"><code>Nẵng</code></th>
-            <th class="ctr"><code>tiếp_nhận</code></th>
-            <th class="ctr"><code>&lt;/s&gt;</code></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong><code>word_id</code></strong></td>
-            <td class="ctr"><code>None</code></td><td class="ctr"><code>0</code></td><td class="ctr"><code>1</code></td><td class="ctr"><code>1</code></td><td class="ctr"><code>2</code></td><td class="ctr"><code>None</code></td>
-          </tr>
-          <tr>
-            <td><strong>Nhãn tính Loss</strong></td>
-            <td class="ctr" style="color: var(--muted);"><code>-100</code></td>
-            <td class="ctr fw-700 text-navy"><code>B-LOC</code></td>
-            <td class="ctr fw-700 text-navy"><code>I-LOC</code></td>
-            <td class="ctr" style="color: var(--muted);"><code>-100</code></td>
-            <td class="ctr fw-700"><code>O</code></td>
-            <td class="ctr" style="color: var(--muted);"><code>-100</code></td>
-          </tr>
-          <tr>
-            <td><strong>Phục hồi 1–1</strong></td>
-            <td class="ctr"><em>bỏ qua</em></td><td class="ctr"><code>B-LOC</code></td><td class="ctr"><code>I-LOC</code></td><td class="ctr"><em>bỏ qua</em></td><td class="ctr"><code>O</code></td><td class="ctr"><em>bỏ qua</em></td>
-          </tr>
-        </tbody>
-      </table>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">2. Thực thể ngoài từ điển (OOV) liên tục xuất hiện</div>
+            <div class="beamer-block-body">
+              Văn bản tin tức và dịch tễ thường xuyên chứa tên riêng nước ngoài (<em>Kim Ju Deok</em>), mã bệnh nhân, số hiệu chuyến bay hoặc biển số xe có ký tự đặc biệt như <code>47B - 023.15</code>. Các từ này hiếm khi có trong từ điển huấn luyện nên mô hình chỉ dựa vào từ vựng cố định rất dễ bỏ sót.
+            </div>
+          </div>
 
-      <div class="callout-ice" style="padding: 11px 18px; font-size: 15px;">
-        <strong>Xử lý ca biên &amp; Demo:</strong> Tự động gán <code>O</code> cho token bị cắt cụt (<em>L</em><sub>max</sub> = 256) và ký tự trắng vô hình <code>\u200b</code> (gặp tại <code>phoner_test_01800</code>); khi suy luận demo (<code>predictor.py</code>) dùng <strong>cửa sổ trượt <code>overlap=16</code></strong> để không mất thực thể ở câu dài.
-      </div>
-    </section>
+          <div class="beamer-block">
+            <div class="beamer-block-title">3. Nhập nhằng vai trò ngữ cảnh giữa các loại thực thể</div>
+            <div class="beamer-block-body">
+              Cùng một cụm từ bề mặt có thể thuộc hai loại thực thể khác nhau tùy động từ đi kèm. Ví dụ trong PhoNER_COVID19, cụm <em>Bệnh_viện Bệnh nhiệt_đới</em> được gán <code>LOCATION</code> tới 193 lần khi chỉ nơi điều trị, nhưng lại mang nhãn <code>ORGANIZATION</code> 41 lần khi đóng vai trò đơn vị công bố hay chuyển viện.
+            </div>
+          </div>
 
-    <!-- SLIDE 10: ABLATION VLSP 2016 -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Nhánh 2: Thí nghiệm Cắt bỏ trên VLSP 2016"
-             data-note="TV2 (~55s): Kết quả thí nghiệm cắt bỏ 6 cấu hình trên tập kiểm thử VLSP 2016 (1.872 câu, 1.804 thực thể). Nếu đóng băng toàn bộ encoder (exp03) trong cùng ngân sách 4 epoch, Micro-F1 chỉ đạt 19,69% (ORG và MISC bằng 0%) — khẳng định bắt buộc phải tinh chỉnh encoder cho biên BIO. Đóng băng riêng tầng nhúng (exp05) cắt giảm 47% thời gian (222s) và giữ 93,96% Micro-F1. Cao nhất là ghép 4 tầng ẩn cuối concat_4 (exp10), đạt đỉnh 94,74% Micro-F1 và 91,14% Macro-F1 — riêng lớp hiếm MISC nhảy vọt +4,05% (86,57% lên 90,62%) trong khi chỉ tốn thêm 77 MB VRAM.">
-      <h2 class="slide-title">Nhánh 2: Thí nghiệm Cắt bỏ trên VLSP 2016</h2>
-
-      <div class="fig-card mb-12">
-        <img src="../../outputs/figures/tv2_draft/tv2_ablation_overview.png"
-             alt="TV2 Ablation Overview VLSP 2016"
-             data-caption="Tổng quan 6 cấu hình cắt bỏ trên VLSP 2016 (Micro/Macro-F1 và chi tiết F1 theo 4 loại thực thể)"
-             style="max-height: 335px;" />
-      </div>
-
-      <div class="grid-3">
-        <div class="box-terra" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;">Đóng băng thân (<code>exp03</code>)</div>
-          <p class="small-note" style="color: var(--ink);">Chỉ đạt <strong>19,69%</strong> Micro-F1 (cận dưới 4 epoch; <code>ORG/MISC</code> = 0%) ⇒ biểu diễn MLM gốc chưa tách rạch ròi biên BIO.</p>
-        </div>
-        <div class="box-neutral" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;">Đóng băng Emb (<code>exp05</code>) &amp; Cosine</div>
-          <p class="small-note" style="color: var(--ink);"><code>exp05</code> giảm <strong>47% thời gian</strong> (222s vs. 420s), giữ 93,96% Micro-F1. Lịch <code>cosine</code> (94,17%) tương đương <code>linear</code> (94,21%).</p>
-        </div>
-        <div class="box-navy" style="padding: 12px 15px;">
-          <div class="box-title" style="font-size: 15.5px;"><code>concat_4</code> (<code>exp10</code>) — Đỉnh VLSP</div>
-          <p class="small-note" style="color: var(--ink);">Đạt <strong>94,74% Micro</strong> (+0,53%) &amp; <strong>91,14% Macro</strong> (+1,38%), lớp <code>MISC</code> vọt <strong>+4,05%</strong>, chỉ thêm +20,7K tham số &amp; +77 MB VRAM.</p>
+          <div class="beamer-block">
+            <div class="beamer-block-title">4. Lệch phân bố nhãn nặng và các lớp thực thể hiếm</div>
+            <div class="beamer-block-body">
+              Phần lớn token trong câu thuộc nhãn ngoài thực thể <code>O</code> (chiếm 74,17% trên PhoNER và tới 93,33% trên VLSP 2016). Một số nhóm như nghề nghiệp (<code>JOB</code>) hay thực thể hỗn hợp (<code>MISC</code>) có số lượng mẫu rất ít và cách diễn đạt đa dạng, dễ bị chìm nếu chỉ nhìn vào độ chính xác chung.
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 11: MA TRẬN 2x2 & BOOTSTRAP FOREST PLOT -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Ma trận 2×2 Word–Syllable & Kiểm định Bootstrap"
-             data-note="TV2 (~60s): Để kiểm chứng khách quan ảnh hưởng của mức từ so với mức âm tiết, em chạy ma trận đối chứng 2x2 và kiểm định Paired Bootstrap 1.000 lần lặp ở biểu đồ rừng bên dưới. Chỉ duy nhất cặp PhoBERT Word so với Syllable nằm trọn bên phải đường 0 (+1,55% VLSP và +1,05% PhoNER, đều p<0,001), chứng minh PhoBERT phụ thuộc mạnh vào bước tách từ. Ngược lại, XLM-R ổn định F1 giữa hai mức (p=0,234 và 0,150). Giữa PhoBERT Word và XLM-R Syllable, chênh lệch Micro-F1 chưa có ý nghĩa thống kê, nhưng sự khác biệt bộc lộ rất mạnh khi phân rã 14 lớp thực thể và chi phí VRAM.">
-      <h2 class="slide-title">Ma trận 2×2 Mức Từ–Âm tiết &amp; Paired Bootstrap</h2>
+    <!-- SLIDE 6: TÁCH RIÊNG — Ý NGHĨA CÁC ĐỘ ĐO ĐÁNH GIÁ VÀ KIỂM ĐỊNH -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Ý nghĩa các Độ đo Đánh giá và Kiểm định Thống kê">
+      <h2 class="slide-title">Ý nghĩa các độ đo đánh giá và kiểm định thống kê</h2>
+      <div class="slide-main">
+        <div class="beamer-block">
+          <div class="beamer-block-title">Tiêu chuẩn chấm điểm khớp chính xác cấp thực thể (Exact Entity-level Match)</div>
+          <div class="beamer-block-body">
+            Một thực thể dự đoán chỉ được tính là đúng (True Positive, <span class="math">TP</span>) khi khớp đồng thời cả vị trí bắt đầu, vị trí kết thúc và loại nhãn với đáp án chuẩn. Mọi trường hợp lệch biên một từ hoặc đúng biên nhưng sai loại đều bị tính là lỗi (vừa tạo False Positive <span class="math">FP</span>, vừa tạo False Negative <span class="math">FN</span>).
+            <div class="math-display">
+              <span class="math">Precision</span> = <span class="math">TP</span> / (<span class="math">TP</span> + <span class="math">FP</span>), &nbsp;&nbsp;&nbsp;&nbsp;
+              <span class="math">Recall</span> = <span class="math">TP</span> / (<span class="math">TP</span> + <span class="math">FN</span>), &nbsp;&nbsp;&nbsp;&nbsp;
+              <span class="math">F</span><sub>1</sub> = 2 · (<span class="math">P</span> · <span class="math">R</span>) / (<span class="math">P</span> + <span class="math">R</span>)
+            </div>
+          </div>
+        </div>
 
-      <div class="grid-split-52-48 mb-8">
-        <table class="mau-table ultra-dense">
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Precision và Recall nói lên điều gì?</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Precision (Độ chính xác):</span> Trong các thực thể mô hình trích ra, có bao nhiêu phần trăm là đúng. Precision thấp chứng tỏ mô hình hay gán thừa.</li>
+                <li><span class="lead-label">Recall (Độ phủ):</span> Trong tổng số thực thể thật có trong văn bản, mô hình tìm lại được bao nhiêu phần trăm. Recall thấp chứng tỏ mô hình hay bỏ sót.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Vì sao cần cả Micro-F1 lẫn Macro-F1?</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Micro-F1:</span> Cộng gộp toàn bộ <span class="math">TP</span>, <span class="math">FP</span>, <span class="math">FN</span> của mọi lớp rồi mới tính F1. Chỉ số này phản ánh hiệu năng tổng thể nhưng bị chi phối bởi các lớp đông mẫu.</li>
+                <li><span class="lead-label">Macro-F1:</span> Tính F1 riêng từng lớp rồi lấy trung bình đều. Chỉ số này phát hiện ngay mô hình đang yếu ở các lớp hiếm như <code>JOB</code> hay <code>MISC</code>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="beamer-block">
+            <div class="beamer-block-title">Kiểm định Paired Bootstrap &amp; p-value</div>
+            <div class="beamer-block-body">
+              Khi hai mô hình chỉ chênh nhau 0,3–0,7 điểm F1, chênh lệch đó có thể do ngẫu nhiên trên tập kiểm thử. Nhóm lấy mẫu lại có hoàn lại 1.000 lần trên cùng danh sách câu kiểm thử (<code>seed=42</code>) để tính khoảng tin cậy 95%. Chênh lệch chỉ được kết luận có ý nghĩa thống kê khi <em>p</em> &lt; 0,05 (khoảng tin cậy không chứa 0).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: DỮ LIỆU, ĐẶC ĐIỂM DỮ LIỆU & TIỀN XỬ LÝ -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Dữ liệu, Đặc điểm Dữ liệu và Quy trình Tiền xử lý">
+      <h2 class="slide-title">Dữ liệu, đặc điểm dữ liệu và quy trình tiền xử lý</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/group_slides/fig_dataset_overview.png"
+               alt="Tổng quan hai bộ dữ liệu VLSP 2016 và PhoNER_COVID19"
+               data-caption="So sánh số câu, mật độ thực thể và độ mất cân bằng nhãn O giữa VLSP 2016 và PhoNER_COVID19"
+               style="max-height: 330px;" />
+        </div>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đặc điểm đối lập giữa hai bộ dữ liệu chuẩn</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">VLSP 2016 (miền báo chí, 4 lớp):</span> Có 13.486 câu huấn luyện, 1.500 câu Dev và 1.872 câu Test; thực thể thưa (0,96 thực thể/câu, 93,33% nhãn <code>O</code>) và bản mức từ được tách thủ công chuẩn vàng.</li>
+                <li><span class="lead-label">PhoNER_COVID19 (miền dịch tễ, 10 lớp):</span> Có 5.027 câu huấn luyện, 2.000 câu Dev và 3.000 câu Test; mật độ thực thể dày gấp 4 lần (3,91 thực thể/câu) và bản mức từ tách tự động bằng <code>RDRSegmenter</code>.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Quy trình tiền xử lý thống nhất (process_vlsp.py)</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Chuẩn hóa JSONL chung:</span> Chuyển cả hai tập về cùng cấu trúc <code>{id, tokens, tags}</code> với 9 nhãn BIO (VLSP) và 21 nhãn BIO (PhoNER); chia Train/Dev VLSP cố định theo <code>seed=42</code>.</li>
+                <li><span class="lead-label">Ánh xạ 1–1 Word ↔ Syllable:</span> Tách từ ghép có dấu gạch dưới sang âm tiết bảo toàn đúng nhãn BIO (<code>B-X → B-X, I-X...</code>), giữ nguyên thứ tự ID câu và xử lý ký tự trắng vô hình <code>\u200b</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: TỔNG QUAN 3 NHÓM MÔ HÌNH — NGUYÊN LÝ, ƯU & NHƯỢC ĐIỂM -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Tổng quan 3 Nhóm Mô hình: Nguyên lý, Ưu điểm và Nhược điểm">
+      <h2 class="slide-title">Tổng quan ba nhóm mô hình: nguyên lý, ưu điểm và nhược điểm</h2>
+      <div class="slide-main">
+        <table class="beamer-table">
           <thead>
             <tr>
-              <th>Tập</th>
-              <th>Mô hình (<code>last</code>)</th>
-              <th>Mức</th>
-              <th class="num">Micro</th>
-              <th class="num">Macro</th>
-              <th class="num">Fert.</th>
+              <th style="width: 19%;">Nhóm mô hình</th>
+              <th style="width: 27%;">Nguyên lý hoạt động</th>
+              <th style="width: 27%;">Ưu điểm chính</th>
+              <th style="width: 27%;">Nhược điểm chính</th>
             </tr>
           </thead>
           <tbody>
-            <tr class="best-row">
-              <td>VLSP</td><td>PhoBERT (<code>exp01</code>)</td><td>Word</td><td class="num text-navy">94,21</td><td class="num text-navy">89,76</td><td class="num">1,04×</td>
+            <tr>
+              <td>BiLSTM-CharLSTM-CRF<br><span class="small-note muted">(Nhánh 1)</span></td>
+              <td>Học vector từ kết hợp đặc trưng ký tự, mã hóa ngữ cảnh hai chiều bằng mạng hồi quy BiLSTM và giải mã chuỗi tối ưu bằng tầng CRF.</td>
+              <td>Rất nhẹ bộ nhớ (dưới 170 MB VRAM), huấn luyện nhanh, giải mã Viterbi ràng buộc BIO đảm bảo 0 lỗi chuyển tiếp nhãn.</td>
+              <td>Không có tri thức tiền huấn luyện nên dễ bỏ sót các thực thể dài, lớp hiếm (<code>JOB</code>), tên mới OOV và nhập nhằng ngữ cảnh.</td>
             </tr>
             <tr>
-              <td>VLSP</td><td>PhoBERT (<code>exp13</code>)</td><td>Syl</td><td class="num">92,66</td><td class="num">86,78</td><td class="num">1,02×</td>
+              <td>Pretrained PLM<br><span class="small-note muted">(PhoBERT &amp; XLM-R, Nhánh 2)</span></td>
+              <td>Tinh chỉnh mô hình Transformer 12 tầng đã được tiền huấn luyện trên hàng trăm GB văn bản để phân loại nhãn BIO cho từng token.</td>
+              <td>Đạt độ chính xác cao nhất trên cả hai bộ dữ liệu, hiểu sâu ngữ cảnh dài và xử lý tốt nhiều tên riêng, cấu trúc câu phức tạp.</td>
+              <td>Tiêu thụ nhiều VRAM (4,5–10,5 GB) và thời gian huấn luyện; cần xử lý căn chỉnh từ phụ; lớp Softmax chưa có ràng buộc CRF.</td>
             </tr>
             <tr>
-              <td>VLSP</td><td>XLM-R (<code>exp02</code>)</td><td>Syl</td><td class="num">93,47</td><td class="num">89,25</td><td class="num">1,18×</td>
-            </tr>
-            <tr>
-              <td>VLSP</td><td>XLM-R (<code>exp14</code>)</td><td>Word</td><td class="num">92,95</td><td class="num">88,53</td><td class="num">1,77×</td>
-            </tr>
-            <tr>
-              <td>PhoNER</td><td>PhoBERT (<code>exp15</code>)</td><td>Word</td><td class="num">93,81</td><td class="num">89,05</td><td class="num">1,06×</td>
-            </tr>
-            <tr>
-              <td>PhoNER</td><td>PhoBERT (<code>exp16</code>)</td><td>Syl</td><td class="num">92,76</td><td class="num">86,14</td><td class="num">1,04×</td>
-            </tr>
-            <tr class="best-row">
-              <td>PhoNER</td><td>XLM-R (<code>exp17</code>)</td><td>Syl</td><td class="num text-navy">94,11</td><td class="num text-navy">91,45</td><td class="num">1,19×</td>
-            </tr>
-            <tr>
-              <td>PhoNER</td><td>XLM-R (<code>exp18</code>)*</td><td>Word</td><td class="num">93,86</td><td class="num">91,04</td><td class="num text-terra fw-700">2,04×</td>
+              <td>LLM Few-shot<br><span class="small-note muted">(Gemini, Nhánh 3)</span></td>
+              <td>Gán nhãn trực tiếp bằng câu lệnh mô tả nhãn và một vài câu ví dụ đưa vào ngữ cảnh mà không cần cập nhật trọng số mô hình.</td>
+              <td>Không cần GPU và không cần tập dữ liệu huấn luyện lớn; linh hoạt khi mở rộng sang loại thực thể mới chỉ bằng sửa câu lệnh.</td>
+              <td>Độ trễ suy luận cao (1,7–2,5 giây/câu), phụ thuộc dịch vụ API và dễ dự đoán thừa hoặc lệch biên khi quy ước nhãn đặc thù.</td>
             </tr>
           </tbody>
         </table>
 
-        <div style="display: flex; flex-direction: column; gap: 9px;">
-          <div class="callout-ice" style="padding: 11px 15px; font-size: 14.8px;">
-            <strong>1. PhoBERT phụ thuộc mạnh vào tách từ (<em>p</em> &lt; 0,001):</strong> Chuyển sang âm tiết giảm có ý nghĩa thống kê <strong>−1,55%</strong> (VLSP) &amp; <strong>−1,05%</strong> (PhoNER); Macro-F1 tụt gần 3 điểm.
+        <div class="beamer-block">
+          <div class="beamer-block-title">Mục tiêu đối chiếu giữa ba nhóm mô hình</div>
+          <div class="beamer-block-body">
+            Thay vì tìm một mô hình tối ưu duy nhất cho mọi hoàn cảnh, dự án đặt cả ba hướng tiếp cận trên cùng thước đo để lượng hóa rõ sự đánh đổi giữa độ chính xác (Micro-F1, Macro-F1), chi phí tính toán (VRAM, thời gian chạy) và yêu cầu dữ liệu huấn luyện.
           </div>
-          <div class="callout-cream compact" style="padding: 11px 15px; font-size: 14.8px;">
-            <strong>2. XLM-R ổn định F1 giữa 2 mức (<em>p</em> ≥ 0,15):</strong> Chênh lệch +0,52% (VLSP) &amp; +0,24% (PhoNER) không có ý nghĩa thống kê.
-          </div>
-          <div class="box-neutral" style="padding: 10px 14px; font-size: 14.5px;">
-            <strong>3. Liên mô hình:</strong> Micro-F1 giữa PhoBERT Word &amp; XLM-R Syl chưa đạt <em>p</em> &lt; 0,05 (<em>p</em> = 0,140 và 0,116), phản ánh tác động tổng hợp của từ điển + dữ liệu + đơn vị biểu diễn.
-          </div>
-        </div>
-      </div>
-
-      <div class="fig-card">
-        <img src="../../outputs/figures/tv2_draft/tv2_bootstrap_forest.png"
-             alt="Paired Bootstrap Forest Plot"
-             data-caption="Biểu đồ rừng kiểm định Paired Bootstrap 95% CI (1.000 lần lặp, seed=42) cho 6 cặp đối chứng Nhánh 2"
-             style="max-height: 220px;" />
-      </div>
-    </section>
-
-    <!-- SLIDE 12: HEATMAP 14 LOẠI THỰC THỂ -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Hiệu năng Chi tiết trên 14 Loại Thực thể"
-             data-note="TV2 (~50s): Bản đồ nhiệt này cho thấy sự dịch chuyển ưu thế theo miền rất rõ. Trên miền báo chí VLSP 2016 bên trái, PhoBERT concat_4 thắng tuyệt đối 4/4 lớp. Trên miền y tế PhoNER_COVID19 bên phải, XLM-R mức âm tiết dẫn trước +2,40% Macro-F1 (91,45% so với 89,05%) nhờ vượt trội các lớp giàu ký hiệu và đa dạng biến thể như JOB (67,6% vs. 50,3%), NAME (94,2% vs. 89,4%) và TRANSPORTATION (95,1%). Ngược lại, ép PhoBERT sang âm tiết khiến TRANSPORTATION sụt từ 92,9% xuống chỉ còn 68,7%.">
-      <h2 class="slide-title">Phân rã Hiệu năng 14 Loại Thực thể theo Miền Dữ liệu</h2>
-
-      <div class="fig-card mb-12">
-        <img src="../../outputs/figures/tv2_draft/tv2_per_entity_heatmap.png"
-             alt="Per-Entity F1 Heatmap across VLSP and PhoNER"
-             data-caption="Bản đồ nhiệt F1 (%) trên 4 loại thực thể VLSP 2016 và 10 loại thực thể PhoNER_COVID19"
-             style="max-height: 375px;" />
-      </div>
-
-      <div class="grid-2">
-        <div class="callout-ice" style="padding: 12px 16px; font-size: 15.2px;">
-          <strong>Miền báo chí (VLSP 2016):</strong> <code>PhoBERT concat_4</code> đứng đầu cả 4/4 lớp (<code>PER</code> 97,88%, <code>LOC</code> 94,22%, <code>MISC</code> 90,62%, <code>ORG</code> 81,82%) nhờ khớp cấu trúc từ ghép báo chí.
-        </div>
-        <div class="callout-cream compact" style="padding: 12px 16px; font-size: 15.2px;">
-          <strong>Miền dịch tễ (PhoNER_COVID19):</strong> <code>XLM-R (Syl)</code> vượt <strong>+2,40% Macro-F1</strong> nhờ <code>JOB</code> (67,6% vs. 50,3%), <code>NAME</code> (94,2% vs. 89,4%) và <code>TRANSPORT.</code> (95,1%).
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 13: ĐÁNH ĐỔI PARETO (RUNTIME, VRAM, FERTILITY) -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Đánh đổi Tài nguyên Pareto (Runtime, VRAM & Fertility)"
-             data-note="TV2 (~45s): Xét hiệu quả triển khai trên GPU phổ thông RTX 4060 Laptop 8 GB VRAM, PhoBERT chiếm trọn biên tối ưu Pareto góc trên bên trái: nhanh hơn XLM-R từ 3,5 đến 4,9 lần và nhẹ VRAM hơn 38–43%, nằm gọn dưới ngưỡng 8 GB. Ngược lại, khi đưa văn bản có dấu gạch dưới vào SentencePiece của XLM-R, từ ghép bị băm vụn khiến fertility vọt lên 2,04x (độ dài trung bình 60,2 subwords), đẩy thời gian chạy lên gần 60 phút và gây cắt cụt 2 câu kiểm thử — vì vậy tuyệt đối chỉ nên dùng mức âm tiết cho XLM-R.">
-      <h2 class="slide-title">Đánh đổi Hiệu năng – Tài nguyên (Pareto Runtime &amp; VRAM)</h2>
+    <!-- SLIDE 9: NHÁNH 1 — KIẾN TRÚC BILSTM-CHARLSTM-CRF & GIẢI THÍCH THAM SỐ -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Nhánh 1: Kiến trúc BiLSTM-CharLSTM-CRF và Giải thích Tham số">
+      <h2 class="slide-title">Nhánh 1: Kiến trúc BiLSTM-CharLSTM-CRF và giải thích tham số</h2>
+      <div class="slide-main">
+        <div class="grid-split-56-44" style="flex: 1;">
+          <div class="fig-wrap">
+            <svg viewBox="0 0 640 430" width="100%" style="max-height: 515px; display: block;" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Segoe UI, Arial, sans-serif">
+              <defs>
+                <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#262686"/>
+                </marker>
+              </defs>
+              <rect x="28" y="10" width="125" height="36" rx="2" fill="#f5f5f5" stroke="#555555" stroke-width="1.2"/>
+              <text x="90.5" y="33" text-anchor="middle" font-size="13.5" fill="#111111">O</text>
+              <rect x="178" y="10" width="140" height="36" rx="2" fill="#eaf4ea" stroke="#006000" stroke-width="1.5"/>
+              <text x="248" y="33" text-anchor="middle" font-size="13" fill="#006000">B-PATIENT_ID</text>
+              <rect x="342" y="10" width="115" height="36" rx="2" fill="#f5f5f5" stroke="#555555" stroke-width="1.2"/>
+              <text x="399.5" y="33" text-anchor="middle" font-size="13.5" fill="#111111">O</text>
+              <rect x="480" y="10" width="132" height="36" rx="2" fill="#eaf4ea" stroke="#006000" stroke-width="1.5"/>
+              <text x="546" y="33" text-anchor="middle" font-size="13" fill="#006000">B-LOCATION</text>
 
-      <div class="fig-card">
-        <img src="../../outputs/figures/tv2_draft/tv2_pareto_efficiency.png"
-             alt="Pareto Efficiency Runtime and VRAM"
-             data-caption="Mặt phẳng đánh đổi Pareto giữa Test Micro-F1 với Thời gian huấn luyện (phút) và Peak GPU VRAM (GB)"
-             style="max-height: 365px;" />
-      </div>
+              <line x1="90.5" y1="74" x2="90.5" y2="50" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <line x1="248" y1="74" x2="248" y2="50" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <line x1="399.5" y1="74" x2="399.5" y2="50" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <line x1="546" y1="74" x2="546" y2="50" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
 
-      <div class="kpi-strip">
-        <div class="kpi-item navy">
-          <div class="kpi-val">3,5 – 4,9×</div>
-          <div class="kpi-lbl"><strong>PhoBERT nhanh hơn XLM-R</strong> ở mức chuẩn (419s vs. 1.480s VLSP; 327s vs. 1.599s PhoNER).</div>
-        </div>
-        <div class="kpi-item navy">
-          <div class="kpi-val">−38 đến −43%</div>
-          <div class="kpi-lbl"><strong>Tiết kiệm Peak VRAM</strong>: PhoBERT 4,5–5,9 GB (gọn trong 8 GB) vs. XLM-R 7,2–10,4 GB.</div>
-        </div>
-        <div class="kpi-item">
-          <div class="kpi-val">2,04× Fertility</div>
-          <div class="kpi-lbl"><strong>XLM-R Word băm dấu <code>_</code>:</strong> thời gian vọt 3.577s (~60 phút), cắt cụt 2 câu (18 token) ⇒ luôn dùng Syllable.</div>
+              <rect x="28" y="74" width="584" height="54" rx="2" fill="#f9eaea" stroke="#b30000" stroke-width="1.6"/>
+              <text x="320" y="97" text-anchor="middle" font-size="14.5" font-weight="700" fill="#b30000">Tầng giải mã chuỗi Linear-chain CRF (crf.py)</text>
+              <text x="320" y="117" text-anchor="middle" font-size="12.5" fill="#111111">Ma trận chuyển tiếp A · Huấn luyện Forward Log-Sum-Exp · Giải mã Viterbi ràng buộc BIO</text>
+
+              <line x1="320" y1="150" x2="320" y2="132" stroke="#262686" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+              <rect x="78" y="150" width="484" height="42" rx="2" fill="#f5f5f5" stroke="#262686" stroke-width="1.3"/>
+              <text x="320" y="176" text-anchor="middle" font-size="13.5" fill="#111111">Output Dropout (p = 0,5) → Chiếu tuyến tính (256 → |Y|) → Điểm phát xạ P</text>
+
+              <line x1="320" y1="214" x2="320" y2="196" stroke="#262686" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+              <rect x="28" y="214" width="584" height="54" rx="2" fill="#eeeef8" stroke="#262686" stroke-width="1.6"/>
+              <text x="320" y="237" text-anchor="middle" font-size="14.5" font-weight="700" fill="#262686">Bộ mã hóa ngữ cảnh BiLSTM hai chiều (model.py · 256 chiều ẩn)</text>
+              <text x="320" y="257" text-anchor="middle" font-size="12.5" fill="#111111">Đọc câu từ trái sang phải (128d) và phải sang trái (128d) bằng pack_padded_sequence</text>
+
+              <line x1="320" y1="288" x2="320" y2="272" stroke="#262686" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+              <rect x="145" y="288" width="350" height="32" rx="2" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+              <text x="320" y="309" text-anchor="middle" font-size="13" fill="#111111">Ghép [e_word ; e_char] (200d) → Input Dropout (p = 0,5)</text>
+
+              <line x1="168" y1="336" x2="265" y2="322" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+              <line x1="472" y1="336" x2="375" y2="322" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+
+              <rect x="28" y="336" width="276" height="52" rx="2" fill="#eaf4ea" stroke="#006000" stroke-width="1.5"/>
+              <text x="166" y="357" text-anchor="middle" font-size="13.5" font-weight="700" fill="#006000">Word Embedding (100 chiều)</text>
+              <text x="166" y="376" text-anchor="middle" font-size="12" fill="#111111">Giữ phân biệt chữ hoa/thường cho tên riêng</text>
+
+              <rect x="336" y="336" width="276" height="52" rx="2" fill="#eeeef8" stroke="#262686" stroke-width="1.5"/>
+              <text x="474" y="357" text-anchor="middle" font-size="13.5" font-weight="700" fill="#262686">Char-BiLSTM (d_c = 100 chiều)</text>
+              <text x="474" y="376" text-anchor="middle" font-size="12" fill="#111111">Học hình thái ký tự, chữ số cho từ OOV</text>
+
+              <text x="320" y="416" text-anchor="middle" font-size="13.5" fill="#444444">Chuỗi đầu vào ví dụ: “Bệnh_nhân” · “18” · “tại” · “Hà_Nội”</text>
+            </svg>
+            <div class="fig-caption">Sơ đồ kiến trúc các tầng xử lý trong mô hình BiLSTM-CharLSTM-CRF</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 14px; justify-content: space-between;">
+            <div class="beamer-block" style="flex: 1;">
+              <div class="beamer-block-title">Giải thích vai trò các tham số và thành phần</div>
+              <div class="beamer-block-body">
+                <ul class="beamer-list compact">
+                  <li><span class="lead-label">Char-BiLSTM (<span class="math">d<sub>c</sub></span> = 100):</span> Đọc từng ký tự trong từ để nhận diện quy luật viết hoa, chữ số và gạch nối — đặc biệt hiệu quả với tên riêng mới và mã bệnh nhân.</li>
+                  <li><span class="lead-label">BiLSTM (2<span class="math">d<sub>h</sub></span> = 256) và Dropout (0,5):</span> Mã hóa ngữ cảnh hai chiều; Dropout tắt ngẫu nhiên 50% kết nối khi huấn luyện để tránh quá khớp.</li>
+                  <li><span class="lead-label">Tầng CRF và Viterbi:</span> Học điểm chuyển tiếp giữa hai nhãn liên tiếp (cấm chuyển tiếp vô lý như <code>O → I-LOC</code>) để tìm chuỗi nhãn tối ưu toàn câu.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="beamer-exampleblock">
+              <div class="beamer-block-title">Tác động kỹ thuật đo được</div>
+              <div class="beamer-block-body">
+                Giải mã Viterbi ràng buộc BIO giảm số lỗi chuyển tiếp bất hợp lệ từ 380 xuống 0. Mức bộ nhớ tiêu thụ khi huấn luyện chỉ từ 125 đến 168 MB VRAM (tốc độ học tối ưu trên tập Dev là <span class="math">η</span> = 10<sup>−3</sup>).
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 14: ATTENTION VISUALIZATION & PHI NHÂN QUẢ -->
-    <section class="slide" data-part="2" data-part-label="Phần 2 · TV2 Tạ Duy Khánh"
-             data-title="Bản đồ Chú ý (Attention Map) & Ranh giới Diễn giải"
-             data-note="TV2 kết thúc Phần 2 (~60s): Cuối cùng, mô-đun attention_viz.py trích xuất và quy đổi bản đồ chú ý từ phụ về mức từ theo quy tắc Key=sum, Query=mean. Bên trái trên câu VLSP 00627, ta thấy sự hội tụ rõ qua các tầng: entropy giảm từ 2,42 xuống 1,45 nats ở L8 khi nối cụm danh từ liền kề, đến L12 đường chéo tăng gấp đôi (0,39) và các head chuyên biệt hóa (Head 4 nối Ly -> Uyên). Tuy nhiên, bên phải trên câu PhoNER 00277 nơi cả hai mô hình dự đoán đúng 100% cả 5 thực thể, PhoBERT L12 lại đổ 43% trọng số vào token đặc biệt và 56–74% phần còn lại vào dấu chấm cuối câu (no-op delimiter sink, Clark et al., 2019). Điều này khẳng định nguyên tắc: không diễn giải attention như lời giải thích nhân quả. Em xin chuyển sang Phần 3 do bạn Hiển trình bày.">
-      <h2 class="slide-title">Trực quan hóa Bản đồ Chú ý và Ranh giới Diễn giải</h2>
-
-      <div style="display: grid; grid-template-columns: 1fr 1.82fr; gap: 16px; align-items: stretch; margin-bottom: 12px;">
-        <div class="fig-card">
-          <img src="../../outputs/figures/attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png"
-               alt="PhoBERT Layer Evolution L1 to L12"
-               data-caption="Tiến hóa bản đồ chú ý PhoBERT qua L1, L4, L8, L12 (Key=sum, Query=mean) trên câu VLSP 00627"
-               style="max-height: 295px;" />
-          <div class="fig-caption">PhoBERT <em>L</em>1 → <em>L</em>12 trên <code>vlsp_00627</code></div>
+    <!-- SLIDE 10: NHÁNH 1 — KẾT QUẢ THÍ NGHIỆM CẮT BỎ (ĐỒ THỊ) -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Nhánh 1: Kết quả Thí nghiệm Cắt bỏ và Đánh giá nhanh">
+      <h2 class="slide-title">Nhánh 1: Kết quả thí nghiệm cắt bỏ và đánh giá nhanh</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/group_slides/fig_bilstm_ablation.png"
+               alt="Biểu đồ thí nghiệm cắt bỏ BiLSTM-CharLSTM-CRF trên PhoNER_COVID19"
+               data-caption="So sánh Micro-F1 và Macro-F1 của 7 cấu hình cắt bỏ Nhánh 1 trên tập kiểm thử PhoNER_COVID19 mức từ (seed=42)"
+               style="max-height: 365px;" />
         </div>
-        <div class="fig-card">
-          <img src="../../outputs/figures/attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png"
-               alt="PhoBERT vs XLM-R L12 Comparison"
-               data-caption="So sánh bản đồ chú ý tầng L12 giữa PhoBERT (Word) và XLM-R (Syllable) trên câu PhoNER 00277 (cả hai dự đoán đúng 5/5 thực thể)"
-               style="max-height: 295px;" />
-          <div class="fig-caption"><em>L</em>12: PhoBERT vs. XLM-R trên <code>phoner_00277</code> (cả hai đúng 100% 5/5 thực thể)</div>
+
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đóng góp của CharEncoder &amp; CRF</div>
+            <div class="beamer-block-body compact-text">
+              Thêm riêng Char-LSTM tăng +2,88 Micro-F1 (riêng lớp <code>NAME</code> tăng +21,64 điểm nhờ nhận diện viết hoa). Thêm riêng CRF tăng +2,46 điểm (lớp <code>ORGANIZATION</code> tăng +8,21 điểm).
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Char-LSTM vượt Char-CNN</div>
+            <div class="beamer-block-body compact-text">
+              Ở cùng chiều ký tự <span class="math">d<sub>c</sub></span> = 100 và có CRF, Char-LSTM (93,07%) vượt Char-CNN (92,63%) đúng +0,45 điểm có ý nghĩa thống kê (<em>p</em> = 0,008), tổng tăng +4,94 điểm so với BiLSTM thuần.
+            </div>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đánh giá nhanh hiệu năng Nhánh 1</div>
+            <div class="beamer-block-body compact-text">
+              Với dưới 170 MB VRAM, mức 93,07% Micro-F1 và 89,70% Macro-F1 trên PhoNER là một mốc đối chứng rất mạnh, chỉ kém mô hình Transformer tốt nhất khoảng 1 điểm.
+            </div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="grid-2" style="gap: 16px;">
-        <div class="callout-ice" style="padding: 11px 15px; font-size: 14.5px;">
-          <strong>Mẫu hình quan sát được (<code>Key=sum, Query=mean</code>):</strong> Entropy giảm 2,42 → 1,45 nats (<em>L</em>1→<em>L</em>8); <em>L</em>12 chuyên biệt head (Head 4 nối <code>Ly → Uyên</code>); XLM-R đóng khối cụm (<code>viện-Đà-Nẵng</code>) và nối xa <code>22/6 ↔ 17/7</code> (0,38/0,48).
+    <!-- SLIDE 11: NHÁNH 1 — MỨC TỪ/ÂM TIẾT & PHÂN TÍCH LỖI / NHƯỢC ĐIỂM -->
+    <section class="slide" data-part="1" data-part-label="Phần 1 · Tổng quan & BiLSTM-CRF"
+             data-title="Nhánh 1: Mức Từ với Mức Âm tiết và Phân tích Lỗi">
+      <h2 class="slide-title">Nhánh 1: Mức từ với mức âm tiết và phân tích lỗi, nhược điểm</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/bilstm_word_vs_syllable_f1.png"
+               alt="So sánh F1 giữa mức từ và mức âm tiết của BiLSTM-CharLSTM-CRF"
+               data-caption="So sánh F1 tổng thể và theo từng loại thực thể giữa đầu vào mức từ và mức âm tiết của BiLSTM-CharLSTM-CRF"
+               style="max-height: 325px;" />
         </div>
-        <div class="callout-cream compact" style="padding: 11px 15px; font-size: 14.5px;">
-          <strong>Không đồng nhất với bằng chứng nhân quả:</strong> Trên <code>phoner_00277</code>, dù đúng 5/5, PhoBERT <em>L</em>12 dồn <strong>43%</strong> vào <code>&lt;s&gt;/&lt;/s&gt;</code> và <strong>56–74%</strong> phần còn lại vào dấu chấm <code>"."</code> (<em>no-op delimiter sink</em>, Clark et al., 2019; Jain &amp; Wallace, 2019).
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đánh giá ảnh hưởng của tách từ</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">VLSP 2016 (tách từ vàng):</span> Mức từ (91,82%) cao hơn mức âm tiết (89,81%) rõ rệt +2,01 điểm (<em>p</em> &lt; 0,001), riêng lớp <code>ORG</code> tăng +5,71 điểm.</li>
+                <li><span class="lead-label">PhoNER_COVID19 (tách từ tự động):</span> Quy về cùng tọa độ ký tự, chênh lệch chỉ còn +0,28 điểm (93,01% so với 92,73%, <em>p</em> = 0,114) vì bộ tách từ tự động chịu nhiễu trên thuật ngữ y tế.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Phân tích lỗi và nhược điểm của BiLSTM-CRF</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Bỏ sót thực thể dài và hiếm (417 lỗi trên PhoNER):</span> Hay bỏ qua cụm mô tả nghề nghiệp (<code>JOB</code> chỉ đạt 62,12%, ví dụ <em>“nhân_viên quán rượu”</em>) và tên nước ngoài ngoài từ điển.</li>
+                <li><span class="lead-label">Nhập nhằng vai trò ngữ cảnh:</span> Cặp <code>ORG ↔ LOC</code> chiếm 72,9% tổng ca nhầm nhãn trên PhoNER (66,0% trên VLSP) do thiếu tri thức ngữ nghĩa tiền huấn luyện.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         PHẦN 3 — THÀNH VIÊN 3: NGUYỄN THẾ HIỂN
+         PHẦN 2: MÔ HÌNH NGÔN NGỮ TIỀN HUẤN LUYỆN (SLIDE 12 – 19)
          ===================================================================== -->
 
-    <!-- SLIDE 15: SECTION DIVIDER 3 -->
-    <section class="slide divider" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="Phần 3: Nhánh 3 LLM Few-shot, Lỗi chéo & Demo"
-             data-note="TV3 bắt đầu Phần 3 (~20s): Cảm ơn Khánh. Em là Nguyễn Thế Hiển trình bày Phần 3 gồm Nhánh 3 học trong ngữ cảnh với Gemini, phân tích lỗi chéo cả ba nhánh trên cùng tập câu, tổng kết toàn dự án và ứng dụng demo.">
-      <div class="divider-wrap">
-        <div class="divider-num">3.</div>
-        <div class="divider-title">Nhánh 3: LLM Few-shot,<br>Phân tích Lỗi chéo và Demo</div>
-        <div class="divider-speaker">Thành viên 3 · Nguyễn Thế Hiển (MSV: 24022323)</div>
-        <div class="divider-desc">
-          Khảo sát học trong ngữ cảnh không huấn luyện lại với Gemini, đối chiếu bản chất lỗi giữa ba nhánh trên cùng tập câu và tích hợp hệ thống trình diễn.
-        </div>
-        <div class="divider-topics">
-          Gemini 3.1 Flash-Lite · BM25 Few-shot · Phân loại lỗi 5 nhóm · Oracle 99,44% · Kết luận &amp; Demo
-        </div>
+    <!-- SLIDE 12: CHUYỂN PHẦN 2 -->
+    <section class="slide divider" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Phần 2: Mô hình Ngôn ngữ Tiền huấn luyện">
+      <div class="divider-num">Phần 2</div>
+      <div class="divider-title">Mô hình Ngôn ngữ Tiền huấn luyện: PhoBERT và XLM-RoBERTa</div>
+      <div class="divider-rule"></div>
+      <div class="divider-desc">
+        Khai thác biểu diễn ngữ nghĩa học sẵn từ dữ liệu lớn để giải quyết tình trạng bỏ sót thực thể hiếm của Nhánh 1, đồng thời kiểm định kỹ chiến lược tinh chỉnh, mức từ–âm tiết, lỗi thực tế và bản đồ chú ý.
+      </div>
+      <div class="divider-topics">
+        PhoBERT &amp; XLM-R · Căn chỉnh từ phụ -100 · Cắt bỏ VLSP · Ma trận 2×2 &amp; Bootstrap · 14 lớp &amp; Pareto · Lỗi thực tế · Bản đồ chú ý
       </div>
     </section>
 
-    <!-- SLIDE 16: NHÁNH 3 — QUY TRÌNH HỌC TRONG NGỮ CẢNH (Style sơ đồ Trang 17 Mau-slide.pdf) -->
-    <section class="slide" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="Nhánh 3: Học trong Ngữ cảnh với Gemini (3 bước)"
-             data-note="TV3 (~50s): Ở Nhánh 3, chúng em không cập nhật trọng số mà khai thác khả năng học trong ngữ cảnh của gemini-3.1-flash-lite qua chuỗi 3 bước khép kín: thiết kế prompt định nghĩa rõ 10 lớp thực thể trả về JSON; chọn k mẫu ngữ cảnh từ tập train theo kiểu ngẫu nhiên hoặc truy hồi BM25 trên âm tiết (đặt mẫu giống nhất sát câu hỏi); cuối cùng hậu xử lý JSON theo 3 mức nới lỏng để luôn tạo ra chuỗi BIO hợp lệ dài đúng n nhãn. Toàn bộ 9 cấu hình chạy trên tập con cố định 100 câu (360 thực thể), lưu đệm 900 lượt gọi trên đĩa và chấm chung bằng metrics.py.">
-      <h2 class="slide-title">Nhánh 3: Học trong Ngữ cảnh với Gemini</h2>
-      <p class="lead">Quy trình suy luận không cập nhật trọng số, kiểm soát chặt định dạng đầu ra để chấm công bằng trên cùng giao thức BIO.</p>
-
-      <div class="flow-row">
-        <div class="box-navy" style="height: 100%;">
-          <div class="box-title">1. Thiết kế Câu lệnh (Prompt)</div>
-          <ul class="clean-list compact">
-            <li>Định nghĩa ngắn 10 loại thực thể, đối chiếu sát tập huấn luyện.</li>
-            <li>Quy tắc: chép nguyên văn, không lồng nhau.</li>
-            <li>Ép trả về một đối tượng JSON chứa danh sách <code>entities</code>.</li>
-          </ul>
+    <!-- SLIDE 13: KIẾN TRÚC NHÁNH 2, THAM SỐ & CĂN CHỈNH TỪ PHỤ -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: PhoBERT, XLM-R, Tham số và Căn chỉnh Từ phụ">
+      <h2 class="slide-title">Nhánh 2: Kiến trúc, tham số tinh chỉnh và căn chỉnh từ phụ</h2>
+      <div class="slide-main">
+        <div class="grid-2">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Hai mô hình Transformer đối chiếu (12 tầng, 12 heads, H = 768)</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">PhoBERT-base-v2 (135,0 triệu tham số):</span> Đơn ngữ tiếng Việt, dùng bộ tách BPE 64.000 mục học trên 140 GB văn bản đã tách từ sẵn.</li>
+                <li><span class="lead-label">XLM-RoBERTa-base (278,1 triệu tham số):</span> Đa ngữ 100 ngôn ngữ, dùng SentencePiece 250.002 mục (riêng bảng nhúng chiếm 192 triệu tham số), học trực tiếp trên âm tiết thô.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">Giải thích các tham số tinh chỉnh chính</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Tốc độ học phân biệt (AdamW):</span> Encoder dùng <span class="math">η</span><sub>enc</sub> = 2·10<sup>−5</sup> để giữ tri thức tiền huấn luyện, tầng phân loại mới dùng <span class="math">η</span><sub>cls</sub> = 10<sup>−4</sup> để hội tụ nhanh hơn.</li>
+                <li><span class="lead-label">Gộp 4 tầng cuối (<code>concat_4</code>) &amp; AMP FP16:</span> Ghép 4 tầng cuối (3.072 chiều) kết hợp cú pháp tầng giữa và ngữ nghĩa tầng đỉnh; dùng AMP FP16 để tiết kiệm VRAM trên GPU 8 GB.</li>
+              </ul>
+            </div>
+          </div>
         </div>
 
-        <div class="flow-arrow">
-          <svg width="38" height="24" viewBox="0 0 38 24">
-            <line x1="2" y1="12" x2="28" y2="12" stroke="#2B3A70" stroke-width="2.5"/>
-            <polygon points="26,6 37,12 26,18" fill="#2B3A70"/>
-          </svg>
-        </div>
-
-        <div class="box-terra" style="height: 100%;">
-          <div class="box-title">2. Chọn <span class="math">k</span> Mẫu Ngữ cảnh</div>
-          <ul class="clean-list compact">
-            <li>So sánh <strong>Ngẫu nhiên</strong> vs. truy hồi <strong>BM25</strong> trên âm tiết.</li>
-            <li>Lấy từ tập huấn luyện, lọc bỏ câu trùng nội dung.</li>
-            <li>Đặt mẫu tương đồng cao nhất ở cuối, sát câu cần gán nhãn.</li>
-          </ul>
-        </div>
-
-        <div class="flow-arrow">
-          <svg width="38" height="24" viewBox="0 0 38 24">
-            <line x1="2" y1="12" x2="28" y2="12" stroke="#A85327" stroke-width="2.5"/>
-            <polygon points="26,6 37,12 26,18" fill="#A85327"/>
-          </svg>
-        </div>
-
-        <div class="box-navy" style="height: 100%;">
-          <div class="box-title">3. Hậu xử lý về Chuỗi BIO</div>
-          <ul class="clean-list compact">
-            <li>Đọc JSON theo 3 mức nới lỏng tránh hỏng cú pháp.</li>
-            <li>Chỉ nhận thực thể khớp đúng biên token gốc.</li>
-            <li>Đảm bảo chuỗi BIO hợp lệ dài đúng <span class="math">n</span> nhãn.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout-cream compact mt-12">
-        <strong>Thiết lập đánh giá chuẩn hóa:</strong> Mô hình <code>gemini-3.1-flash-lite</code> (không fine-tune) trên tập con cố định <strong>100 câu</strong> kiểm thử PhoNER_COVID19 (mức từ, 360 thực thể); 9 cấu hình = <strong>900 lượt gọi API</strong> lưu đệm trên đĩa để tái tạo không cần gọi lại; mô hình giả trả về nhãn vàng tái tạo <strong>100%</strong> nhãn qua toàn bộ chuỗi hậu xử lý.
-      </div>
-    </section>
-
-    <!-- SLIDE 17: KẾT QUẢ FEW-SHOT -->
-    <section class="slide" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="Nhánh 3: Cách chọn mẫu quan trọng hơn số mẫu"
-             data-note="TV3 (~50s): Kết quả thực nghiệm chứng minh cách chọn mẫu quan trọng hơn số lượng mẫu. Khi chọn ngẫu nhiên, tăng từ 1 lên 10 mẫu chỉ loanh quanh 88–89,5% F1. Trái lại, chọn mẫu tương đồng bằng BM25 nhảy vọt từ 87,50% (0-shot) lên 92,54% ngay từ k=3 và đạt đỉnh 92,73% ở k=10, vượt chọn ngẫu nhiên từ 3 đến 4 điểm có ý nghĩa thống kê (p<=0,01). Điểm tăng đến chủ yếu từ Precision (83,93% lên 91,6%), tức mẫu giống giúp LLM biết KHÔNG gán những cụm ngoài quy ước. Chế độ JSON đạt 0 lỗi định dạng với độ trễ trung vị 1,7–2,5 giây/câu.">
-      <h2 class="slide-title">Nhánh 3: Cách chọn mẫu quan trọng hơn Số mẫu</h2>
-
-      <div class="grid-split-38-62 mb-12">
-        <table class="mau-table dense">
-          <thead>
-            <tr>
-              <th class="ctr"><span class="math">k</span></th>
-              <th class="num">Ngẫu nhiên (%)</th>
-              <th class="num">BM25 (%)</th>
-              <th class="num">Δ BM25</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="ctr">0</td><td class="num" colspan="2" style="text-align: center;">87,50</td><td class="num">—</td>
-            </tr>
-            <tr>
-              <td class="ctr">1</td><td class="num">88,02</td><td class="num">89,96</td><td class="num">+1,94</td>
-            </tr>
-            <tr>
-              <td class="ctr">3</td><td class="num">89,54</td><td class="num fw-700 text-navy">92,54</td><td class="num fw-700 text-terra">+2,99*</td>
-            </tr>
-            <tr>
-              <td class="ctr">5</td><td class="num">88,05</td><td class="num fw-700 text-navy">92,16</td><td class="num fw-700 text-terra">+4,11*</td>
-            </tr>
-            <tr class="best-row">
-              <td class="ctr">10</td><td class="num">88,98</td><td class="num text-navy">92,73</td><td class="num text-terra">+3,75*</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <ul class="clean-list compact">
-            <li><strong>BM25 bứt phá sớm:</strong> Đạt <strong>92,54%</strong> ngay từ <span class="math">k</span> = 3 rồi gần bão hòa; cao nhất <strong>92,73%</strong> ở <span class="math">k</span> = 10 (<em>*p</em> ≤ 0,01 so với ngẫu nhiên).</li>
-            <li><strong>Tăng mạnh nhờ Precision (83,93% → 89,1–91,6%):</strong> Mẫu tương đồng dạy mô hình <em>không</em> gán nhãn các cụm ngoài quy ước.</li>
-            <li><strong>Độ tin cậy đầu ra cao:</strong> Chế độ JSON cho <strong>0 phản hồi sai định dạng</strong>; dưới 0,6% thực thể không khớp câu (trừ BM25 <span class="math">k</span>=1: 4,76%); độ trễ trung vị <strong>1,7–2,5 s/câu</strong>.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="fig-card">
-        <img src="../../outputs/figures/llm_fewshot_sweep.png"
-             alt="LLM Few-shot Sweep Random vs BM25"
-             data-caption="Biểu đồ Micro-F1 theo số mẫu k giữa chiến lược chọn Ngẫu nhiên và BM25 trên 100 câu kiểm thử PhoNER_COVID19"
-             style="max-height: 235px;" />
-      </div>
-    </section>
-
-    <!-- SLIDE 18: SO SÁNH 3 NHÁNH & PHÂN LOẠI LỖI CHÉO -->
-    <section class="slide" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="So sánh Ba Nhánh & Phân loại Lỗi Chéo"
-             data-note="TV3 (~55s): Công cụ cross_branch.py ghép dự đoán cả ba nhánh theo đúng ID câu và phân loại lỗi thành 5 nhóm: sai biên, nhầm loại, sai cả hai, bỏ sót và dự đoán thừa. Trên tập con 100 câu, LLM 10 mẫu BM25 (92,73%) vẫn thấp hơn PhoBERT 3,82 điểm và XLM-R 2,86 điểm (có ý nghĩa thống kê), nhưng chưa khác biệt có ý nghĩa so với BiLSTM-CRF. Điểm rất đáng chú ý là lỗi giữa ba nhánh ít trùng nhau: chỉ 2/360 thực thể không mô hình nào nhận đúng, giúp độ phủ oracle đạt tới 99,44% (và 96,84–96,95% trên toàn tập cho 3 mô hình có giám sát).">
-      <h2 class="slide-title">So sánh Ba Nhánh &amp; Phân loại Lỗi Chéo</h2>
-
-      <div class="grid-split-52-48" style="align-items: center;">
         <div>
-          <table class="mau-table ultra-dense">
+          <p class="small-note text-blue" style="margin-bottom: 6px;">Do Transformer tách một từ thành nhiều từ phụ (subword), chỉ từ phụ đầu tiên nhận nhãn thật, phần còn lại gán <code>-100</code> để bỏ qua khi tính mất mát:</p>
+          <table class="beamer-table dense">
             <thead>
               <tr>
-                <th>Mô hình (Mức từ)</th>
-                <th class="num">F1</th>
-                <th class="num">Biên</th>
-                <th class="num">Loại</th>
-                <th class="num">B+L</th>
-                <th class="num">Sót</th>
-                <th class="num">Thừa</th>
+                <th>Chuỗi từ phụ sau mã hóa</th>
+                <th class="ctr"><code>&lt;s&gt;</code></th>
+                <th class="ctr"><code>Bệnh_viện</code></th>
+                <th class="ctr"><code>Đà_@@</code></th>
+                <th class="ctr"><code>Nẵng</code></th>
+                <th class="ctr"><code>tiếp_nhận</code></th>
+                <th class="ctr"><code>&lt;/s&gt;</code></th>
               </tr>
             </thead>
             <tbody>
-              <tr class="group-row"><td colspan="7">PhoNER_COVID19 — Tập con 100 câu (360 thực thể)</td></tr>
-              <tr><td>BiLSTM-CRF</td><td class="num">94,81</td><td class="num">9</td><td class="num">1</td><td class="num">1</td><td class="num">12</td><td class="num">4</td></tr>
-              <tr class="best-row"><td>PhoBERT</td><td class="num text-navy">96,55</td><td class="num">8</td><td class="num">0</td><td class="num">1</td><td class="num">4</td><td class="num">6</td></tr>
-              <tr><td>XLM-R</td><td class="num">95,59</td><td class="num">12</td><td class="num">1</td><td class="num">1</td><td class="num">4</td><td class="num">5</td></tr>
-              <tr><td>LLM 0 mẫu</td><td class="num">87,50</td><td class="num">26</td><td class="num">3</td><td class="num">2</td><td class="num">4</td><td class="num text-terra fw-700">32</td></tr>
-              <tr><td>LLM 10 mẫu BM25</td><td class="num">92,73</td><td class="num">12</td><td class="num">3</td><td class="num">2</td><td class="num">8</td><td class="num">14</td></tr>
-
-              <tr class="group-row"><td colspan="7">PhoNER_COVID19 — Toàn tập 3.000 câu (11.735 thực thể)</td></tr>
-              <tr><td>BiLSTM-CRF</td><td class="num">93,07</td><td class="num">333</td><td class="num">129</td><td class="num">41</td><td class="num text-terra fw-700">417</td><td class="num">246</td></tr>
-              <tr><td>PhoBERT</td><td class="num">93,81</td><td class="num">510</td><td class="num">78</td><td class="num">24</td><td class="num">164</td><td class="num">259</td></tr>
-              <tr class="best-row"><td>XLM-R</td><td class="num text-navy">93,86</td><td class="num">446</td><td class="num">88</td><td class="num">39</td><td class="num">190</td><td class="num">257</td></tr>
-
-              <tr class="group-row"><td colspan="7">VLSP 2016 — Toàn tập 1.872 câu (1.804 thực thể)</td></tr>
-              <tr><td>BiLSTM-CRF</td><td class="num">91,82</td><td class="num">55</td><td class="num">33</td><td class="num">20</td><td class="num">38</td><td class="num">45</td></tr>
-              <tr class="best-row"><td>PhoBERT</td><td class="num text-navy">94,21</td><td class="num">47</td><td class="num">24</td><td class="num">10</td><td class="num">19</td><td class="num">33</td></tr>
-              <tr><td>XLM-R</td><td class="num">92,95</td><td class="num">62</td><td class="num">25</td><td class="num">10</td><td class="num">24</td><td class="num">50</td></tr>
+              <tr>
+                <td>Nhãn huấn luyện (Cross-Entropy)</td>
+                <td class="ctr muted"><code>-100</code></td>
+                <td class="ctr text-blue"><code>B-LOC</code></td>
+                <td class="ctr text-blue"><code>I-LOC</code></td>
+                <td class="ctr muted"><code>-100</code></td>
+                <td class="ctr"><code>O</code></td>
+                <td class="ctr muted"><code>-100</code></td>
+              </tr>
+              <tr>
+                <td>Phục hồi về từ gốc khi suy luận</td>
+                <td class="ctr muted"><em>bỏ qua</em></td><td class="ctr"><code>B-LOC</code></td><td class="ctr"><code>I-LOC</code></td><td class="ctr muted"><em>bỏ qua</em></td><td class="ctr"><code>O</code></td><td class="ctr muted"><em>bỏ qua</em></td>
+              </tr>
             </tbody>
           </table>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <div class="fig-card">
+        <div class="beamer-exampleblock">
+          <div class="beamer-block-title">Đóng gói suy luận an toàn cho văn bản dài (predictor.py)</div>
+          <div class="beamer-block-body compact-text">
+            Khi huấn luyện, câu vượt quá <span class="math">L</span><sub>max</sub> = 256 từ phụ hoặc gặp ký tự trắng vô hình <code>\u200b</code> được gán dự phòng <code>O</code> để bảo toàn ánh xạ 1–1. Khi chạy demo, văn bản dài tự động được chia bằng cửa sổ trượt chồng lấn 16 token (<code>overlap=16</code>) để không bỏ sót thực thể ở cuối đoạn.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: NHÁNH 2 — THÍ NGHIỆM CẮT BỎ VLSP 2016 -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Kết quả Thí nghiệm Cắt bỏ trên VLSP 2016">
+      <h2 class="slide-title">Nhánh 2: Kết quả thí nghiệm cắt bỏ trên VLSP 2016</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/tv2_draft/tv2_ablation_overview.png"
+               alt="Kết quả thí nghiệm cắt bỏ 6 cấu hình Nhánh 2 trên VLSP 2016"
+               data-caption="So sánh Micro-F1, Macro-F1 và F1 từng loại thực thể của 6 cấu hình tinh chỉnh trên VLSP 2016 (1.872 câu, 1.804 thực thể)"
+               style="max-height: 350px;" />
+        </div>
+
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Đóng băng toàn bộ encoder (exp03)</div>
+            <div class="beamer-block-body compact-text">
+              Chỉ huấn luyện 6.921 tham số lớp cuối trong 4 epoch chỉ đạt 19,69% Micro-F1 (lớp <code>ORG</code> và <code>MISC</code> đều bằng 0%). Điều này chứng tỏ bắt buộc phải tinh chỉnh cả encoder cho bài toán biên BIO.
+            </div>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đóng băng bảng nhúng &amp; Lịch Cosine</div>
+            <div class="beamer-block-body compact-text">
+              Đóng băng bảng nhúng (<code>exp05</code>) giữ 63,4% tham số, cắt giảm 47% thời gian chạy (222 giây so với 420 giây) và vẫn giữ 93,96% Micro-F1. Lịch học <code>cosine</code> (94,17%) gần tương đương <code>linear</code> (94,21%).
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Ghép 4 tầng ẩn cuối (exp10 concat_4)</div>
+            <div class="beamer-block-body compact-text">
+              Đạt đỉnh cao nhất trên VLSP 2016 với 94,74% Micro-F1 (+0,53) và 91,14% Macro-F1 (+1,38); riêng lớp hiếm <code>MISC</code> tăng mạnh +4,05 điểm trong khi chỉ tốn thêm 77 MB VRAM.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: NHÁNH 2 — ĐỐI CHỨNG MỨC TỪ–ÂM TIẾT & BOOTSTRAP -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Đối chứng Mức Từ–Âm tiết và Kiểm định Bootstrap">
+      <h2 class="slide-title">Nhánh 2: Đối chứng mức từ–âm tiết và kiểm định Paired Bootstrap</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/tv2_draft/tv2_bootstrap_forest.png"
+               alt="Biểu đồ rừng kiểm định Paired Bootstrap cho 6 cặp đối chứng"
+               data-caption="Chênh lệch Micro-F1 và khoảng tin cậy 95% (Paired Bootstrap 1.000 lần, seed=42) cho 6 cặp đối chứng Word vs Syllable"
+               style="max-height: 335px;" />
+        </div>
+
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">1. PhoBERT bắt buộc cần tách từ</div>
+            <div class="beamer-block-body compact-text">
+              Hai thanh màu xanh trên cùng nằm hoàn toàn bên phải vạch 0: bỏ tách từ làm PhoBERT tụt −1,55 điểm trên VLSP và −1,05 điểm trên PhoNER, đều có ý nghĩa thống kê (<em>p</em> &lt; 0,001).
+            </div>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">2. XLM-R ổn định F1 giữa hai mức</div>
+            <div class="beamer-block-body compact-text">
+              Mức âm tiết chỉ cao hơn mức từ +0,52 (VLSP, <em>p</em> = 0,234) và +0,24 điểm (PhoNER, <em>p</em> = 0,150); các khoảng tin cậy đều cắt qua 0 nên chênh lệch F1 chưa có ý nghĩa thống kê.
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">3. Đánh giá nhanh liên mô hình</div>
+            <div class="beamer-block-body compact-text">
+              Ở cấu hình gốc <code>last</code>, Micro-F1 giữa PhoBERT mức từ (94,21% / 93,81%) và XLM-R mức âm tiết (93,47% / 94,11%) khá sát nhau (<em>p</em> ≥ 0,116); khác biệt lớn nằm ở lớp hiếm và chi phí GPU.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 16: NHÁNH 2 — HIỆU NĂNG 14 LOẠI THỰC THỂ -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Hiệu năng Chi tiết theo 14 Loại Thực thể">
+      <h2 class="slide-title">Nhánh 2: Hiệu năng chi tiết theo 14 loại thực thể</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/tv2_draft/tv2_per_entity_heatmap.png"
+               alt="Bản đồ nhiệt F1 trên 4 lớp VLSP và 10 lớp PhoNER"
+               data-caption="Bản đồ nhiệt điểm F1 (%) cho từng loại thực thể trên VLSP 2016 (4 lớp) và PhoNER_COVID19 (10 lớp)"
+               style="max-height: 380px;" />
+        </div>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Ưu thế trên miền tin tức tổng quát (VLSP 2016)</div>
+            <div class="beamer-block-body compact-text">
+              Cấu hình <code>PhoBERT concat_4</code> đứng đầu cả 4 loại thực thể (<code>PER</code> 97,88%, <code>LOC</code> 94,22%, <code>MISC</code> 90,62%, <code>ORG</code> 81,82%). Nhóm tổ chức <code>ORG</code> là lớp khó nhất trên báo chí vì thường lồng tên địa danh bên trong.
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Ưu thế trên miền dịch tễ y tế (PhoNER_COVID19)</div>
+            <div class="beamer-block-body compact-text">
+              XLM-R mức âm tiết dẫn đầu Macro-F1 (91,45% so với 89,05%, +2,40 điểm) nhờ vượt trội ở lớp nghề nghiệp <code>JOB</code> (67,6% so với 50,3%), tên riêng <code>NAME</code> (94,2%) và phương tiện <code>TRANSPORTATION</code> (95,1%).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 17: NHÁNH 2 — ĐÁNH ĐỔI THỜI GIAN, VRAM & SUBWORD FERTILITY -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Đánh đổi Hiệu năng với Thời gian và Bộ nhớ GPU">
+      <h2 class="slide-title">Nhánh 2: Đánh đổi hiệu năng với thời gian và bộ nhớ GPU</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/tv2_draft/tv2_pareto_efficiency.png"
+               alt="Biểu đồ đánh đổi Pareto giữa F1, thời gian và VRAM"
+               data-caption="So sánh Test Micro-F1 với tổng thời gian huấn luyện (phút) và đỉnh VRAM (GB) trên RTX 4060 Laptop (8 GB)"
+               style="max-height: 365px;" />
+        </div>
+
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">PhoBERT tối ưu về tốc độ &amp; bộ nhớ</div>
+            <div class="beamer-block-body compact-text">
+              Huấn luyện nhanh hơn XLM-R từ 3,5 đến 4,9 lần (5–7 phút so với 25–27 phút) và tiết kiệm 38–43% VRAM (4,5–5,9 GB, chạy gọn trên GPU 8 GB).
+            </div>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">Giải thích: Hệ số tách từ phụ (Fertility)</div>
+            <div class="beamer-block-body compact-text">
+              Subword Fertility là số từ phụ trung bình sinh ra cho mỗi từ gốc. Hệ số càng cao thì chuỗi đầu vào càng dài, làm tăng mạnh thời gian và bộ nhớ tự chú ý.
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Cảnh báo khi dùng XLM-R mức từ</div>
+            <div class="beamer-block-body compact-text">
+              Dấu gạch dưới <code>_</code> bị SentencePiece băm vụn khiến fertility tăng lên 2,04× (độ dài trung bình 60,2 từ phụ), kéo thời gian lên gần 60 phút và cắt cụt 2 câu kiểm thử (18 token).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 18: NHÁNH 2 — PHÂN TÍCH LỖI THỰC TẾ & NHƯỢC ĐIỂM -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Phân tích Lỗi thực tế và Nhược điểm của PhoBERT, XLM-R">
+      <h2 class="slide-title">Nhánh 2: Phân tích lỗi thực tế và nhược điểm của PhoBERT, XLM-R</h2>
+      <div class="slide-main">
+        <table class="beamer-table dense">
+          <thead>
+            <tr>
+              <th style="width: 13%;">Mã câu test</th>
+              <th style="width: 34%;">Trích đoạn câu thực tế</th>
+              <th style="width: 15%;">Nhãn đúng</th>
+              <th style="width: 19%;">PhoBERT (Word)</th>
+              <th style="width: 19%;">XLM-R (Syllable)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>vlsp_00018</code></td>
+              <td>“...ra_mắt <em>chi_hội bảo_trợ bệnh_nhân nghèo Thiện_Nhân</em>...”</td>
+              <td><code>ORG</code> (cả cụm)</td>
+              <td class="text-example">Đúng trọn vẹn cụm</td>
+              <td class="text-alert">Cắt thiếu: chỉ bắt Thiện Nhân</td>
+            </tr>
+            <tr>
+              <td><code>phoner_00009</code></td>
+              <td>“...tên N.M.C., là <em>nhân_viên ngân_hàng</em> tại 38 Hàng Da...”</td>
+              <td><code>JOB</code></td>
+              <td class="text-alert">Bỏ sót (gán <code>O</code>)</td>
+              <td class="text-example">Đúng <code>JOB</code></td>
+            </tr>
+            <tr>
+              <td><code>phoner_00406</code></td>
+              <td>“...biển kiểm_soát <em>47B - 023.15</em>, chạy tuyến Đăk_Lăk...”</td>
+              <td><code>TRANSPORT.</code></td>
+              <td class="text-alert">Tách sai thành 2 cụm <code>47B</code> và <code>023.15</code></td>
+              <td class="text-example">Đúng cả chuỗi biển số</td>
+            </tr>
+            <tr>
+              <td><code>phoner_00073</code></td>
+              <td>“...chuyển sang <em>Khoa_Y học Nhiệt_đới</em> của <em>Bệnh_viện Đà_Nẵng</em>...”</td>
+              <td>Cả 2 là <code>ORG</code></td>
+              <td class="text-alert">Nhầm cả 2 sang <code>LOCATION</code></td>
+              <td class="text-alert">Nhầm cả 2 sang <code>LOCATION</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Nhược điểm riêng của PhoBERT-base-v2</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>Phụ thuộc chặt vào chất lượng bộ tách từ tiếng Việt; sai bước tách từ sẽ truyền thẳng thành sai ranh giới thực thể.</li>
+                <li>Kém hơn XLM-R ở các cụm nghề nghiệp hiếm (<code>JOB</code> 50,3%) và mã biển số hay ký hiệu chứa gạch ngang, chữ số pha ký tự Latin.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Nhược điểm của XLM-R và hạn chế chung Nhánh 2</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>XLM-R tiêu thụ nhiều bộ nhớ VRAM (vượt ngưỡng 8 GB trên PhoNER), huấn luyện chậm và đôi khi cắt thiếu biên cụm tổ chức dài tiếng Việt.</li>
+                <li>Cả hai dùng lớp phân loại tuyến tính Softmax (chưa có tầng CRF) nên vẫn nhạy với lỗi lệch biên và nhập nhằng ngữ cảnh <code>ORG ↔ LOC</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 19: NHÁNH 2 — TRỰC QUAN HÓA ATTENTION & RANH GIỚI DIỄN GIẢI -->
+    <section class="slide" data-part="2" data-part-label="Phần 2 · Mô hình tiền huấn luyện"
+             data-title="Nhánh 2: Trực quan hóa Bản đồ Chú ý và Ranh giới Diễn giải">
+      <h2 class="slide-title">Nhánh 2: Trực quan hóa bản đồ chú ý và ranh giới diễn giải</h2>
+      <div class="slide-main">
+        <div style="display: grid; grid-template-columns: 1fr 1.82fr; gap: 16px; align-items: stretch;">
+          <div class="fig-wrap">
+            <img src="../../outputs/figures/attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png"
+                 alt="Tiến hóa bản đồ chú ý PhoBERT từ L1 đến L12"
+                 data-caption="Tiến hóa bản đồ chú ý trung bình 12 heads của PhoBERT qua các tầng L1, L4, L8, L12 trên câu VLSP 00627"
+                 style="max-height: 300px;" />
+            <div class="fig-caption">Tiến hóa chú ý <em>L</em>1 → <em>L</em>12 của PhoBERT (<code>vlsp_00627</code>)</div>
+          </div>
+          <div class="fig-wrap">
+            <img src="../../outputs/figures/attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png"
+                 alt="So sánh bản đồ chú ý tầng L12 giữa PhoBERT và XLM-R"
+                 data-caption="Đối chiếu bản đồ chú ý tầng L12 giữa PhoBERT và XLM-R trên câu PhoNER 00277 (cả hai dự đoán đúng 5/5 thực thể)"
+                 style="max-height: 300px;" />
+            <div class="fig-caption">Tầng <em>L</em>12: PhoBERT vs. XLM-R trên <code>phoner_00277</code> (cả hai đều đúng 5/5 thực thể)</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Cách đọc bản đồ chú ý và xu hướng quan sát</div>
+            <div class="beamer-block-body compact-text">
+              Trọng số từ phụ được gom về mức từ gốc (cộng theo trục Key, trung bình theo trục Query). Entropy (độ phân tán chú ý) giảm từ 2,42 xuống 1,45 nats (<em>L</em>1 → <em>L</em>8) khi mô hình gom cụm danh từ liền kề; XLM-R ở <em>L</em>12 đóng khối rõ tên địa danh và nối hai mốc ngày <code>22/6 ↔ 17/7</code>.
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Lưu ý quan trọng: Hiện tượng “hố chú ý” (Delimiter Sink)</div>
+            <div class="beamer-block-body compact-text">
+              Trên câu <code>phoner_00277</code>, dù dự đoán đúng 100%, PhoBERT <em>L</em>12 vẫn đổ 43% trọng số vào token đặc biệt <code>&lt;s&gt;/&lt;/s&gt;</code> và 56–74% phần còn lại vào dấu chấm cuối câu như một vị trí nghỉ (Clark et al., 2019). Vì vậy, không được coi bản đồ chú ý là bằng chứng nhân quả cho quyết định gán nhãn.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PHẦN 3: LLM, SO SÁNH 3 NHÁNH, ỨNG DỤNG, DEMO, KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+         ===================================================================== -->
+
+    <!-- SLIDE 20: CHUYỂN PHẦN 3 -->
+    <section class="slide divider" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Phần 3: LLM Few-shot, Lỗi chéo, Ứng dụng và Tổng kết">
+      <div class="divider-num">Phần 3</div>
+      <div class="divider-title">LLM Few-shot, Phân tích Lỗi chéo, Ứng dụng và Tổng kết</div>
+      <div class="divider-rule"></div>
+      <div class="divider-desc">
+        Đánh giá phương pháp học trong ngữ cảnh không huấn luyện lại với Gemini, đối chiếu hiệu năng và bản chất lỗi giữa cả ba nhánh, trình bày ứng dụng thực tế, trình diễn demo, kinh nghiệm rút ra và hướng phát triển tiếp theo.
+      </div>
+      <div class="divider-topics">
+        Gemini Few-shot &amp; BM25 · So sánh 3 nhánh · Đặc trưng lỗi · Ứng dụng thực tế · Demo &amp; Tái tạo · Kết luận &amp; Kinh nghiệm · Hướng phát triển
+      </div>
+    </section>
+
+    <!-- SLIDE 21: NHÁNH 3 — QUY TRÌNH GEMINI & GIẢI THÍCH KHÁI NIỆM -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Nhánh 3: Học trong Ngữ cảnh với Gemini và Giải thích Khái niệm">
+      <h2 class="slide-title">Nhánh 3: Học trong ngữ cảnh với Gemini và giải thích khái niệm</h2>
+      <div class="slide-main">
+        <div class="beamer-block">
+          <div class="beamer-block-title">Giải thích các khái niệm chính của Nhánh 3</div>
+          <div class="beamer-block-body compact-text">
+            Học trong ngữ cảnh (In-Context Learning) không cập nhật trọng số mô hình mà hướng dẫn LLM bằng văn bản đầu vào (Zero-shot là không kèm ví dụ; Few-shot là kèm <span class="math">k</span> câu ví dụ đã gán nhãn). Thuật toán BM25 xếp hạng mức độ trùng lặp từ khóa để chọn ra <span class="math">k</span> câu mẫu trong tập huấn luyện giống nhất với câu đang cần dự đoán.
+          </div>
+        </div>
+
+        <div class="flow-row" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">1. Câu lệnh (Prompt)</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>Mô tả ngắn 10 loại thực thể bám sát quy ước PhoNER_COVID19.</li>
+                <li>Yêu cầu trích nguyên văn cụm từ, không lồng nhau và trả về đối tượng JSON.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="flow-arrow">
+            <svg width="30" height="20" viewBox="0 0 34 22">
+              <line x1="2" y1="11" x2="24" y2="11" stroke="#262686" stroke-width="2.2"/>
+              <polygon points="22,5 33,11 22,17" fill="#262686"/>
+            </svg>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">2. Chọn <span class="math">k</span> mẫu ngữ cảnh</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>So sánh chọn ngẫu nhiên với truy hồi BM25 trên âm tiết (<span class="math">k</span> = 0, 1, 3, 5, 10).</li>
+                <li>Loại bỏ câu trùng nội dung và đặt mẫu giống nhất sát câu cần dự đoán.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="flow-arrow">
+            <svg width="30" height="20" viewBox="0 0 34 22">
+              <line x1="2" y1="11" x2="24" y2="11" stroke="#262686" stroke-width="2.2"/>
+              <polygon points="22,5 33,11 22,17" fill="#262686"/>
+            </svg>
+          </div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">3. Hậu xử lý về BIO</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>Đọc JSON theo 3 mức dự phòng, chỉ nhận thực thể khớp đúng biên token.</li>
+                <li>Luôn tạo chuỗi BIO hợp lệ dài đúng <span class="math">n</span> nhãn để chấm cùng thước đo.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="beamer-exampleblock">
+          <div class="beamer-block-title">Thiết lập thực nghiệm kiểm soát</div>
+          <div class="beamer-block-body compact-text">
+            Sử dụng mô hình <code>gemini-3.1-flash-lite</code> trên tập con cố định 100 câu kiểm thử PhoNER_COVID19 (mức từ, 360 thực thể). Toàn bộ 9 cấu hình (900 lượt gọi) được lưu đệm trên đĩa để tái tạo mà không gọi lại API; kiểm thử bằng đầu ra vàng giả lập xác nhận chuỗi hậu xử lý bảo toàn 100% nhãn.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 22: NHÁNH 3 — KẾT QUẢ FEW-SHOT & NHƯỢC ĐIỂM -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Nhánh 3: Kết quả Few-shot và Nhược điểm của LLM">
+      <h2 class="slide-title">Nhánh 3: Kết quả few-shot và nhược điểm của LLM</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/llm_fewshot_sweep.png"
+               alt="Biểu đồ Micro-F1 của Gemini theo số mẫu k"
+               data-caption="Micro-F1 của Gemini 3.1 Flash-Lite theo số mẫu k giữa chiến lược chọn Ngẫu nhiên và BM25 (100 câu PhoNER_COVID19)"
+               style="max-height: 300px;" />
+        </div>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Đánh giá nhanh: Chọn mẫu đúng quan trọng hơn chọn nhiều</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>Không mẫu (0-shot) đạt 87,50%; chọn ngẫu nhiên chỉ quanh 88,0–89,5% ngay cả khi tăng tới 10 mẫu.</li>
+                <li>Truy hồi BM25 đạt 92,54% ngay từ <span class="math">k</span> = 3 và đỉnh 92,73% ở <span class="math">k</span> = 10, vượt chọn ngẫu nhiên +3 đến +4 điểm (<em>p</em> ≤ 0,01).</li>
+                <li>Mức tăng đến chủ yếu từ Precision (83,9% lên 91,6%): mẫu tương đồng giúp LLM hiểu ranh giới và quy ước của bộ dữ liệu.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">Phân tích lỗi và nhược điểm của nhánh LLM</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li>Dễ gán thừa ngoài quy ước (32/67 lỗi ở 0-shot): gán cả tên quan chức, tuổi người thân hay chữ <em>COVID-19</em> dù tập dữ liệu chỉ gán thông tin bệnh nhân.</li>
+                <li>Sai biên địa danh (26 lỗi ở 0-shot): hay bỏ từ chỉ loại đứng trước (<em>huyện, đường, sân_bay</em>); dùng 10 mẫu BM25 giảm thừa còn 14 và sai biên còn 12.</li>
+                <li>Độ trễ 1,7–2,5 giây/câu, phụ thuộc kết nối và chi phí API, chưa phù hợp xử lý khối lượng văn bản rất lớn theo thời gian thực.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 23: SO SÁNH TOÀN BỘ 3 NHÁNH & PHÂN LOẠI LỖI CHÉO -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="So sánh Hiệu năng Ba Nhánh và Phân loại Lỗi Chéo">
+      <h2 class="slide-title">So sánh hiệu năng ba nhánh và phân loại lỗi chéo</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <img src="../../outputs/figures/group_slides/fig_all_branches_summary.png"
+               alt="Biểu đồ so sánh hiệu năng cả 3 nhánh trên 3 tập đánh giá"
+               data-caption="So sánh Micro-F1 và Macro-F1 của cả 3 nhánh trên tập con 100 câu PhoNER, toàn tập 3.000 câu PhoNER và 1.872 câu VLSP 2016"
+               style="max-height: 315px;" />
+        </div>
+
+        <div class="grid-split-54-46" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">Đánh giá nhanh hiệu năng giữa ba nhánh</div>
+            <div class="beamer-block-body compact-text">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">Trên cùng 100 câu PhoNER:</span> PhoBERT (96,55%) và XLM-R (95,59%) đều vượt LLM 10 mẫu BM25 (92,73%) có ý nghĩa thống kê (+3,82 và +2,86 điểm); BiLSTM-CRF (94,81%) đứng giữa.</li>
+                <li><span class="lead-label">Trên toàn tập kiểm thử:</span> XLM-R mức âm tiết cao nhất trên PhoNER (94,11% Micro / 91,45% Macro); PhoBERT <code>concat_4</code> cao nhất trên VLSP (94,74% / 91,14%); BiLSTM-CRF bám sát ở mức 93,07% và 91,82% với chi phí VRAM nhỏ hơn 25–60 lần.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Độ phủ hợp nhất (Oracle): 99,44%</div>
+            <div class="beamer-block-body compact-text">
+              Chỉ số Oracle đo tỷ lệ thực thể có ít nhất một mô hình dự đoán đúng. Trên tập con 100 câu, chỉ có 2/360 thực thể không mô hình nào nhận đúng (và trên toàn tập, 3 mô hình có giám sát đạt 96,84–96,95%), cho thấy lỗi của các nhánh ít trùng nhau và có khả năng bổ trợ cao.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 24: PHÂN TÍCH SÂU ĐẶC TRƯNG LỖI & MA TRẬN NHẦM LẪN -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Phân tích Sâu Đặc trưng Lỗi và Ma trận Nhầm lẫn">
+      <h2 class="slide-title">Phân tích sâu đặc trưng lỗi và ma trận nhầm lẫn</h2>
+      <div class="slide-main">
+        <div class="grid-split-54-46">
+          <div class="fig-wrap">
+            <img src="../../outputs/figures/cross_branch_confusion_full.png"
+                 alt="Ma trận nhầm lẫn loại thực thể trên 3.000 câu PhoNER"
+                 data-caption="Ma trận nhầm lẫn loại thực thể của 3 mô hình có giám sát trên toàn bộ 3.000 câu PhoNER_COVID19"
+                 style="max-height: 255px;" />
+            <div class="fig-caption">Ma trận nhầm lẫn toàn tập PhoNER (3.000 câu)</div>
+          </div>
+          <div class="fig-wrap">
             <img src="../../outputs/figures/cross_branch_error_types_subset100.png"
-                 alt="Cross-branch error types subset 100"
-                 data-caption="Phân bố 5 nhóm lỗi giữa 5 mô hình thuộc 3 nhánh trên tập con 100 câu PhoNER_COVID19"
-                 style="max-height: 295px;" />
+                 alt="Phân bố 5 nhóm lỗi trên 100 câu PhoNER"
+                 data-caption="Phân bố 5 nhóm lỗi (Sai biên, Nhầm loại, Sai cả hai, Bỏ sót, Thừa) trên tập con 100 câu"
+                 style="max-height: 255px;" />
+            <div class="fig-caption">Phân bố 5 nhóm lỗi trên tập con 100 câu</div>
           </div>
-          <div class="callout-cream compact" style="font-size: 14.5px; padding: 11px 15px;">
-            <strong>Lỗi ít trùng nhau — Oracle 99,44%:</strong> Trên tập con 100 câu, chỉ <strong>2/360</strong> thực thể không mô hình nào đúng. LLM BM25 kém PhoBERT −3,82 và XLM-R −2,86 điểm (CI 95% có ý nghĩa), nhưng chưa khác biệt với BiLSTM-CRF (−2,08).
+        </div>
+
+        <div class="grid-3" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">BiLSTM-CRF: Thiên về bỏ sót</div>
+            <div class="beamer-block-body compact-text">
+              Trên toàn tập PhoNER, BiLSTM-CRF bỏ sót 417 thực thể (cao nhất), chủ yếu ở cụm mô tả dài thuộc triệu chứng và nghề nghiệp.
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">PhoBERT &amp; XLM-R: Lệch biên &amp; ORG→LOC</div>
+            <div class="beamer-block-body compact-text">
+              Giảm bỏ sót còn 164 và 190 nhưng tăng lỗi sai biên (510 và 446) ở địa điểm lồng nhau. Cặp <code>ORG → LOC</code> nhầm nhiều nhất (88 / 48 / 41 ca) vì chính dữ liệu gán tên bệnh viện theo hai nhãn tùy câu.
+            </div>
+          </div>
+          <div class="beamer-alertblock">
+            <div class="beamer-block-title">LLM &amp; Giới hạn nhiễu nhãn vàng</div>
+            <div class="beamer-block-body compact-text">
+              LLM chủ yếu sai quy ước (gán thừa và thiếu tiền tố địa danh). Cả 2 ca tất cả mô hình cùng sai đều có nhãn vàng gây tranh cãi (ví dụ số <em>69</em> trong <em>“bệnh_nhân 69 tuổi”</em> bị gán <code>PATIENT_ID</code>).
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 19: MỖI NHÁNH SAI MỘT KIỂU & MA TRẬN NHẦM LẪN -->
-    <section class="slide" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="Mỗi nhánh sai một kiểu & Ma trận Nhầm lẫn"
-             data-note="TV3 (~50s): Phân tích sâu chỉ ra mỗi kiến trúc mang đặc trưng lỗi riêng. Nhóm có giám sát chủ yếu gặp lỗi biên và nhập nhằng ORGANIZATION/LOCATION (riêng cụm Bệnh_viện Bệnh nhiệt_đới mang nhãn LOCATION 193 lần nhưng ORGANIZATION 41 lần): BiLSTM-CRF bỏ sót nhiều (417 ca), còn PhoBERT/XLM-R tìm lại được nhưng lệch biên nhiều hơn (510/446 ca). Trái lại, LLM sai do lệch quy ước gán nhãn: dự đoán thừa tên quan chức hay chữ COVID-19, hoặc cắt bỏ tiền tố địa danh (huyện, đường, sân_bay). Ngoài ra, 2 thực thể cả 3 nhánh đều sai có nhãn vàng gây tranh cãi (vd số 69 trong 'bệnh_nhân 69 tuổi' bị gán PATIENT_ID).">
-      <h2 class="slide-title">Mỗi Nhánh Sai Một Kiểu và Ma trận Nhầm lẫn</h2>
+    <!-- SLIDE 25: TÁCH RIÊNG — TÍNH ỨNG DỤNG THỰC TẾ CỦA DỰ ÁN -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Tính Ứng dụng Thực tế của Hệ thống NER Tiếng Việt">
+      <h2 class="slide-title">Tính ứng dụng thực tế của hệ thống NER tiếng Việt</h2>
+      <div class="slide-main">
+        <p class="lead">Hệ thống nhận dạng thực thể giúp chuyển đổi văn bản tiếng Việt phi cấu trúc thành dữ liệu có cấu trúc, phục vụ trực tiếp bốn bài toán ứng dụng phổ biến.</p>
 
-      <div class="grid-2 mb-12">
-        <div class="box-navy" style="padding: 13px 16px;">
-          <div class="box-title">Nhánh có giám sát: Lỗi biên &amp; Nhập nhằng nhãn</div>
-          <ul class="clean-list compact">
-            <li><strong>BiLSTM-CRF:</strong> chủ yếu <strong>bỏ sót (417)</strong> ở cụm dài <code>SYMPTOM_AND_DISEASE</code>, <code>JOB</code>.</li>
-            <li><strong>PhoBERT / XLM-R:</strong> giảm bỏ sót còn 164 / 190 nhưng tăng <strong>sai biên</strong> (510 / 446), nhất là địa danh lồng nhau.</li>
-            <li><strong><code>ORG → LOC</code> (88 / 48 / 41 lỗi):</strong> <em>Bệnh_viện Bệnh nhiệt_đới</em> mang nhãn <code>LOC</code> 193 lần, <code>ORG</code> 41 lần tùy ngữ cảnh.</li>
-          </ul>
-        </div>
-        <div class="box-terra" style="padding: 13px 16px;">
-          <div class="box-title">Nhánh LLM: Lỗi do quy ước gán nhãn &amp; Nhiễu dữ liệu</div>
-          <ul class="clean-list compact">
-            <li><strong>0-shot thừa 32/67 lỗi:</strong> gán hợp lý về ngữ nghĩa nhưng ngoài quy ước (tên quan chức, tuổi người thân, <em>COVID-19</em>).</li>
-            <li><strong>Sai biên (26):</strong> bỏ tiền tố địa danh mà bộ dữ liệu tính vào thực thể (<em>huyện, đường, sân_bay</em>). 10 mẫu BM25 giảm thừa còn 14, biên còn 12.</li>
-            <li><strong>Nhiễu nhãn vàng:</strong> 2 ca cả 3 nhánh sai đều gây tranh cãi (vd <em>69</em> trong <em>"bệnh_nhân 69 tuổi"</em> gán <code>PATIENT_ID</code>).</li>
-          </ul>
-        </div>
-      </div>
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">1. Y tế số và giám sát dịch tễ</div>
+            <div class="beamer-block-body">
+              Tự động trích xuất mã bệnh nhân, tuổi, triệu chứng, cơ sở điều trị, phương tiện di chuyển và mốc thời gian từ bệnh án điện tử hay bản tin y tế. Dữ liệu trích xuất hỗ trợ lập bảng thống kê, theo dõi ca bệnh và cảnh báo ổ dịch nhanh hơn nhiều so với nhập liệu thủ công.
+            </div>
+          </div>
 
-      <div class="fig-card">
-        <img src="../../outputs/figures/cross_branch_confusion_full.png"
-             alt="Cross-branch confusion matrix full PhoNER"
-             data-caption="Ma trận nhầm lẫn nhãn giữa 3 mô hình có giám sát trên toàn tập 3.000 câu kiểm thử PhoNER_COVID19"
-             style="max-height: 235px;" />
-        <div class="fig-caption">Ma trận nhầm lẫn trên toàn tập PhoNER_COVID19 (3.000 câu): điểm nóng nổi bật là <code>ORGANIZATION → LOCATION</code></div>
+          <div class="beamer-block">
+            <div class="beamer-block-title">2. Báo chí, truyền thông và phân tích tài chính</div>
+            <div class="beamer-block-body">
+              Tự động gắn thẻ nhân vật, tổ chức, doanh nghiệp và địa bàn trên hàng chục nghìn bài báo mỗi ngày. Giúp tòa soạn và đơn vị tài chính tổng hợp dòng sự kiện, theo dõi độ phủ thương hiệu và phát hiện sớm tin tức liên quan đến doanh nghiệp mục tiêu.
+            </div>
+          </div>
+
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">3. Tìm kiếm thông minh và hỏi đáp doanh nghiệp</div>
+            <div class="beamer-block-body">
+              Kết nối các thực thể (người – tổ chức – địa điểm – thời gian) thành đồ thị tri thức (Knowledge Graph) và lọc chính xác đoạn văn bản liên quan trong kho công văn, hợp đồng, tài liệu pháp lý tiếng Việt, nâng cao độ chính xác của hệ thống tìm kiếm và trợ lý hỏi đáp nội bộ.
+            </div>
+          </div>
+
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">4. Ẩn danh hóa dữ liệu cá nhân nhạy cảm (PII)</div>
+            <div class="beamer-block-body">
+              Tự động phát hiện và che mờ tên người, tuổi, địa chỉ, biển số xe hay mã hồ sơ trong bệnh án và lịch sử chăm sóc khách hàng trước khi lưu trữ, chia sẻ liên đơn vị hoặc đưa vào huấn luyện các mô hình AI khác, giúp đáp ứng yêu cầu bảo vệ dữ liệu cá nhân.
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- SLIDE 20: TỔNG KẾT, DEMO & TÁI TẠO (Style Trang 71–72 Mau-slide.pdf) -->
-    <section class="slide" data-part="3" data-part-label="Phần 3 · TV3 Nguyễn Thế Hiển"
-             data-title="Tổng kết Toàn dự án, Demo & Khả năng Tái tạo"
-             data-note="TV3 kết thúc bài trình bày (~55s): Tóm lại, dự án rút ra 4 kết luận chính: (1) BiLSTM-CharLSTM-CRF tự cài đạt 93,07% F1 trên PhoNER với dưới 170 MB VRAM; (2) PhoBERT cần tách từ (p<0,001) và đạt đỉnh VLSP 94,74% với concat_4, trong khi XLM-R ổn định ở mức âm tiết và dẫn đầu PhoNER 94,11%; (3) Với LLM, chọn mẫu bằng BM25 quan trọng hơn số mẫu (92,73%) nhưng vẫn kém PLM 3,8 điểm; (4) Ba nhánh bổ trợ nhau rõ rệt với độ phủ oracle 99,44%. Toàn bộ 3 nhánh đã được tích hợp song song vào ứng dụng web demo/app.py và có thể tái tạo kết quả cùng 20 tệp kiểm thử bằng một lệnh. Xin cảm ơn thầy và các bạn đã lắng nghe, nhóm sẵn sàng trả lời câu hỏi và chạy demo trực tiếp!">
-      <h2 class="slide-title">Tổng kết, Trình diễn Demo và Khả năng Tái tạo</h2>
+    <!-- SLIDE 26: TÁCH RIÊNG — TRÌNH DIỄN DEMO & KHẢ NĂNG TÁI TẠO -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Trình diễn Ứng dụng Minh họa và Khả năng Tái tạo">
+      <h2 class="slide-title">Trình diễn ứng dụng minh họa và khả năng tái tạo</h2>
+      <div class="slide-main">
+        <div class="fig-wrap">
+          <svg viewBox="0 0 1120 132" width="100%" style="max-height: 145px; display: block;" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans, Segoe UI, Arial, sans-serif">
+            <defs>
+              <marker id="arr-demo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#262686"/>
+              </marker>
+            </defs>
+            <rect x="8" y="34" width="210" height="64" rx="2" fill="#f5f5f5" stroke="#555555" stroke-width="1.3"/>
+            <text x="113" y="61" text-anchor="middle" font-size="14.5" font-weight="700" fill="#111111">Câu tiếng Việt thô</text>
+            <text x="113" y="83" text-anchor="middle" font-size="12.5" fill="#444444">Nhập trực tiếp trên web</text>
 
-      <div class="callout-cream compact mb-12">
-        <strong>Trả lời câu hỏi nghiên cứu chung:</strong> Không có một mô hình tối ưu tuyệt đối cho mọi bối cảnh — lựa chọn phụ thuộc vào <strong>ngân sách VRAM</strong>, <strong>độ sẵn có của bộ tách từ</strong> và <strong>độ chặt của quy ước gán nhãn</strong>.
-      </div>
+            <line x1="218" y1="66" x2="258" y2="66" stroke="#262686" stroke-width="1.8" marker-end="url(#arr-demo)"/>
 
-      <ol class="clean-list compact mb-12">
-        <li><strong>BiLSTM-CharLSTM-CRF tự cài đặt (TV1):</strong> Đạt <strong>93,07%</strong> Micro-F1 trên PhoNER (&lt;170 MB VRAM), chỉ kém PLM tốt nhất ~1 điểm; Char-LSTM + CRF đóng góp +4,94%.</li>
-        <li><strong>Pretrained PLM (TV2):</strong> <strong>PhoBERT (Word) + <code>concat_4</code></strong> đạt đỉnh VLSP <strong>94,74%</strong> (nhanh hơn 3,5–4,9×, nhẹ VRAM 38–43%); <strong>XLM-R (Syllable)</strong> dẫn đầu PhoNER <strong>94,11%</strong> Micro / <strong>91,45%</strong> Macro.</li>
-        <li><strong>LLM Few-shot (TV3):</strong> Truy hồi mẫu <strong>BM25</strong> nâng Gemini từ 87,50% → <strong>92,73%</strong> (+3–4 điểm so với ngẫu nhiên), nhưng vẫn kém PhoBERT 3,8 điểm trên cùng 100 câu.</li>
-        <li><strong>Tính bổ trợ cao:</strong> Có giám sát sai biên &amp; nhầm <code>ORG/LOC</code>; LLM sai do quy ước gán nhãn ⇒ độ phủ <strong>Oracle đạt 99,44%</strong>.</li>
-      </ol>
+            <rect x="262" y="34" width="220" height="64" rx="2" fill="#eeeef8" stroke="#262686" stroke-width="1.5"/>
+            <text x="372" y="61" text-anchor="middle" font-size="14.5" font-weight="700" fill="#262686">Tiền xử lý chung</text>
+            <text x="372" y="83" text-anchor="middle" font-size="12.5" fill="#111111">VnCoreNLP tách từ + chia đoạn</text>
 
-      <div class="callout-ice" style="padding: 13px 18px; font-size: 14.8px;">
-        <div class="grid-2" style="gap: 18px;">
-          <div>
-            <strong>Ứng dụng Demo 3 nhánh song song:</strong><br>
-            <code>python demo/app.py</code> → <code>http://127.0.0.1:7860</code><br>
-            <span class="small-note">Nhập câu tiếng Việt thô → VnCoreNLP tách từ → 3 nhánh chạy song song &amp; tô màu thực thể.</span>
+            <line x1="482" y1="66" x2="532" y2="24" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+            <line x1="482" y1="66" x2="532" y2="66" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+            <line x1="482" y1="66" x2="532" y2="108" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+
+            <rect x="536" y="6" width="270" height="36" rx="2" fill="#eeeef8" stroke="#262686" stroke-width="1.4"/>
+            <text x="671" y="29" text-anchor="middle" font-size="13.5" fill="#262686">Nhánh 1: BiLSTM-CRF.predict()</text>
+
+            <rect x="536" y="48" width="270" height="36" rx="2" fill="#eaf4ea" stroke="#006000" stroke-width="1.4"/>
+            <text x="671" y="71" text-anchor="middle" font-size="13.5" fill="#006000">Nhánh 2: PhoBERT / XLM-R.predict()</text>
+
+            <rect x="536" y="90" width="270" height="36" rx="2" fill="#f9eaea" stroke="#b30000" stroke-width="1.4"/>
+            <text x="671" y="113" text-anchor="middle" font-size="13.5" fill="#b30000">Nhánh 3: Gemini Few-shot.predict()</text>
+
+            <line x1="806" y1="24" x2="854" y2="66" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+            <line x1="806" y1="66" x2="854" y2="66" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+            <line x1="806" y1="108" x2="854" y2="66" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-demo)"/>
+
+            <rect x="858" y="28" width="252" height="76" rx="2" fill="#eaf4ea" stroke="#006000" stroke-width="1.6"/>
+            <text x="984" y="56" text-anchor="middle" font-size="14.5" font-weight="700" fill="#006000">Hiển thị song song (Gradio)</text>
+            <text x="984" y="77" text-anchor="middle" font-size="12.5" fill="#111111">Tô màu thực thể theo schema.py</text>
+            <text x="984" y="95" text-anchor="middle" font-size="12.5" fill="#111111">Đối chiếu trực tiếp 3 mô hình</text>
+          </svg>
+        </div>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Chạy ứng dụng web minh họa (demo/app.py)</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li>Thống nhất giao diện suy luận <code>predict(sentence)</code> trả về danh sách thực thể theo chuẩn <code>src/common/schema.py</code>.</li>
+                <li>Hỗ trợ chọn miền PhoNER_COVID19 hoặc VLSP 2016, tự động chia cửa sổ trượt cho câu dài quá 256 từ phụ và xử lý an toàn câu rỗng.</li>
+              </ul>
+              <pre class="code-box">python demo/app.py
+# Mở trình duyệt tại http://127.0.0.1:7860</pre>
+            </div>
           </div>
-          <div>
-            <strong>Tái tạo &amp; Kiểm thử tự động (20 tệp test):</strong><br>
-            <code>bash data/download_data.sh</code> · <code>bash scripts/reproduce_main_table.sh</code><br>
-            <code>python -m src.analysis.cross_branch</code> · <code>python -m pytest tests/</code>
+
+          <div class="beamer-block">
+            <div class="beamer-block-title">Tái tạo toàn bộ kết quả và kiểm thử tự động</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li>Trọng số nén FP16 của các mô hình tốt nhất và bộ đệm 900 lượt gọi LLM được đóng gói sẵn để chấm lại không cần huấn luyện lại hay gọi API.</li>
+                <li>Hệ thống đi kèm 20 tệp kiểm thử tự động xác nhận căn chỉnh từ phụ, giải mã BIO, CRF và độ khớp số liệu báo cáo.</li>
+              </ul>
+              <pre class="code-box">bash data/download_data.sh
+bash scripts/reproduce_main_table.sh
+python -m src.analysis.cross_branch --config configs/cross_branch.yaml
+python -m pytest tests/</pre>
+            </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div style="text-align: center; margin-top: 14px; font-size: 20px; font-weight: 700; color: var(--navy);">
-        Cảm ơn thầy và các bạn đã lắng nghe! &nbsp;·&nbsp; <span class="text-terra">Demo &amp; Hỏi đáp (Q&amp;A)</span>
+    <!-- SLIDE 27: SLIDE RIÊNG — KẾT LUẬN CHUNG & KINH NGHIỆM RÚT RA -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Kết luận Chung và Kinh nghiệm Rút ra từ Dự án">
+      <h2 class="slide-title">Kết luận chung và kinh nghiệm rút ra từ dự án</h2>
+      <div class="slide-main">
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">Kết luận chính về hiệu năng và lựa chọn mô hình</div>
+            <div class="beamer-block-body">
+              <ul class="beamer-list compact">
+                <li><span class="lead-label">BiLSTM-CharLSTM-CRF (Nhánh 1):</span> Đạt 93,07% Micro-F1 trên PhoNER với dưới 170 MB VRAM; đặc trưng ký tự và CRF cùng đóng góp +4,94 điểm, là lựa chọn tối ưu cho thiết bị phần cứng hạn chế.</li>
+                <li><span class="lead-label">PhoBERT-base-v2 (Nhánh 2):</span> Phụ thuộc rõ vào bước tách từ (<em>p</em> &lt; 0,001), đạt đỉnh 94,74% Micro-F1 trên VLSP 2016 với <code>concat_4</code>, nhanh hơn XLM-R 3,5–4,9 lần và chạy gọn trên GPU 8 GB.</li>
+                <li><span class="lead-label">XLM-RoBERTa (Nhánh 2):</span> Ổn định ở mức âm tiết và dẫn đầu miền dịch tễ PhoNER_COVID19 (94,11% Micro-F1, 91,45% Macro-F1) nhờ thế mạnh ở lớp hiếm <code>JOB</code>, <code>NAME</code> và mã phương tiện.</li>
+                <li><span class="lead-label">Gemini Few-shot (Nhánh 3):</span> Truy hồi BM25 đạt 92,73% (hơn chọn ngẫu nhiên 3–4 điểm) nhưng vẫn kém PhoBERT 3,8 điểm trên cùng 100 câu; độ phủ hợp nhất cả 3 nhánh đạt 99,44%.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="beamer-block">
+            <div class="beamer-block-title">Năm kinh nghiệm thực tế rút ra khi làm dự án</div>
+            <div class="beamer-block-body">
+              <ol class="beamer-enum compact">
+                <li><span class="lead-label">Kiểm tra dữ liệu trước khi chỉnh mô hình:</span> Các lỗi ẩn như ký tự trắng vô hình <code>\u200b</code> ở mẫu 01800 hay nhãn vàng không nhất quán có thể làm lệch căn chỉnh hoặc tạo trần hiệu năng.</li>
+                <li><span class="lead-label">Tiền xử lý phải khớp cách tiền huấn luyện:</span> Tách từ giúp PhoBERT tăng mạnh (+1,55%), nhưng lại khiến SentencePiece của XLM-R băm vụn dấu gạch dưới (fertility 2,04×) và chạy chậm gấp đôi.</li>
+                <li><span class="lead-label">Không đánh giá chỉ qua Micro-F1:</span> Cần xem thêm Macro-F1 cho lớp hiếm và dùng Paired Bootstrap để tránh kết luận vội trên chênh lệch ngẫu nhiên.</li>
+                <li><span class="lead-label">Thận trọng khi diễn giải mô hình:</span> Bản đồ Attention có hiện tượng <em>delimiter sink</em> nên chỉ dùng quan sát, không dùng làm bằng chứng nhân quả.</li>
+                <li><span class="lead-label">Chất lượng ngữ cảnh LLM quan trọng hơn số lượng:</span> 3 câu mẫu chọn bằng BM25 hiệu quả hơn hẳn 10 câu mẫu chọn ngẫu nhiên.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 28: TRANG TÁCH BIỆT Ở CUỐI — HƯỚNG PHÁT TRIỂN TIẾP THEO -->
+    <section class="slide" data-part="3" data-part-label="Phần 3 · LLM, Lỗi chéo & Tổng kết"
+             data-title="Hướng Phát triển Tiếp theo">
+      <h2 class="slide-title">Hướng phát triển tiếp theo</h2>
+      <div class="slide-main">
+        <p class="lead">Từ các giới hạn và đặc trưng lỗi đã định lượng trong dự án, nhóm đề xuất bốn hướng mở rộng trực tiếp cho giai đoạn tiếp theo.</p>
+
+        <div class="grid-2" style="flex: 1;">
+          <div class="beamer-block">
+            <div class="beamer-block-title">1. Kết hợp tầng CRF cho PhoBERT concat_4 và XLM-R</div>
+            <div class="beamer-block-body">
+              Hai mô hình tiền huấn luyện hiện dùng lớp phân loại tuyến tính Softmax nên số lỗi sai biên vẫn còn cao (510 và 446 ca trên PhoNER). Bổ sung tầng giải mã CRF ràng buộc BIO lên trên đặc trưng <code>concat_4</code> hứa hẹn khóa chặt ranh giới các cụm địa danh và tổ chức dài.
+            </div>
+          </div>
+
+          <div class="beamer-block">
+            <div class="beamer-block-title">2. Mở rộng đánh giá LLM và tinh chỉnh quy ước trong câu lệnh</div>
+            <div class="beamer-block-body">
+              Mở rộng đánh giá nhánh LLM trên toàn bộ 3.000 câu kiểm thử PhoNER_COVID19 và 1.872 câu VLSP 2016, thử nghiệm thêm các mô hình nguồn mở chạy cục bộ, đồng thời đưa các quy tắc biên (giữ tiền tố địa danh, phân biệt bệnh nhân với quan chức) thành hướng dẫn tường minh trong câu lệnh.
+            </div>
+          </div>
+
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">3. Kết hợp đa mô hình và chưng cất tri thức</div>
+            <div class="beamer-block-body">
+              Độ phủ hợp nhất Oracle đạt 99,44% trên tập con và gần 97% trên toàn tập cho thấy các nhánh mắc lỗi khác nhau. Có thể thử nghiệm cơ chế biểu quyết (ensemble) giữa PhoBERT và XLM-R hoặc chưng cất tri thức từ XLM-R sang PhoBERT để vừa nhanh nhẹ vừa giữ độ phủ cao ở lớp hiếm.
+            </div>
+          </div>
+
+          <div class="beamer-exampleblock">
+            <div class="beamer-block-title">4. Đánh giá đa hạt giống và tối ưu cho triển khai thực tế</div>
+            <div class="beamer-block-body">
+              Huấn luyện lặp trên 3–5 hạt giống ngẫu nhiên để báo cáo độ lệch chuẩn bên cạnh Paired Bootstrap, đồng thời lượng tử hóa mô hình (INT8 / ONNX) nhằm tăng tốc suy luận trên CPU cho các ứng dụng thực tế không có GPU chuyên dụng.
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; padding-top: 6px; font-size: 20px; font-weight: 700; color: var(--beamer-blue);">
+          Cảm ơn thầy và các bạn đã lắng nghe!
+        </div>
       </div>
     </section>
 
   </div>
 </div>
 
-<!-- Thanh điều khiển nổi tối giản -->
-<div id="hud-controls">
-  <button class="hud-btn" id="btn-prev" title="Slide trước (←)">←</button>
-  <button class="hud-btn" id="btn-next" title="Slide sau (→ / Space)">→</button>
-  <div class="hud-sep"></div>
-  <button class="hud-btn" id="btn-p1" title="Nhảy sang Phần 1 — TV1 (Phím 1)">P1</button>
-  <button class="hud-btn" id="btn-p2" title="Nhảy sang Phần 2 — TV2 (Phím 2)">P2</button>
-  <button class="hud-btn" id="btn-p3" title="Nhảy sang Phần 3 — TV3 (Phím 3)">P3</button>
-  <div class="hud-sep"></div>
-  <button class="hud-btn" id="btn-overview" title="Xem lưới toàn bộ slide (G)">Lưới (G)</button>
-  <button class="hud-btn" id="btn-notes" title="Bật/tắt ghi chú diễn giả (N)">Ghi chú (N)</button>
-  <button class="hud-btn" id="btn-fs" title="Toàn màn hình (F)">Toàn màn hình (F)</button>
-</div>
-
-<!-- Ghi chú diễn giả (phím N) -->
-<div id="notes-drawer">
-  <div id="notes-header">
-    <span id="notes-speaker-tag">Ghi chú diễn giả</span>
-    <span style="cursor:pointer; color:#CBD5E1;" onclick="toggleNotes(false)">Đóng (N / Esc)</span>
-  </div>
-  <div id="notes-body"></div>
-</div>
-
-<!-- Lưới tổng quan slide (phím G) -->
+<!-- Lưới xem nhanh toàn bộ 28 slide (phím G) -->
 <div id="overview-modal">
   <div class="overview-top">
-    <div style="font-size: 20px; font-weight: 700;">Tổng quan 20 Slide — Dự án 07 NER Tiếng Việt (3 Thành viên)</div>
-    <button class="hud-btn" onclick="toggleOverview(false)">Đóng (G / Esc)</button>
+    <div style="font-size: 19px; font-weight: 700;">Danh sách 28 Slide — Đề tài 07: Nhận dạng Thực thể có Tên Tiếng Việt</div>
+    <button class="ov-close" onclick="toggleOverview(false)">Đóng</button>
   </div>
   <div class="overview-grid" id="overview-grid"></div>
 </div>
 
-<!-- Lightbox phóng to biểu đồ -->
+<!-- Phóng to biểu đồ khi click -->
 <div id="lightbox" onclick="closeLightbox()">
   <img id="lightbox-img" src="" alt="" />
   <div id="lightbox-cap"></div>
@@ -1646,13 +1783,7 @@
 <script>
   const slides = Array.from(document.querySelectorAll('.slide'));
   const stage = document.getElementById('deck-stage');
-  const progressBar = document.getElementById('progress-bar');
   const slideNumEl = document.getElementById('slide-number');
-  const partInd = document.getElementById('part-indicator');
-  const partText = document.getElementById('part-text');
-  const notesDrawer = document.getElementById('notes-drawer');
-  const notesBody = document.getElementById('notes-body');
-  const notesSpeakerTag = document.getElementById('notes-speaker-tag');
   const overviewModal = document.getElementById('overview-modal');
   const overviewGrid = document.getElementById('overview-grid');
   const lightbox = document.getElementById('lightbox');
@@ -1661,19 +1792,14 @@
 
   let currentIndex = 0;
   let isTransitioning = false;
-  let hudTimer = null;
 
-  /* 1. Tự động co giãn stage 1280x720 vừa khít mọi kích thước màn hình/máy chiếu */
   function fitStage() {
-    const scaleX = window.innerWidth / 1280;
-    const scaleY = window.innerHeight / 720;
-    const scale = Math.min(scaleX, scaleY);
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
     stage.style.transform = `scale(${scale})`;
   }
   window.addEventListener('resize', fitStage);
   fitStage();
 
-  /* 2. Chuyển slide mượt với hướng trái/phải */
   function goToSlide(targetIdx, instant = false) {
     if (targetIdx < 0 || targetIdx >= slides.length || targetIdx === currentIndex) {
       updateChrome();
@@ -1683,7 +1809,7 @@
     const nextSlide = slides[targetIdx];
     const forward = targetIdx > currentIndex;
 
-    if (instant) {
+    if (instant || isTransitioning) {
       slides.forEach(s => {
         s.classList.add('instant-switch');
         s.classList.remove('active', 'exit-left', 'exit-right', 'enter-from-left', 'enter-from-right');
@@ -1691,14 +1817,6 @@
       nextSlide.classList.add('active');
       void nextSlide.offsetWidth;
       slides.forEach(s => s.classList.remove('instant-switch'));
-      currentIndex = targetIdx;
-      updateChrome();
-      return;
-    }
-
-    if (isTransitioning) {
-      slides.forEach(s => s.classList.remove('active', 'exit-left', 'exit-right', 'enter-from-left', 'enter-from-right'));
-      nextSlide.classList.add('active');
       currentIndex = targetIdx;
       isTransitioning = false;
       updateChrome();
@@ -1708,8 +1826,6 @@
     isTransitioning = true;
     nextSlide.classList.remove('exit-left', 'exit-right', 'active');
     nextSlide.classList.add(forward ? 'enter-from-right' : 'enter-from-left');
-
-    // Ép reflow để khởi phát transition đúng hướng
     void nextSlide.offsetWidth;
 
     prevSlide.classList.remove('active');
@@ -1724,36 +1840,19 @@
     setTimeout(() => {
       prevSlide.classList.remove('exit-left', 'exit-right');
       isTransitioning = false;
-    }, 430);
+    }, 370);
   }
 
   function nextSlide() { if (currentIndex < slides.length - 1) goToSlide(currentIndex + 1); }
   function prevSlide() { if (currentIndex > 0) goToSlide(currentIndex - 1); }
 
   function updateChrome() {
-    const s = slides[currentIndex];
     const num = currentIndex + 1;
-    slideNumEl.textContent = String(num);
-    progressBar.style.width = `${(num / slides.length) * 100}%`;
-
-    const part = s.dataset.part || '0';
-    const label = s.dataset.partLabel || '';
-    partInd.dataset.part = part;
-    partText.textContent = label;
-    if (currentIndex === 0 || s.classList.contains('divider')) {
-      partInd.classList.add('hidden');
-    } else {
-      partInd.classList.remove('hidden');
-    }
-
-    notesSpeakerTag.textContent = `Slide ${num}/${slides.length} · ${label}`;
-    notesBody.textContent = s.dataset.note || 'Không có ghi chú riêng cho slide này.';
-
+    slideNumEl.textContent = `${num} / ${slides.length}`;
     history.replaceState(null, '', `#slide-${num}`);
     refreshOverviewActive();
   }
 
-  /* 3. Điều hướng bàn phím đầy đủ */
   document.addEventListener('keydown', (e) => {
     if (lightbox.classList.contains('open')) {
       if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') closeLightbox();
@@ -1789,30 +1888,22 @@
         goToSlide(2);
         break;
       case '2':
-        goToSlide(7);
+        goToSlide(11);
         break;
       case '3':
-        goToSlide(14);
+        goToSlide(19);
         break;
       case 'g':
       case 'G':
         toggleOverview();
         break;
-      case 'n':
-      case 'N':
-        toggleNotes();
-        break;
       case 'f':
       case 'F':
         toggleFullscreen();
         break;
-      case 'Escape':
-        if (notesDrawer.classList.contains('open')) toggleNotes(false);
-        break;
     }
   });
 
-  /* 4. Vuốt cảm ứng cho màn hình cảm ứng / bảng thông minh */
   let touchStartX = null;
   document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
   document.addEventListener('touchend', (e) => {
@@ -1821,28 +1912,6 @@
     if (Math.abs(dx) > 50) { dx < 0 ? nextSlide() : prevSlide(); }
     touchStartX = null;
   }, { passive: true });
-
-  /* 5. Nút HUD & Tự ẩn khi không di chuột */
-  document.getElementById('btn-prev').onclick = prevSlide;
-  document.getElementById('btn-next').onclick = nextSlide;
-  document.getElementById('btn-p1').onclick = () => goToSlide(2);
-  document.getElementById('btn-p2').onclick = () => goToSlide(7);
-  document.getElementById('btn-p3').onclick = () => goToSlide(14);
-  document.getElementById('btn-overview').onclick = () => toggleOverview();
-  document.getElementById('btn-notes').onclick = () => toggleNotes();
-  document.getElementById('btn-fs').onclick = toggleFullscreen;
-
-  function wakeHud() {
-    document.body.classList.add('hud-awake');
-    clearTimeout(hudTimer);
-    hudTimer = setTimeout(() => document.body.classList.remove('hud-awake'), 2200);
-  }
-  window.addEventListener('mousemove', wakeHud);
-
-  function toggleNotes(force) {
-    const show = typeof force === 'boolean' ? force : !notesDrawer.classList.contains('open');
-    notesDrawer.classList.toggle('open', show);
-  }
 
   function toggleOverview(force) {
     const show = typeof force === 'boolean' ? force : !overviewModal.classList.contains('open');
@@ -1858,8 +1927,7 @@
     }
   }
 
-  /* 6. Phóng to mọi hình ảnh minh họa */
-  document.querySelectorAll('.fig-card img').forEach((img) => {
+  document.querySelectorAll('.fig-wrap img').forEach((img) => {
     img.addEventListener('click', (e) => {
       e.stopPropagation();
       lightboxImg.src = img.src;
@@ -1870,7 +1938,6 @@
   });
   function closeLightbox() { lightbox.classList.remove('open'); }
 
-  /* 7. Tạo lưới Overview */
   function buildOverview() {
     overviewGrid.innerHTML = '';
     slides.forEach((s, idx) => {
@@ -1898,7 +1965,6 @@
   }
   buildOverview();
 
-  /* 8. Khởi tạo theo URL hash nếu có (#slide-8) */
   const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
   if (hashMatch) {
     const idx = Math.max(0, Math.min(slides.length - 1, parseInt(hashMatch[1], 10) - 1));
