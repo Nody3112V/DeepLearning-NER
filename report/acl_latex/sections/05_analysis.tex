@@ -1,65 +1,78 @@
 \section{Phân tích và Thảo luận}
 \label{sec:analysis}
 
-\subsection{Phân tích Cắt bỏ và Độ nhạy Siêu tham số (Nhánh 1: BiLSTM-CRF)}
+\subsection{Phân tích Cắt bỏ và Độ nhạy Siêu tham số (Nhánh 1 và Nhánh 2)}
 \label{sec:analysis-ablation}
 
-Nhóm tiến hành thí nghiệm cắt bỏ có kiểm soát trên PhoNER\_COVID19 mức từ (\texttt{seed=42}, $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$; Bảng~\ref{tab:bilstm-ablation}).
+Nhánh 1 khảo sát cắt bỏ có kiểm soát trên PhoNER\_COVID19 mức từ (\texttt{seed=42}, $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$; Bảng~\ref{tab:bilstm-ablation}), còn Nhánh 2 khảo sát đóng băng, lịch học và gộp tầng ẩn trên VLSP 2016 (Bảng~\ref{tab:plm-ablation-short}).
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \small
-\begin{tabular}{lcccccc}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Cấu hình mô hình (PhoNER\_COVID19, Word)} & \textbf{Dev F1} & \textbf{Test P} & \textbf{Test R} & \textbf{Micro-F1} & \textbf{Macro-F1} & \textbf{$\Delta$ Micro-F1} \\
+\textbf{Cấu hình (PhoNER, Word)} & \textbf{Dev} & \textbf{Micro} & \textbf{Macro} & $\boldsymbol{\Delta}$ \\
 \midrule
-BiLSTM thuần (Softmax, không Char, không CRF) & 89,05 & 86,61 & 89,71 & 88,13 & 83,00 & --- \\
-BiLSTM + Char-CNN ($d_c=50$, bỏ CRF)          & 91,64 & 90,23 & 91,13 & 90,68 & 86,30 & +2,55 \\
-BiLSTM + Char-LSTM ($d_c=100$, bỏ CRF)        & 91,88 & 90,88 & 91,14 & 91,01 & 87,29 & +2,88 \\
-BiLSTM + CRF (bỏ CharEncoder)                 & 91,70 & 91,22 & 89,96 & 90,59 & 85,23 & +2,46 \\
-BiLSTM + Char-CNN ($d_c=50$) + CRF            & 93,66 & 93,09 & 92,48 & 92,79 & 88,92 & +4,66 \\
-BiLSTM + Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,67 & 92,58 & 92,63 & 88,81 & +4,50 \\
-\textbf{BiLSTM + Char-LSTM ($d_c=100$) + CRF} & \textbf{93,67} & \textbf{93,55} & \textbf{92,59} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
+BiLSTM thuần (Softmax)                 & 89,05 & 88,13 & 83,00 & --- \\
++ Char-CNN ($d_c=50$)                  & 91,64 & 90,68 & 86,30 & +2,55 \\
++ Char-LSTM ($d_c=100$)                & 91,88 & 91,01 & 87,29 & +2,88 \\
++ CRF (không Char)                     & 91,70 & 90,59 & 85,23 & +2,46 \\
++ Char-CNN ($d_c=50$) + CRF            & 93,66 & 92,79 & 88,92 & +4,66 \\
++ Char-CNN ($d_c=100$) + CRF           & 93,52 & 92,63 & 88,81 & +4,50 \\
+\textbf{+ Char-LSTM ($d_c=100$) + CRF} & \textbf{93,67} & \textbf{93,07} & \textbf{89,70} & \textbf{+4,94} \\
 \bottomrule
 \end{tabular}
-\caption{Kết quả thí nghiệm cắt bỏ từng thành phần (\%) của Nhánh 1 trên tập kiểm thử PhoNER\_COVID19 mức từ (\texttt{seed=42}).}
+\caption{Cắt bỏ thành phần Nhánh 1 trên PhoNER\_COVID19 mức từ (\texttt{seed=42}). Chi tiết Test P/R ở Bảng~\ref{tab:bilstm-ablation-pr}, Phụ lục~\ref{app:branch1}.}
 \label{tab:bilstm-ablation}
-\end{table*}
+\end{table}
 
-Ba nhận xét chính rút ra từ Bảng~\ref{tab:bilstm-ablation} (phân tích đầy đủ ở Phụ lục~\ref{app:branch1}). (1)~Biểu diễn ký tự và tầng CRF bổ trợ nhau: thêm riêng Char-CNN tăng $+2{,}55$ Micro-F1, rõ nhất ở \texttt{NAME} (67,58 lên 89,22) nhờ quy luật viết hoa và cấu trúc âm tiết; thêm riêng CRF tăng $+2{,}46$, chủ yếu ở thực thể dài như \texttt{ORGANIZATION} (75,02 lên 83,23), và giải mã Viterbi ràng buộc BIO đưa số chuyển tiếp bất hợp lệ trên tập kiểm thử từ 380 về 0. (2)~Ở cùng số chiều $d_c = 100$ và có CRF, Char-LSTM \citep{lample-etal-2016-neural} hơn Char-CNN $+0{,}45$ Micro-F1 (CI 95\% $[+0{,}11; +0{,}77]$, $p = 0{,}008$), nên lợi thế không chỉ đến từ số chiều lớn hơn. (3)~Kết hợp cả hai thành phần tăng $+4{,}94$ Micro-F1 và $+6{,}70$ Macro-F1 so với BiLSTM thuần, xấp xỉ tổng đóng góp riêng lẻ.
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{PhoBERT (VLSP 2016)} & \textbf{VRAM} & \textbf{T.gian} & \textbf{Micro} & \textbf{Macro} \\
+\midrule
+Đóng băng thân (\texttt{exp03})               & 1,35\,GB & 172\,s & 19,69 & 8,78 \\
+Đóng băng Emb (\texttt{exp05})                & 4,09\,GB & 222\,s & 93,96 & 88,26 \\
+Baseline \texttt{last} (\texttt{exp01})       & 4,48\,GB & 420\,s & 94,21 & 89,76 \\
+Lịch \texttt{cosine} (\texttt{exp08})         & 4,48\,GB & 903\,s & 94,17 & 89,55 \\
+\textbf{\texttt{concat\_4} (\texttt{exp10})}  & 4,56\,GB & 610\,s & \textbf{94,74} & \textbf{91,14} \\
+\bottomrule
+\end{tabular}
+\caption{Tóm tắt cắt bỏ Nhánh 2 trên VLSP 2016 (4 epoch, \texttt{seed=42}). Số liệu đầy đủ ở Bảng~\ref{tab:plm-ablation}, Phụ lục~\ref{app:branch2}.}
+\label{tab:plm-ablation-short}
+\end{table}
 
-\paragraph{Độ nhạy siêu tham số.}
-Khảo sát thay đổi từng yếu tố một trên tốc độ học, dropout và chiều ẩn, chọn hoàn toàn theo tập Dev, cho cấu hình tối ưu $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$ (Bảng~\ref{tab:bilstm-hparam}, Phụ lục~\ref{app:branch1}).
+Từ Bảng~\ref{tab:bilstm-ablation} (chi tiết ở Phụ lục~\ref{app:branch1}): (1)~Char-CNN cải thiện mạnh lớp OOV như \texttt{NAME} (67,58 lên 89,22), còn CRF khóa biên thực thể dài như \texttt{ORGANIZATION} (75,02 lên 83,23) và đưa lỗi BIO trên test từ 380 về 0; (2)~ở cùng $d_c = 100$ kèm CRF, Char-LSTM \citep{lample-etal-2016-neural} hơn Char-CNN $+0{,}45$ Micro-F1 (CI 95\% $[+0{,}11; +0{,}77]$, $p = 0{,}008$); (3)~kết hợp cả hai tăng $+4{,}94$ Micro-F1 và $+6{,}70$ Macro-F1. Từ Bảng~\ref{tab:plm-ablation-short}, tinh chỉnh thân PhoBERT là bắt buộc (đóng băng thân chỉ đạt 19,69\%); đóng băng tầng nhúng tiết kiệm 47\% thời gian mà chỉ giảm nhẹ 0,25 điểm; còn \texttt{concat\_4} đạt đỉnh VLSP (94,74\% Micro-F1; 91,14\% Macro-F1).
 
-\paragraph{Mức từ và mức âm tiết.}
-Với cùng cấu hình tối ưu và \texttt{seed=42}, mức từ nhất quán cao hơn mức âm tiết (Bảng~\ref{tab:main-results}), nhưng ý nghĩa thống kê phụ thuộc chất lượng tách từ. Trên VLSP 2016 (tách từ thủ công chuẩn vàng), mức từ hơn $+2{,}01$ Micro-F1 (CI 95\% $[+0{,}87; +3{,}22]$, $p < 0{,}001$); trên PhoNER\_COVID19 (tách từ tự động bằng \texttt{RDRSegmenter}), khi quy về cùng tọa độ ký tự (\textit{Char-Unified} $\text{F}_1$), khoảng cách chỉ còn $+0{,}28$ (93,01 so với 92,73; $p = 0{,}114$). Phân tích đầy đủ, phân loại lỗi của BiLSTM-CharLSTM-CRF và các ví dụ ở nhóm thực thể hiếm (Bảng~\ref{tab:bilstm-granularity}, Hình~\ref{fig:bilstm-granularity} và Bảng~\ref{tab:bilstm-rare-errors}) ở Phụ lục~\ref{app:branch1}; Mục~\ref{sec:analysis-cross} so sánh các loại lỗi giữa ba nhánh.
+\paragraph{Độ nhạy siêu tham số và mức biểu diễn (Nhánh 1).}
+Tinh chỉnh từng yếu tố trên tập Dev chốt $\eta=10^{-3}$, dropout $=0{,}5$, $2d_h=256$ (Bảng~\ref{tab:bilstm-hparam}). Ở mức biểu diễn (Bảng~\ref{tab:main-results}), mức từ hơn mức âm tiết $+2{,}01$ trên VLSP 2016 (tách từ vàng, $p < 0{,}001$) nhưng khi quy tọa độ ký tự trên PhoNER\_COVID19 (tách từ tự động), khoảng cách chỉ còn $+0{,}28$ ($p = 0{,}114$; Bảng~\ref{tab:bilstm-granularity}, Hình~\ref{fig:bilstm-granularity} và Bảng~\ref{tab:bilstm-rare-errors}, Phụ lục~\ref{app:branch1}).
 
-\subsection{So sánh PhoBERT và XLM-RoBERTa theo Mức Biểu diễn và Miền Dữ liệu (Nhánh 2)}
+\subsection{So sánh PhoBERT và XLM-RoBERTa theo Mức Biểu diễn và Miền (Nhánh 2)}
 \label{sec:analysis-plm-granularity}
 
-Từ ma trận đối chứng $2\times 2$ tại Bảng~\ref{tab:plm-granularity}, nhóm thực hiện kiểm định lấy mẫu lại cặp (\textit{Paired Bootstrap Resampling}, $1.000$ lần lặp, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical} trên cùng danh sách câu kiểm thử của từng tập dữ liệu (Bảng~\ref{tab:plm-bootstrap}) và trực quan hóa độ nhạy hiệu năng cùng phân bố chiều dài chuỗi từ phụ tại Hình~\ref{fig:plm-granularity-f1} và Hình~\ref{fig:plm-seq-len}; các bảng và hình này ở Phụ lục~\ref{app:branch2}.
+Kiểm định \textit{Paired Bootstrap} ($1.000$ lần, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical} trên Bảng~\ref{tab:plm-granularity} (chi tiết ở Bảng~\ref{tab:plm-bootstrap}, Hình~\ref{fig:plm-granularity-f1}, Hình~\ref{fig:plm-seq-len} và Bảng~\ref{tab:plm-case-studies}, Phụ lục~\ref{app:branch2}) cho thấy: (1)~\textbf{PhoBERT phụ thuộc tách từ:} chuyển sang mức âm tiết giảm có ý nghĩa thống kê ($-1{,}55$ VLSP, $-1{,}05$ PhoNER, $p < 0{,}001$; riêng \texttt{TRANSPORTATION} giảm 92,86 xuống 68,69); (2)~\textbf{XLM-R ổn định giữa hai mức:} chênh lệch $+0{,}52$ (VLSP, $p = 0{,}234$) và $+0{,}24$ (PhoNER, $p = 0{,}150$) chưa có ý nghĩa, nhưng mức từ làm thời gian tăng 1,80--2,24 lần; (3)~\textbf{Khác biệt theo miền:} Micro-F1 giữa PhoBERT (Word) và XLM-R (Syllable) tương đương ($p > 0{,}11$), song XLM-R dẫn Macro-F1 PhoNER (91,45 vs. 89,05) nhờ \texttt{JOB} (67,56 vs. 50,27) và \texttt{NAME} (94,21 vs. 89,43).
 
-Ba kết luận được rút ra (phân tích đầy đủ ở Phụ lục~\ref{app:branch2}). (1)~\textbf{PhoBERT phụ thuộc bước tách từ:} chuyển đầu vào sang mức âm tiết làm Micro-F1 giảm có ý nghĩa thống kê, $-1{,}55$ trên VLSP 2016 và $-1{,}05$ trên PhoNER\_COVID19 ($p < 0{,}001$), Macro-F1 giảm gần 3 điểm; trên PhoNER\_COVID19, giảm mạnh nhất ở \texttt{TRANSPORTATION} (92,86 xuống 68,69) và \texttt{NAME} (89,43 xuống 77,96), do PhoBERT được tiền huấn luyện hoàn toàn trên ngữ liệu đã tách từ. (2)~\textbf{XLM-R ổn định giữa hai mức:} mức âm tiết hơn mức từ $+0{,}52$ trên VLSP 2016 ($p = 0{,}234$) và $+0{,}24$ trên PhoNER\_COVID19 ($p = 0{,}150$), đều chưa có ý nghĩa thống kê; nhưng đầu vào mức từ làm hệ số tách từ phụ tăng tới $1{,}77\times$ và $2{,}04\times$ và thời gian huấn luyện tăng 1,80--2,24 lần, nên mức âm tiết vẫn phù hợp hơn với XLM-R. (3)~\textbf{Khác biệt theo miền:} giữa PhoBERT (Word) và XLM-R (Syllable), chênh lệch Micro-F1 chưa có ý nghĩa ở cả VLSP 2016 ($+0{,}74$, $p = 0{,}140$) lẫn PhoNER\_COVID19 ($-0{,}30$, $p = 0{,}116$); tuy vậy trên PhoNER\_COVID19, XLM-R (Syllable) hơn rõ về Macro-F1 (91,45 so với 89,05) nhờ các lớp khó \texttt{JOB} (67,56 so với 50,27) và \texttt{NAME} (94,21 so với 89,43). Hai mô hình khác nhau đồng thời về từ điển, dữ liệu tiền huấn luyện và đơn vị biểu diễn, nên ưu thế theo miền phản ánh tác động tổng hợp chứ không riêng yếu tố tách từ.
-
-Các ví dụ dự đoán đúng và sai của hai mô hình trên từng miền dữ liệu ở Bảng~\ref{tab:plm-case-studies}, Phụ lục~\ref{app:branch2}.
-
-\subsection{Trực quan hóa Bản đồ Chú ý (Attention Map) — Nhánh 2}
+\subsection{Trực quan hóa Bản đồ Chú ý (Nhánh 2)}
 \label{sec:analysis-attention}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.66\textwidth]{attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+\includegraphics[width=0.58\textwidth]{attention/phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
 \caption{Đối chiếu bản đồ chú ý tầng $L12$ (trung bình 12 heads, mức từ) giữa PhoBERT (Word) và XLM-RoBERTa (Syllable) trên câu kiểm thử PhoNER\_COVID19 \texttt{phoner\_word\_test\_00277} (cả hai mô hình dự đoán khớp vàng 100\% cả 5 thực thể).}
 \label{fig:attn-phoner-compare}
 \end{figure*}
 
-Nhóm trích trọng số tự chú ý của hai mô hình đã tinh chỉnh bằng \texttt{attention\_viz.py} và quy đổi về mức từ (Mục~\ref{sec:method-plm}; phân tích đầy đủ ở Phụ lục~\ref{app:attention}). Ba mẫu hình được ghi nhận. (i)~Entropy chú ý giảm dần theo chiều sâu (PhoBERT: từ 2,42\,nats ở $L1$ xuống 1,45 ở $L8$), còn trọng số trên đường chéo tăng gấp đôi ở $L12$. (ii)~Các đầu chú ý trong cùng tầng $L12$ chuyên biệt hóa rõ: có đầu bám đường chéo tại token thực thể, có đầu dồn nhiều token về thực thể trung tâm, có đầu nối các token trong cùng một tên người. (iii)~Từ $L4$ đến $L12$, 41--73\% khối lượng chú ý thô đổ vào \texttt{<s>}/\texttt{</s>}; trên câu ở Hình~\ref{fig:attn-phoner-compare}, dù cả hai mô hình dự đoán đúng cả 5 thực thể, PhoBERT vẫn dồn 56--74\% trọng số còn lại của các thực thể vào dấu chấm cuối câu, trùng với cơ chế được \citet{clark-etal-2019-bert} mô tả. Vì vậy trọng số chú ý chỉ được xem là mẫu hình quan sát được, không phải lời giải thích nhân quả cho quyết định gán nhãn \citep{jain-wallace-2019-attention, wiegreffe-pinter-2019-attention}.
+Nhóm trích trọng số tự chú ý của hai mô hình đã tinh chỉnh bằng \texttt{attention\_viz.py} và quy đổi về mức từ (Mục~\ref{sec:method-plm}; phân tích đầy đủ ở Phụ lục~\ref{app:attention}). Ba mẫu hình được ghi nhận. (i)~Entropy chú ý giảm dần theo chiều sâu (PhoBERT: từ 2,42\,nats ở $L1$ xuống 1,45 ở $L8$), còn trọng số trên đường chéo tăng gấp đôi ở $L12$. (ii)~Các đầu chú ý trong cùng tầng $L12$ chuyên biệt hóa rõ: có đầu bám đường chéo tại token thực thể, có đầu dồn nhiều token về thực thể trung tâm, có đầu nối các token trong cùng một tên người. (iii)~Từ $L4$ đến $L12$, 34--73\% khối lượng chú ý thô đổ vào \texttt{<s>}/\texttt{</s>}; trên câu ở Hình~\ref{fig:attn-phoner-compare}, dù cả hai mô hình dự đoán đúng cả 5 thực thể, PhoBERT vẫn dồn 56--74\% trọng số còn lại ở 4/5 thực thể vào dấu chấm cuối câu, trùng với cơ chế được \citet{clark-etal-2019-bert} mô tả. Vì vậy trọng số chú ý chỉ được xem là mẫu hình quan sát được, không phải lời giải thích nhân quả cho quyết định gán nhãn \citep{jain-wallace-2019-attention, wiegreffe-pinter-2019-attention}.
 
 \subsection{Phân tích Lỗi Chéo giữa Ba Nhánh}
 \label{sec:analysis-cross}
 
 \paragraph{Thiết lập.}
-Công cụ \texttt{src/analysis/cross\_branch.py} ghép dự đoán của các nhánh theo \texttt{id} câu và chấm bằng \texttt{metrics.py}. Mỗi thực thể vàng bị sai được xếp vào một trong bốn loại: \emph{sai biên} (dự đoán cùng loại chồng lấn nhưng lệch biên), \emph{nhầm loại} (đúng biên, sai loại), \emph{sai cả hai}, hoặc \emph{bỏ sót}. Dự đoán không chồng lấn thực thể vàng nào được tính là \emph{thừa}. Các mô hình đều ở mức từ: BiLSTM-CharLSTM-CRF, PhoBERT và XLM-R (cùng cấu hình \texttt{last}), và Gemini (không mẫu, 10 mẫu BM25). Cả ba nhánh được so trên tập con 100 câu PhoNER\_COVID19; ba mô hình có giám sát được so thêm trên toàn bộ 3.000 câu và trên 1.872 câu kiểm thử VLSP 2016, nơi nhánh LLM chưa được chạy (Bảng~\ref{tab:cross-errors}).
+Công cụ \texttt{src/analysis/cross\_branch.py} ghép dự đoán của các nhánh theo \texttt{id} câu và chấm bằng \texttt{metrics.py}. Mỗi thực thể vàng bị sai được xếp vào một trong bốn loại: \emph{sai biên} (dự đoán cùng loại chồng lấn nhưng lệch biên; các mảnh dư khi một thực thể vàng bị tách thành nhiều đoạn cũng được tính thêm vào cột này), \emph{nhầm loại} (đúng biên, sai loại), \emph{sai cả hai}, hoặc \emph{bỏ sót}. Dự đoán không chồng lấn thực thể vàng nào được tính là \emph{thừa}. Các mô hình đều ở mức từ: BiLSTM-CharLSTM-CRF, PhoBERT và XLM-R (cùng cấu hình \texttt{last}), và Gemini (không mẫu, 10 mẫu BM25). Cả ba nhánh được so trên tập con 100 câu PhoNER\_COVID19; ba mô hình có giám sát được so thêm trên toàn bộ 3.000 câu và trên 1.872 câu kiểm thử VLSP 2016, nơi nhánh LLM chưa được chạy (Bảng~\ref{tab:cross-errors}).
 
 \begin{table}[t]
 \centering
@@ -91,11 +104,29 @@ XLM-R            & 92,95 & 62 & 25 & 10 & 24 & 50 \\
 \label{tab:cross-errors}
 \end{table}
 
-\paragraph{So sánh trên cùng tập câu.}
-Tập con dễ hơn mức trung bình: cả ba mô hình có giám sát đạt F1 cao hơn so với trên toàn tập. Trên tập con, bootstrap ghép cặp (1.000 lần) cho thấy LLM 10 mẫu BM25 thấp hơn PhoBERT $-3{,}82$ điểm (95\% CI $[-6{,}72; -1{,}11]$) và thấp hơn XLM-R $-2{,}86$ điểm (CI $[-5{,}49; -0{,}29]$), nhưng chưa khác biệt có ý nghĩa với BiLSTM-CRF ($-2{,}08$; CI $[-4{,}80; +0{,}61]$). Lỗi của các nhánh ít trùng nhau: chỉ 2/360 thực thể không mô hình nào nhận đúng, nên một bộ ``oracle'' chọn dự đoán đúng của bất kỳ mô hình nào đạt độ phủ 99,44\%. Trên toàn tập PhoNER\_COVID19, PhoBERT và XLM-R hơn BiLSTM-CRF $+0{,}74$ (CI $[+0{,}26; +1{,}15]$) và $+0{,}79$ điểm (CI $[+0{,}37; +1{,}16]$), còn hai mô hình tiền huấn luyện không khác nhau ($+0{,}05$; CI $[-0{,}34; +0{,}46]$). Trên VLSP 2016, PhoBERT hơn BiLSTM-CRF $+2{,}39$ điểm (CI $[+1{,}32; +3{,}49]$) và hơn XLM-R $+1{,}26$ điểm (CI $[+0{,}30; +2{,}21]$); mức hơn của XLM-R so với BiLSTM-CRF ($+1{,}13$; CI $[-0{,}02; +2{,}28]$) chưa có ý nghĩa. Oracle của ba mô hình có giám sát đạt 96,95\% trên PhoNER\_COVID19 và 96,84\% trên VLSP 2016.
+\paragraph{So sánh trên cùng tập câu và ví dụ đầu ra.}
+Tập con dễ hơn mức trung bình; trên tập con này, LLM 10 mẫu BM25 kém PhoBERT $-3{,}82$ (CI $[-6{,}72; -1{,}11]$) và XLM-R $-2{,}86$ (CI $[-5{,}49; -0{,}29]$), nhưng chưa khác biệt có ý nghĩa với BiLSTM-CRF ($-2{,}08$; CI $[-4{,}80; +0{,}61]$). Chỉ 2/360 thực thể mọi nhánh đều sai (oracle 99,44\%). Trên toàn tập PhoNER\_COVID19, PhoBERT và XLM-R hơn BiLSTM-CRF $+0{,}74$ và $+0{,}79$ điểm và ngang nhau ($+0{,}05$); trên VLSP 2016, PhoBERT hơn BiLSTM-CRF $+2{,}39$ và XLM-R $+1{,}26$ điểm (oracle ba nhánh có giám sát đạt 96,95\% và 96,84\%). Bảng~\ref{tab:cross-examples} minh họa các ví dụ dự đoán tốt và xấu tiêu biểu.
 
-\paragraph{Nhánh có giám sát: lỗi biên và nhập nhằng nhãn.}
-Trên PhoNER\_COVID19, BiLSTM-CRF chủ yếu bỏ sót (417 lỗi), tập trung ở các cụm danh từ dài thuộc \texttt{SYMPTOM\_AND\_DISEASE} và \texttt{JOB}. PhoBERT và XLM-R giảm bỏ sót còn 164 và 190, nhưng nhiều thực thể ``tìm lại được'' bị lệch biên: lỗi sai biên tăng từ 333 lên 510 và 446. \texttt{LOCATION} có nhiều lỗi biên nhất ở cả ba mô hình (180, 191 và 198), chủ yếu ở các địa điểm lồng nhau dạng ``\textit{khoa \ldots, Bệnh\_viện \ldots}'' mà bộ dữ liệu gán thành một thực thể. Nhập nhằng nhãn chủ yếu là \texttt{ORGANIZATION}$\to$\texttt{LOCATION} (88, 48 và 41 lỗi): cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} được gán \texttt{LOCATION} 193 lần và \texttt{ORGANIZATION} 41 lần, tùy vai trò trong câu. Trên VLSP 2016, hai kiểu lỗi này lặp lại ở miền tin tức: \texttt{LOC} có nhiều lỗi biên nhất ở cả ba mô hình (31, 28 và 39), và \texttt{ORG}$\to$\texttt{LOC} vẫn là một trong các nhầm lẫn nhiều nhất (19, 9 và 12 lỗi).
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{4.9cm}p{2.0cm}p{2.1cm}p{2.0cm}p{3.4cm}}
+\toprule
+\textbf{Trích đoạn câu kiểm thử (nhãn vàng)} & \textbf{BiLSTM-CRF} & \textbf{PhoBERT (W)} & \textbf{XLM-R (Syl)} & \textbf{LLM 10-shot / Nhận xét} \\
+\midrule
+``...tên N.M.C., là \textbf{nhân\_viên ngân\_hàng} [\texttt{JOB}] tại 38 Hàng Da...'' & \textbf{Đúng} \texttt{JOB} & Bỏ sót (\texttt{O}) & \textbf{Đúng} \texttt{JOB} & \textit{--} (ngoài 100 câu); PhoBERT sót lớp hiếm \texttt{JOB} \\
+``...biển kiểm\_soát \textbf{47B - 023.15} [\texttt{TRANSP}], chạy tuyến Đăk\_Lăk...'' & Cắt thiếu (\texttt{47B}) & Tách 2 cụm \texttt{47B}, \texttt{023.15} & \textbf{Đúng} trọn cụm & \textit{--} (ngoài 100 câu); XLM-R ghép mã chữ+số tốt \\
+``...chuyển sang \textbf{Khoa\_Y học Nhiệt\_đới} của \textbf{Bệnh\_viện Đà\_Nẵng}'' [2$\times$\texttt{ORG}] & Gộp 1 cụm \texttt{LOC} & Nhầm 2$\times$\texttt{LOC} & Nhầm 2$\times$\texttt{LOC} & \textit{--} (ngoài 100 câu); xấu chung: nhầm \texttt{ORG}$\to$\texttt{LOC} \\
+``\textbf{Tỉnh Quảng\_Ngãi} [\texttt{LOC}] yêu\_cầu xử\_lý \textbf{nhà\_xe Thanh\_Hường} [\texttt{ORG}]...'' & \textbf{Đúng} cả 2 & \textbf{Đúng} cả 2 & \textbf{Đúng} cả 2 & LLM: cắt bỏ từ \textit{Tỉnh} (\texttt{Quảng\_Ngãi}), sai quy ước \\
+``...và bệnh\_nhân \textbf{69} [\texttt{PAT\_ID}] tuổi người Anh...'' & \texttt{O} (sót) & \texttt{O} (sót) & \texttt{O} (sót) & LLM: \texttt{O} (0-shot: \texttt{AGE}); nhiễu nhãn vàng \texttt{69} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Ví dụ dự đoán đúng (tốt) và sai (xấu) tiêu biểu trên PhoNER\_COVID19 (trích nguyên văn từ tệp dự đoán). Thêm chi tiết từng nhánh ở Bảng~\ref{tab:bilstm-rare-errors} và~\ref{tab:plm-case-studies} (Phụ lục).}
+\label{tab:cross-examples}
+\end{table*}
 
-\paragraph{LLM: lỗi do quy ước gán nhãn.}
-Ở chế độ không mẫu, gần nửa số lỗi của Gemini là dự đoán thừa (32/67). Đó là các cụm hợp lý về ngữ nghĩa nhưng nằm ngoài quy ước của PhoNER\_COVID19, như tên và chức vụ quan chức, tuổi của người thân không phải bệnh nhân hay chính tên \textit{COVID-19}. Lỗi sai biên (26) gần như đều do bỏ từ chỉ loại địa điểm mà bộ dữ liệu tính vào thực thể (\textit{huyện}, \textit{đường}, \textit{sân\_bay}). Mười mẫu BM25 giảm dự đoán thừa còn 14 và sai biên còn 12; phần còn lại là các quy ước khó suy ra từ vài câu mẫu (ma trận nhầm lẫn ở Hình~\ref{fig:cross-confusion}, Phụ lục~\ref{app:extra}). Hai thực thể không mô hình nào nhận đúng trên tập con đều có nhãn vàng gây tranh cãi (Phụ lục~\ref{app:extra}); với các mô hình đã đạt trên 93 Micro-F1, một phần khoảng cách còn lại phản ánh sự không nhất quán của dữ liệu.
+\paragraph{Nhánh có giám sát và LLM.}
+Trên PhoNER\_COVID19, BiLSTM-CRF hay bỏ sót (417 lỗi, tập trung ở \texttt{SYMPTOM\_AND\_DISEASE} và \texttt{JOB}), còn PhoBERT và XLM-R giảm bỏ sót xuống 164 và 190 nhưng tăng sự kiện sai biên từ 333 lên 510 và 446 (gồm cả mảnh dư khi tách thực thể dài). \texttt{LOCATION} nhiều lỗi biên nhất (180/191/198), còn nhầm nhãn chủ yếu là \texttt{ORGANIZATION}$\to$\texttt{LOCATION} (88/48/41 ca; các thực thể chứa cụm \textit{Bệnh\_viện Bệnh nhiệt\_đới} mang nhãn \texttt{LOCATION} 349 lần và \texttt{ORGANIZATION} 85 lần trên train+test, không phân biệt hoa thường), lặp lại trên VLSP 2016. Với LLM ở chế độ không mẫu, dự đoán thừa (32/67) và sai biên (26/67) do bỏ từ chỉ loại địa điểm (\textit{huyện}, \textit{đường}, \textit{sân\_bay}) hoặc tách đôi địa điểm lồng nhau chiếm đa số; 10 mẫu BM25 giảm xuống còn 14 và 12 (ma trận nhầm lẫn ở Hình~\ref{fig:cross-confusion}, Phụ lục~\ref{app:extra}). Hai thực thể không mô hình nào đúng trên tập con đều có nhãn vàng gây tranh cãi (Phụ lục~\ref{app:extra}).

@@ -184,6 +184,8 @@ class CRF(nn.Module):
             List[List[int]]: B chuỗi nhãn, mỗi chuỗi có độ dài đúng bằng độ dài thật của câu.
         """
         mask_bool = mask.bool()
+        if not mask_bool[:, 0].all():
+            raise ValueError("Token đầu tiên (vị trí 0) của mỗi câu phải có mask=True.")
         batch_size, seq_len, _ = emissions.shape
         lengths = mask_bool.long().sum(dim=1)  # (B,)
 

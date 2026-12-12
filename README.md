@@ -38,7 +38,7 @@ DeepLearning-NER/
 ```
 
 ## 4. Hướng dẫn cài đặt môi trường
-Yêu cầu **Python 3.10+**.
+Yêu cầu **Python 3.10+** và **Java JDK ≥ 1.8** (cần cho bộ tách từ `py_vncorenlp` khi suy luận câu tiếng Việt thô ở mức từ; nếu chưa cài Java, hệ thống tự hạ cấp an toàn sang tách token cơ bản).
 
 ```bash
 # Tạo và kích hoạt môi trường ảo
@@ -68,7 +68,7 @@ PYTHONUTF8=1 python -m src.data_prep.process_vlsp
 
 ## 6. Kiểm thử hạ tầng (Unit Tests)
 ```bash
-# Chạy toàn bộ 20 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
+# Chạy toàn bộ 21 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
 # (pytest.ini thu thập cả test_*.py lẫn tests_*.py; tương đương: make test)
 PYTHONUTF8=1 python -m pytest tests/ -v
 ```
@@ -164,7 +164,7 @@ PYTHONUTF8=1 python -m src.models.pretrained.predictor
 
 > **Trọng số mô hình (Checkpoints Nhánh 2):** Do giới hạn dung lượng GitHub, gói trọng số FP16 (`best_model.pt` kèm tokenizer) của 4 cấu hình cốt lõi (`exp15_phobert_phoner_word` cho `demo/app.py`, `exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, `exp02_xlmr_baseline`) được lưu trên [Google Drive](https://drive.google.com/file/d/1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/pretrained/`). Toàn bộ 12 tệp dự đoán tập kiểm thử (`outputs/predictions/exp*_test.jsonl`, `pretrained_test.jsonl`) cũng đã có sẵn trên Git để chạy `make reproduce` và thẻ *"Câu kiểm thử"* của `demo/app.py` ngoại tuyến.
 
-- **Nhánh 3 — LLM Zero-shot / Few-shot (Tuần 2–3):** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
+- **Nhánh 3 — LLM Zero-shot / Few-shot:** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
 ```bash
 # 0. Kiểm tra khóa API / tên mô hình
 PYTHONUTF8=1 python -m src.models.llm_ner.api_client --list-models

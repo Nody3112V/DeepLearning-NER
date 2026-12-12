@@ -110,13 +110,49 @@ def saved_metrics(run: str) -> tuple[float, float] | None:
 
 
 def llm_replay() -> None:
-    """Chạy lại hai cấu hình LLM của bảng từ bộ đệm outputs/llm_cache/ (không gọi API): câu lệnh
-    được dựng lại, phản hồi lấy từ bộ đệm, hậu xử lý và ghi dự đoán vào outputs/reproduce/."""
+    """Chạy lại hai cấu hình LLM của bảng từ bộ đệm outputs/llm_cache/ (KHÔNG gọi API,
+    không cần GEMINI_API_KEY hay thư viện google-genai): câu lệnh được dựng lại, phản hồi
+    lấy thuần từ bộ đệm cục bộ, hậu xử lý và ghi dự đoán vào outputs/reproduce/."""
     import yaml
 
-    from src.models.llm_ner.run_zeroshot import make_client, run
+    from src.models.llm_ner.api_client import (
+        DEFAULT_MAX_OUTPUT_TOKENS,
+        BaseLLMClient,
+        LLMError,
+        _Raw,
+    )
+    from src.models.llm_ner.run_zeroshot import run
 
-    os.environ.setdefault("GEMINI_API_KEY", "cache-replay-only")   # không yêu cầu nào được gửi đi
+    class _CacheOnlyClient(BaseLLMClient):
+        def __init__(self, mcfg: dict):
+            self.provider = mcfg.get("provider", "gemini")
+            self.temperature = mcfg.get("temperature", 0.0)
+            self.seed = mcfg.get("seed")
+            self.thinking = mcfg.get("thinking")
+            self.max_output_tokens = int(mcfg.get("max_output_tokens", DEFAULT_MAX_OUTPUT_TOKENS))
+            cache_dir = Path(mcfg.get("cache_dir", "outputs/llm_cache"))
+            safe_model = mcfg["name"].replace("/", "_")
+            super().__init__(
+                model=mcfg["name"],
+                rpm=None,
+                max_retries=0,
+                base_delay=0.0,
+                max_delay=0.0,
+                cache_path=cache_dir / f"{self.provider}_{safe_model}.jsonl",
+            )
+
+        def _cache_params(self) -> dict:
+            params = {"temperature": self.temperature, "seed": self.seed, "thinking": self.thinking}
+            if self.max_output_tokens != DEFAULT_MAX_OUTPUT_TOKENS:
+                params["max_output_tokens"] = self.max_output_tokens
+            return params
+
+        def _call(self, prompt, system, json_mode, response_schema, max_output_tokens) -> _Raw:
+            raise LLMError("Thiếu phản hồi trong bộ đệm cục bộ (chế độ phát lại ngoại tuyến không gọi API).")
+
+        def _classify_error(self, exc: Exception):
+            return "fatal", None
+
     cfg = yaml.safe_load(Path("configs/llm_fewshot.yaml").read_text(encoding="utf-8"))
     cfg["output"] = {"predictions_path": str(REPRO_DIR / "llm_{tag}_test.jsonl"),
                      "diagnostics_path": str(REPRO_DIR / "llm_{tag}_test.diagnostics.jsonl"),
@@ -126,8 +162,7 @@ def llm_replay() -> None:
         c["prompt"]["n_shot"] = k
         if sel:
             c["prompt"]["selection"] = sel
-        client = make_client(c)
-        client.max_retries = 0                                     # thiếu bộ đệm -> dừng ngay
+        client = _CacheOnlyClient(c["model"])
         s = run(c, client=client)
         cs = s["client_stats"] or {}
         if s["n_scored"] != s["n_requested"] or cs.get("n_from_cache") != s["n_requested"]:

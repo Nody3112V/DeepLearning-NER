@@ -4,13 +4,13 @@
 \subsection{Tập dữ liệu và Quy trình Tiền xử lý}
 \label{sec:exp-data}
 
-Nhóm tiến hành thực nghiệm và đối chiếu trên hai bộ dữ liệu NER tiếng Việt chuẩn thuộc hai miền ngữ liệu bổ trợ cho nhau: \textbf{PhoNER\_COVID19} \citep{truong-etal-2021-covid} (miền dịch tễ chuyên biệt, 10 loại thực thể, 21 nhãn BIO) và \textbf{VLSP 2016} \citep{nguyen2016vlsp} (miền tin tức tổng quát, 4 loại thực thể \texttt{PER}, \texttt{LOC}, \texttt{ORG}, \texttt{MISC}, 9 nhãn BIO). Cả hai tập dữ liệu đều được chuẩn hóa về cùng cấu trúc tệp JSONL (\texttt{src/common/schema.py}) ở cả hai cấp độ biểu diễn: mức từ (\textit{word-level}, nối âm tiết trong từ ghép bằng dấu gạch dưới \texttt{\_}) và mức âm tiết (\textit{syllable-level}). PhoNER\_COVID19 có 5.027 / 2.000 / 3.000 câu huấn luyện / thẩm định / kiểm thử, VLSP 2016 có 13.486 / 1.500 / 1.872 câu (thống kê chi tiết ở Bảng~\ref{tab:dataset-stats}, Phụ lục~\ref{app:setup}). Với VLSP 2016, nhóm dùng bản công khai trên HuggingFace Hub và chia cố định tập \texttt{valid} thành 1.500 câu dev và 1.872 câu test; cách chia này khác tập kiểm thử của các công bố gốc nên kết quả trên VLSP 2016 chỉ dùng để đối chiếu nội bộ giữa các nhánh (Phụ lục~\ref{app:setup}).
+Nhóm thực nghiệm trên hai bộ dữ liệu NER tiếng Việt bổ trợ: \textbf{PhoNER\_COVID19} \citep{truong-etal-2021-covid} (dịch tễ, 10 lớp, 21 nhãn BIO; 5.027 / 2.000 / 3.000 câu train / dev / test) và \textbf{VLSP 2016} \citep{nguyen2016vlsp} (tin tức, 4 lớp \texttt{PER}, \texttt{LOC}, \texttt{ORG}, \texttt{MISC}, 9 nhãn BIO; 13.486 / 1.500 / 1.872 câu). Cả hai được chuẩn hóa về tệp JSONL (\texttt{src/common/schema.py}) ở cả mức từ (nối \texttt{\_}) và mức âm tiết (chi tiết ở Bảng~\ref{tab:dataset-stats}, Phụ lục~\ref{app:setup}). Với VLSP 2016, nhóm dùng bản HuggingFace Hub và tách cố định tập \texttt{valid} thành 1.500 câu dev và 1.872 câu test; bản công khai này có 10 câu trùng nguyên bản giữa tập huấn luyện và kiểm thử (giữ nguyên để bảo toàn phân chia gốc; Phụ lục~\ref{app:setup}), nên kết quả VLSP 2016 chỉ dùng đối chiếu nội bộ giữa các nhánh.
 
 \subsection{Thiết lập Huấn luyện và Chỉ số Đánh giá}
 \label{sec:exp-setup}
 
 \paragraph{Giao thức đánh giá thống nhất.}
-Toàn bộ các nhánh mô hình đều sử dụng chung mô-đun chấm điểm \texttt{src/common/metrics.py}, cố định từ đầu dự án. Một thực thể dự đoán chỉ được tính là đúng (\textit{True Positive}) khi khớp tuyệt đối cả ranh giới bắt đầu, ranh giới kết thúc và loại thực thể (\textit{Exact Entity-level Match}). Chỉ số chính là \textbf{Micro-F1} và chỉ số phụ là \textbf{Macro-F1} nhằm phản ánh hiệu năng trên các lớp thực thể hiếm (như \texttt{JOB}, \texttt{TRANSPORTATION} trong PhoNER hoặc \texttt{MISC}, \texttt{ORG} trong VLSP), kèm báo cáo F1 chi tiết theo từng loại thực thể và kiểm định ý nghĩa thống kê bằng lấy mẫu lại cặp (\textit{Paired Bootstrap Resampling}, $1.000$ lần lặp, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical}.
+Các nhánh dùng chung mô-đun chấm điểm \texttt{src/common/metrics.py} theo chuẩn \textit{Exact Entity-level Match}. Chỉ số chính là \textbf{Micro-F1} và chỉ số phụ là \textbf{Macro-F1} nhằm phản ánh lớp thực thể hiếm, kèm F1 từng loại thực thể và kiểm định \textit{Paired Bootstrap Resampling} ($1.000$ lần lặp, \texttt{seed=42}) \citep{berg-kirkpatrick-etal-2012-empirical}.
 
 \paragraph{Cấu hình huấn luyện.}
 Nhánh 1 dùng \texttt{AdamW} ($\eta = 10^{-3}$), dropout $0{,}5$, $2d_h = 256$ và dừng sớm trong tối đa 30 epoch trên GPU RTX 4050 Laptop (125--168\,MB VRAM đỉnh; 3,9--44,5 phút/lượt). Nhánh 2 dùng $L_{\max} = 256$, \texttt{batch\_size = 32}, 4 epoch trên VLSP 2016 và 6 epoch trên PhoNER\_COVID19 trên GPU RTX 4060 Laptop (4,5--10,6\,GB VRAM đỉnh). Mọi lượt chạy dùng \texttt{seed=42}; cấu hình đầy đủ ở Phụ lục~\ref{app:setup}.
@@ -18,7 +18,7 @@ Nhánh 1 dùng \texttt{AdamW} ($\eta = 10^{-3}$), dropout $0{,}5$, $2d_h = 256$ 
 \subsection{Kết quả Chính}
 \label{sec:exp-results}
 
-Bảng~\ref{tab:main-results} tổng hợp kết quả trên tập kiểm thử của cả Nhánh 1 và Nhánh 2 trên hai bộ dữ liệu PhoNER\_COVID19 (3.000 câu) và VLSP 2016 (1.872 câu).
+Bảng~\ref{tab:main-results} tổng hợp Micro-F1/Macro-F1 và Bảng~\ref{tab:per-entity-f1} báo cáo F1 theo từng loại thực thể của các cấu hình đại diện trên PhoNER\_COVID19 (3.000 câu) và VLSP 2016 (1.872 câu).
 
 \begin{table}[t]
 \centering
@@ -47,15 +47,35 @@ XLM-R (\texttt{last})           & từ      & 93,86 & 91,04 & 92,95 & 88,53 \\
 \label{tab:main-results}
 \end{table}
 
-Hai xu hướng nổi bật (nhận xét chi tiết ở Phụ lục~\ref{app:setup}): biểu diễn ký tự và tầng CRF nâng BiLSTM thêm $+4{,}94$ Micro-F1 trên PhoNER\_COVID19 và $+5{,}51$ trên VLSP 2016; ở Nhánh 2, PhoBERT \texttt{concat\_4} dẫn đầu trên VLSP 2016 (94,74), còn XLM-R mức âm tiết dẫn đầu trên PhoNER\_COVID19 (94,11 Micro-F1, 91,45 Macro-F1).
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc|cccc}
+\toprule
+ & \multicolumn{10}{c|}{\textbf{PhoNER\_COVID19 (3.000 câu test)}} & \multicolumn{4}{c}{\textbf{VLSP 2016 (1.872 câu test)}} \\
+\cmidrule(lr){2-11}\cmidrule(lr){12-15}
+\textbf{Mô hình} & \textbf{AGE} & \textbf{DATE} & \textbf{GEN} & \textbf{JOB} & \textbf{LOC} & \textbf{NAME} & \textbf{ORG} & \textbf{PAT} & \textbf{SYMP} & \textbf{TRAN} & \textbf{PER} & \textbf{LOC} & \textbf{ORG} & \textbf{MISC} \\
+\midrule
+BiLSTM-CharLSTM-CRF (W)      & 96,0 & 98,6 & 94,9 & 62,1 & 93,0 & 91,4 & 85,6 & 97,7 & 83,4 & 94,2 & 96,6 & 90,5 & 72,4 & \textbf{90,6} \\
+PhoBERT (W)$^*$              & 95,7 & \textbf{98,7} & \textbf{96,5} & 50,3 & \textbf{94,7} & 89,4 & \textbf{87,2} & 97,7 & 87,5 & 92,9 & \textbf{97,9} & \textbf{94,2} & \textbf{81,8} & \textbf{90,6} \\
+XLM-R \texttt{last} (Syl)    & \textbf{96,3} & 98,6 & 96,0 & \textbf{67,6} & 94,2 & \textbf{94,2} & 86,8 & \textbf{98,1} & \textbf{87,6} & \textbf{95,1} & 97,4 & 92,6 & 77,8 & 89,2 \\
+\midrule
+LLM 10-shot BM25$^\dagger$   & 93,3 & 100,0 & 100,0 & 80,0 & 91,3 & 82,4 & 79,1 & 98,0 & 89,6 & 90,9 & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\caption{F1 mức thực thể (\%) theo từng loại thực thể của cấu hình tốt nhất ở ba nhánh trên PhoNER\_COVID19 và VLSP 2016 (GEN: \texttt{GENDER}, PAT: \texttt{PATIENT\_ID}, SYMP: \texttt{SYMPTOM\_AND\_DISEASE}, TRAN: \texttt{TRANSPORTATION}; W: mức từ, Syl: mức âm tiết). $^*$PhoBERT dùng \texttt{last} trên PhoNER\_COVID19 và \texttt{concat\_4} trên VLSP 2016; in đậm là mức cao nhất trong ba mô hình có giám sát toàn tập. $^\dagger$LLM đo trên tập con cố định 100 câu PhoNER\_COVID19.}
+\label{tab:per-entity-f1}
+\end{table*}
 
-\subsection{Thí nghiệm Cắt bỏ, Đối chứng Biểu diễn và Tài nguyên (Nhánh 2: Pretrained PLM)}
+Hai xu hướng nổi bật (chi tiết ở Phụ lục~\ref{app:setup}): biểu diễn ký tự và CRF nâng BiLSTM thêm $+4{,}94$ Micro-F1 trên PhoNER\_COVID19 và $+5{,}51$ trên VLSP 2016; ở Nhánh 2, PhoBERT \texttt{concat\_4} dẫn đầu VLSP 2016 (94,74), còn XLM-R mức âm tiết dẫn đầu PhoNER\_COVID19 (94,11 Micro-F1, 91,45 Macro-F1) nhờ các lớp khó như \texttt{JOB} (67,6\%) và \texttt{NAME} (94,2\%).
+
+\subsection{Ma trận Đối chứng Biểu diễn và Tài nguyên (Nhánh 2: Pretrained PLM)}
 \label{sec:exp-plm-ablation}
 
-Trên VLSP 2016, Nhánh 2 khảo sát chiến lược đóng băng, lịch trình tốc độ học và cách gộp tầng ẩn (Bảng~\ref{tab:plm-ablation}, Phụ lục~\ref{app:branch2}). Đóng băng toàn bộ encoder chỉ đạt 19,69 Micro-F1; đóng băng riêng tầng nhúng đạt 93,96 và tiết kiệm 47\% thời gian huấn luyện; lịch \texttt{cosine} gần tương đương \texttt{linear} (94,17 so với 94,21); ghép 4 tầng ẩn cuối (\texttt{concat\_4}) cho kết quả cao nhất với 94,74 Micro-F1 và 91,14 Macro-F1 ($+0{,}53$ và $+1{,}38$ so với \texttt{last}).
-
-\paragraph{Thiết kế đối chứng ma trận $2\times 2$ (Mức từ và Mức âm tiết).}
-Để trả lời câu hỏi mở rộng về ảnh hưởng của đơn vị biểu diễn tiếng Việt, Nhánh 2 triển khai đầy đủ ma trận đối chứng $2\times 2$ gồm hai kiến trúc (\textbf{PhoBERT-base-v2} và \textbf{XLM-RoBERTa-base}, cố định chiến lược \texttt{last} để kiểm soát công bằng) trên hai cấp độ đầu vào (\textbf{Word} và \textbf{Syllable}) và trên cả hai bộ dữ liệu (\textbf{VLSP 2016} và \textbf{PhoNER\_COVID19}). Toàn bộ dự đoán đều được phục hồi về mức token gốc và chấm trên cùng danh sách ID câu kiểm thử bằng \texttt{src/common/metrics.py}. Bảng~\ref{tab:plm-granularity} tổng hợp kết quả hiệu năng, tài nguyên và thống kê độ dài chuỗi từ phụ của cả 8 tổ hợp.
+Nhánh 2 khảo sát chiến lược đóng băng, lịch trình học và gộp tầng ẩn trên VLSP 2016 (Bảng~\ref{tab:plm-ablation-short} ở Mục~\ref{sec:analysis-ablation}; chi tiết ở Bảng~\ref{tab:plm-ablation}, Phụ lục~\ref{app:branch2}), đồng thời triển khai ma trận đối chứng $2\times 2$ giữa PhoBERT và XLM-RoBERTa (cố định \texttt{last}) ở hai cấp độ Word và Syllable trên cả hai tập dữ liệu (Bảng~\ref{tab:plm-granularity}).
 
 \begin{table*}[t]
 \centering
@@ -85,27 +105,27 @@ Trên VLSP 2016, Nhánh 2 khảo sát chiến lược đóng băng, lịch trìn
 \label{tab:plm-granularity}
 \end{table*}
 
-Về chi phí, PhoBERT (Word) huấn luyện nhanh hơn XLM-R (Syllable) 3,53 lần trên VLSP 2016 và 4,89 lần trên PhoNER\_COVID19, đồng thời dùng ít hơn 38--43\% VRAM; đầu vào mức từ làm hệ số tách từ phụ của XLM-R tăng tới $2{,}04\times$ (Phụ lục~\ref{app:branch2}). Kiểm định thống kê và phân tích các kết quả này ở Mục~\ref{sec:analysis}.
+Về chi phí, PhoBERT (Word) nhanh hơn XLM-R (Syllable) 3,53 lần trên VLSP 2016 và 4,89 lần trên PhoNER\_COVID19, dùng ít hơn 38--43\% VRAM; đầu vào mức từ đẩy hệ số tách từ phụ của XLM-R lên $2{,}04\times$ (Phụ lục~\ref{app:branch2}).
 
-\paragraph{Nhánh 3 (LLM): số lượng và cách chọn mẫu ví dụ.}
-Chuỗi xử lý được kiểm thử đầu-cuối bằng một mô hình giả trả về đúng nhãn vàng: trên tập con 100 câu (360 thực thể), nó tái tạo 100\% nhãn vàng, nên khâu căn chỉnh không làm mất điểm. Bảng~\ref{tab:llm-fewshot} tổng hợp 9 cấu hình (900 lượt gọi API; số liệu đầy đủ ở Bảng~\ref{tab:llm-fewshot-full}, Phụ lục~\ref{app:extra}). Không mẫu, Gemini đạt 87,50 Micro-F1. Mẫu ngẫu nhiên chỉ cải thiện nhẹ và không tăng theo $k$, còn mẫu BM25 đạt 92,54 ngay từ $k=3$ rồi gần như bão hòa. Bootstrap ghép cặp cho thấy BM25 hơn ngẫu nhiên +2,99 / +4,11 / +3,75 điểm ở $k = 3 / 5 / 10$ ($p \le 0{,}01$); ở $k=1$, mức +1,94 chưa có ý nghĩa. Mức tăng chủ yếu đến từ độ chính xác (83,93 lên 89,1--91,6), còn độ phủ giữ ở 91--95: mẫu tương đồng giúp mô hình biết \emph{không} gán nhãn những cụm nào.
+\subsection{Thí nghiệm Học trong Ngữ cảnh (Nhánh 3: LLM)}
+\label{sec:exp-llm}
+
+Chuỗi xử lý được kiểm chứng đầu-cuối bằng mô hình giả trả về đúng nhãn vàng: trên tập con 100 câu (360 thực thể), khâu hậu xử lý đạt 100\% F1. Bảng~\ref{tab:llm-fewshot} tổng hợp 9 cấu hình (900 lượt API; chi tiết ở Bảng~\ref{tab:llm-fewshot-full}, Phụ lục~\ref{app:extra}). Không mẫu, Gemini đạt 87,50 Micro-F1; chọn mẫu ngẫu nhiên không cải thiện theo $k$, còn BM25 đạt 92,54 từ $k=3$ và bão hòa ở $k=10$ (92,73). Bootstrap ghép cặp cho thấy BM25 hơn ngẫu nhiên +2,99 / +4,11 / +3,75 điểm ở $k = 3 / 5 / 10$ ($p \le 0{,}01$), chủ yếu nhờ tăng Precision (83,93 lên 89,1--91,6).
 
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{rcc}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccc}
 \toprule
-$k$ & \textbf{Ngẫu nhiên} & \textbf{BM25} \\
+\textbf{Cách chọn mẫu} & $k=0$ & $k=1$ & $k=3$ & $k=5$ & $k=10$ \\
 \midrule
-0  & \multicolumn{2}{c}{87,50} \\
-1  & 88,02 & 89,96 \\
-3  & 89,54 & 92,54 \\
-5  & 88,05 & 92,16 \\
-10 & 88,98 & \textbf{92,73} \\
+Ngẫu nhiên & 87,50 & 88,02 & 89,54 & 88,05 & 88,98 \\
+BM25       & 87,50 & 89,96 & 92,54 & 92,16 & \textbf{92,73} \\
 \bottomrule
 \end{tabular}
-\caption{Micro-F1 (\%) của Gemini trên tập con 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể) theo số mẫu $k$ và cách chọn mẫu.}
+\caption{Micro-F1 (\%) của Gemini trên 100 câu kiểm thử PhoNER\_COVID19 (mức từ, 360 thực thể) theo số mẫu $k$ và cách chọn mẫu.}
 \label{tab:llm-fewshot}
 \end{table}
 
-Với chế độ JSON, không phản hồi nào sai định dạng; dưới 0,6\% thực thể sinh ra không khớp câu, trừ BM25 $k=1$ (4,76\%: mô hình trả về mã bệnh nhân, tuổi không có trong câu). Đây là dạng lỗi chỉ LLM mắc phải và được hậu xử lý loại bỏ. Câu lệnh dài từ 739 lên 1.845 token ở $k=10$ nhưng độ trễ trung vị gần như không đổi (1,7--2,5\,s/câu). Các số liệu này đo trên tập con nên không so trực tiếp được với Bảng~\ref{tab:main-results}; phép đối chiếu ba nhánh trên cùng tập câu ở Mục~\ref{sec:analysis-cross}.
+Không phản hồi nào sai định dạng JSON; dưới 0,6\% thực thể sinh ra không khớp câu, trừ BM25 $k=1$ (4,76\% thực thể ảo giác bị hậu xử lý loại bỏ). Dù câu lệnh tăng từ 739 lên 1.845 token ở $k=10$, độ trễ trung vị giữ ở 1,7--2,5\,s/câu. Các số liệu này đo trên tập con; phép đối chiếu ba nhánh trên cùng tập câu ở Mục~\ref{sec:analysis-cross}.

@@ -3,8 +3,8 @@
 Nhóm so sánh ba hướng tiếp cận nhận dạng thực thể có tên (NER) tiếng Việt trên PhoNER\_COVID19 và
 VLSP 2016 với cùng định dạng dữ liệu và cùng cách chấm F1 mức thực thể: (i) BiLSTM-CRF có biểu diễn
 ký tự tự cài đặt, (ii) tinh chỉnh PhoBERT và XLM-RoBERTa, (iii) học trong ngữ cảnh với Gemini.
-BiLSTM-CharLSTM-CRF đạt 93,07 Micro-F1 trên PhoNER\_COVID19, chỉ kém mô hình tiền huấn luyện tốt nhất
-(94,11) khoảng 1 điểm. PhoBERT giảm có ý nghĩa thống kê khi bỏ bước tách từ, còn XLM-R ổn định giữa
+BiLSTM-CharLSTM-CRF đạt 93,07 Micro-F1 trên PhoNER\_COVID19 (91,82 trên VLSP 2016), chỉ kém mô hình tiền huấn luyện tốt nhất
+(XLM-R mức âm tiết 94,11 trên PhoNER\_COVID19; PhoBERT \texttt{concat\_4} 94,74 trên VLSP 2016) khoảng 1--3 điểm. PhoBERT giảm có ý nghĩa thống kê khi bỏ bước tách từ, còn XLM-R ổn định giữa
 mức từ và mức âm tiết. Trên tập con 100 câu, chọn mẫu theo BM25 nâng F1 của Gemini từ 87,50 lên 92,73,
 hơn chọn ngẫu nhiên 3--4 điểm nhưng vẫn kém PhoBERT. Phân tích lỗi chéo cho thấy mô hình có giám sát
 chủ yếu sai biên và nhầm \texttt{ORGANIZATION}/\texttt{LOCATION}, còn LLM sai vì không nắm quy ước gán

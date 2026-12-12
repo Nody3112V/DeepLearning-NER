@@ -59,7 +59,9 @@ class BiLSTMCRF(nn.Module):
         max_seq_len = word_ids.size(1)
         word_emb = self.word_embedding(word_ids)  # (B, T, word_emb_dim)
 
-        if self.char_encoder is not None and char_ids is not None:
+        if self.char_encoder is not None:
+            if char_ids is None:
+                raise ValueError("Mô hình bật CharEncoder nên bắt buộc phải truyền char_ids.")
             char_emb = self.char_encoder(char_ids)  # (B, T, char_out_dim)
             x = torch.cat([word_emb, char_emb], dim=-1)
         else:

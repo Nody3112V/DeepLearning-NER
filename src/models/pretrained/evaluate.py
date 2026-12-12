@@ -342,12 +342,14 @@ def run_official_evaluation(
 
     # BƯỚC 3: Dự đoán & Phục hồi về mức token gốc
     print(f"[*] Đang thực hiện suy luận trên {len(gold_samples):,} câu test ({dataset_name}/{granularity})...")
+    max_length = int(ckpt.get("config", {}).get("data", {}).get("max_seq_len", 256))
     pred_samples, infer_time = predict_and_recover_tokens(
         model=model,
         tokenizer=tokenizer,
         id2tag=id2tag,
         samples=gold_samples,
         batch_size=32,
+        max_length=max_length,
         device=device,
     )
 
@@ -415,7 +417,7 @@ def run_official_evaluation(
         f"- **Mô hình**: `{model_name}` (Pooling: `{pooling_strategy}`)",
         f"- **Tập dữ liệu**: `{dataset_name}` (Mức: `{granularity}`)",
         f"- **Số lượng câu test**: `{len(gold_samples):,}`",
-        f"- **Tốc độ suy luận**: `{infer_time:.2f}s` (`{infer_time/len(gold_samples)*1000:.2f} ms/câu` trên GPU)",
+        f"- **Tốc độ suy luận**: `{infer_time:.2f}s` (`{infer_time/len(gold_samples)*1000:.2f} ms/câu` trên {device.type.upper()})",
         "",
         "## 1. Bảng Điểm Entity-level Chuẩn (src.common.metrics)",
         "",
@@ -444,9 +446,12 @@ def run_official_evaluation(
 
     # 3. LaTeX Table
     tex_path = out_table_dir / "official_pretrained_test_table.tex"
+    def _esc_tex(s: str) -> str:
+        return str(s).replace("_", r"\_")
+
     latex_code = to_latex_table(
-        {f"{model_name} ({granularity}, {pooling_strategy})": metrics},
-        caption=f"Kết quả đánh giá chính thức trên tập test {dataset_name} ({granularity})."
+        {f"{_esc_tex(model_name)} ({_esc_tex(granularity)}, {_esc_tex(pooling_strategy)})": metrics},
+        caption=f"Kết quả đánh giá chính thức trên tập test {_esc_tex(dataset_name)} ({_esc_tex(granularity)})."
     )
     with open(tex_path, "w", encoding="utf-8") as f:
         f.write(latex_code)

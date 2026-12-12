@@ -99,6 +99,8 @@ def bootstrap_f1_ci(counts, n_boot: int, seed: int = 0) -> list[float] | None:
 def paired_bootstrap(counts_a, counts_b, n_boot: int, seed: int = 0) -> dict:
     """F1(b) - F1(a) on the same sentences; p = share of resamples where b does not beat a."""
     n = len(counts_a)
+    if n == 0 or n_boot <= 0:
+        return {"delta_f1": 0.0, "ci95": None, "p_not_better": None, "n_sentences": n}
     all_idx = list(range(n))
     diffs = [_f1(counts_b, idx) - _f1(counts_a, idx) for idx in _resamples(n, n_boot, seed)]
     return {"delta_f1": _f1(counts_b, all_idx) - _f1(counts_a, all_idx), "ci95": _ci(diffs),
