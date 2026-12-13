@@ -128,7 +128,7 @@ PYTHONUTF8=1 python -m src.common.metrics \
 | **VLSP 2016 (Word)** | **BiLSTM-CharLSTM-CRF (Tuần 5)** | **91.97%** | **91.57%** | **92.07%** | **91.82%** | **87.54%** |
 | VLSP 2016 (Syllable) | BiLSTM-CharLSTM-CRF (Tuần 5) | 91.54% | 89.98% | 89.63% | 89.81% | 85.95% |
 
-> **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt`, `vocab.json` và `config.json` của cả 4 cấu hình tối ưu (`ablation_bilstm_char_lstm_crf`, `w5_bilstm_char_lstm_crf_phoner_syllable`, `w5_bilstm_char_lstm_crf_vlsp_word`, `w5_bilstm_char_lstm_crf_vlsp_syllable`) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`).
+> **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt`, `vocab.json` và `config.json` của cả 4 cấu hình tối ưu (`ablation_bilstm_char_lstm_crf`, `w5_bilstm_char_lstm_crf_phoner_syllable`, `w5_bilstm_char_lstm_crf_vlsp_word`, `w5_bilstm_char_lstm_crf_vlsp_syllable`) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`). Cả 4 tệp dự đoán tập kiểm thử chính thức của Nhánh 1 (`bilstm_crf_test.jsonl`, `bilstm_crf_phoner_syllable_test.jsonl`, `bilstm_crf_vlsp_test.jsonl`, `bilstm_crf_vlsp_syllable_test.jsonl`) cũng đã được lưu sẵn trên Git trong `outputs/predictions/` để `bash scripts/reproduce_main_table.sh --no-inference` chấm lại ngoại tuyến.
 
 - **Nhánh 2 — Pretrained Language Models: PhoBERT-base-v2 & XLM-RoBERTa-base (Tuần 2–6):** hỗ trợ đầy đủ 4 chiến lược gộp tầng ẩn (`last`, `concat_4`, `mean_4`, `weighted`), 4 chế độ đóng băng, căn chỉnh từ phụ (`Fast`/`Slow` tokenizer), đối chứng $2\times 2$ Word vs. Syllable, trực quan hóa Attention Map và đóng gói `PLMPredictor` cho `demo/app.py` (chi tiết bàn giao xem tại [docs/member2_handover.md](docs/member2_handover.md)).
 ```bash
@@ -144,7 +144,7 @@ PYTHONUTF8=1 python -m src.models.pretrained.evaluate \
 
 # 3. Tái tạo toàn bộ bảng so sánh Word vs. Syllable (Paired Bootstrap), 9 bản đồ Attention & kiểm định LaTeX
 bash scripts/reproduce_tv2_pretrained.sh --mode eval
-# (Dùng --mode train để huấn luyện lại toàn bộ 12 cấu hình YAML của Nhánh 2)
+# (Dùng --mode train để huấn luyện lại toàn bộ 12 cấu hình YAML chính thức trong TV2_CONFIGS của Nhánh 2)
 
 # 4. Chạy thử giao diện suy luận đóng gói phục vụ Demo (khớp API TV1)
 PYTHONUTF8=1 python -m src.models.pretrained.predictor
@@ -163,6 +163,8 @@ PYTHONUTF8=1 python -m src.models.pretrained.predictor
 | PhoNER (Word) | XLM-RoBERTa-base (`last`, `exp18`) | 94.73% | 93.05% | 94.69% | 93.86% | 91.04% |
 
 > **Trọng số mô hình (Checkpoints Nhánh 2):** Do giới hạn dung lượng GitHub, gói trọng số FP16 (`best_model.pt` kèm tokenizer) của 4 cấu hình cốt lõi (`exp15_phobert_phoner_word` cho `demo/app.py`, `exp10_phobert_pooling_concat4`, `exp17_xlmr_phoner_syllable`, `exp02_xlmr_baseline`) được lưu trên [Google Drive](https://drive.google.com/file/d/1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/pretrained/`). Toàn bộ 12 tệp dự đoán tập kiểm thử (`outputs/predictions/exp*_test.jsonl`, `pretrained_test.jsonl`) cũng đã có sẵn trên Git để chạy `make reproduce` và thẻ *"Câu kiểm thử"* của `demo/app.py` ngoại tuyến.
+
+> **Ghi chú 18 tệp YAML trong `configs/experiments/`:** 12 cấu hình trọng tâm (`exp01`, `exp02`, `exp03`, `exp05`, `exp08`, `exp10`, `exp13`–`exp18`) được khai báo trong `TV2_CONFIGS` (`scripts/reproduce_tv2_pretrained.sh`) và có đầy đủ nhật ký/kết quả trong báo cáo; 6 tệp còn lại (`exp04`, `exp06`, `exp07`, `exp09`, `exp11`, `exp12`) là cấu hình mở rộng dự phòng giữ sẵn để tham khảo (xem thêm Phụ lục `report/acl_latex/sections/09_appendix.tex`).
 
 - **Nhánh 3 — LLM Zero-shot / Few-shot:** cần `pip install -U google-genai` và khóa API miễn phí từ Google AI Studio trong biến môi trường `GEMINI_API_KEY`. Phản hồi được lưu đệm ở `outputs/llm_cache/`, chạy lại không tốn thêm lượt gọi.
 ```bash
