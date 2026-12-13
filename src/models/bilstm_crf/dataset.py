@@ -26,15 +26,23 @@ class NERDataset(Dataset):
                 if not line:
                     continue
                 record = json.loads(line)
+                raw_tokens = record["tokens"]
+                raw_tags = record["tags"]
+                if len(raw_tokens) == 0:
+                    raise ValueError(f"Mẫu {record.get('id')} có danh sách tokens rỗng.")
+                if len(raw_tokens) != len(raw_tags):
+                    raise ValueError(
+                        f"Mẫu {record.get('id')}: len(tokens) ({len(raw_tokens)}) != len(tags) ({len(raw_tags)})."
+                    )
                 tokens = (
-                    record["tokens"][:max_seq_len]
+                    raw_tokens[:max_seq_len]
                     if max_seq_len is not None
-                    else record["tokens"]
+                    else raw_tokens
                 )
                 tags = (
-                    record["tags"][:max_seq_len]
+                    raw_tags[:max_seq_len]
                     if max_seq_len is not None
-                    else record["tags"]
+                    else raw_tags
                 )
 
                 self.samples.append(

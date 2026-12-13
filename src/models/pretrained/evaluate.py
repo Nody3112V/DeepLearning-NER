@@ -25,7 +25,6 @@ Tuân thủ nghiêm ngặt các quy định của đề bài:
 """
 from contextlib import nullcontext
 from typing import Dict, List, Optional, Tuple, Any, Union
-import os
 import json
 import time
 import argparse
@@ -309,7 +308,8 @@ def run_official_evaluation(
     granularity = gold_samples[0].granularity if gold_samples else "word"
 
     # BƯỚC 2: Nạp Checkpoint & Tokenizer
-    if not os.path.exists(checkpoint_path):
+    ckpt_path = Path(checkpoint_path)
+    if not ckpt_path.exists():
         raise FileNotFoundError(f"[BLOCKED] Không tìm thấy file checkpoint: {checkpoint_path}")
 
     try:
@@ -324,9 +324,11 @@ def run_official_evaluation(
     pooling_strategy = model_cfg.get("pooling_strategy", "last")
     use_fast = False if "phobert" in model_name.lower() else True
 
-    print(f"[*] Nạp Tokenizer: {model_name} (use_fast={use_fast})...")
+    ckpt_dir = ckpt_path.parent
+    tokenizer_src = str(ckpt_dir) if (ckpt_dir / "tokenizer_config.json").exists() else model_name
+    print(f"[*] Nạp Tokenizer: {tokenizer_src} (use_fast={use_fast})...")
     try:
-        tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=use_fast, local_files_only=True)
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_src, use_fast=use_fast, local_files_only=True)
     except Exception:
         tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=use_fast)
 
@@ -382,7 +384,7 @@ def run_official_evaluation(
     print(f"  - Số thực thể dự đoán đúng (True Positives)    : {entity_analysis['overall_tp']:,}")
     print(f"  - Số thực thể dự đoán sai (False Positives)    : {entity_analysis['overall_fp']:,}")
     print(f"  - Số thực thể bỏ sót (False Negatives)         : {entity_analysis['overall_fn']:,}")
-    print(f"  - Thời gian suy luận toàn bộ {len(gold_samples):,} câu        : {infer_time:.2f}s ({infer_time/len(gold_samples)*1000:.2f} ms/câu)")
+    print(f"  - Thời gian suy luận toàn bộ {len(gold_samples):,} câu        : {infer_time:.2f}s ({infer_time / max(len(gold_samples), 1) * 1000:.2f} ms/câu)")
 
     # BƯỚC 7: Xuất bảng kết quả JSON, Markdown, LaTeX
     out_table_dir = Path("outputs/tables")
@@ -396,7 +398,7 @@ def run_official_evaluation(
         "granularity": granularity,
         "num_test_samples": len(gold_samples),
         "inference_time_s": infer_time,
-        "ms_per_sentence": infer_time / len(gold_samples) * 1000,
+        "ms_per_sentence": infer_time / max(len(gold_samples), 1) * 1000,
         "overall": metrics["overall"],
         "macro_f1": metrics["macro_f1"],
         "per_type": metrics["per_type"],
@@ -417,7 +419,7 @@ def run_official_evaluation(
         f"- **Mô hình**: `{model_name}` (Pooling: `{pooling_strategy}`)",
         f"- **Tập dữ liệu**: `{dataset_name}` (Mức: `{granularity}`)",
         f"- **Số lượng câu test**: `{len(gold_samples):,}`",
-        f"- **Tốc độ suy luận**: `{infer_time:.2f}s` (`{infer_time/len(gold_samples)*1000:.2f} ms/câu` trên {device.type.upper()})",
+        f"- **Tốc độ suy luận**: `{infer_time:.2f}s` (`{infer_time / max(len(gold_samples), 1) * 1000:.2f} ms/câu` trên {device.type.upper()})",
         "",
         "## 1. Bảng Điểm Entity-level Chuẩn (src.common.metrics)",
         "",

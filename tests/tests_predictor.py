@@ -332,6 +332,14 @@ class TestPLMPredictorUnit(unittest.TestCase):
             self.assertEqual([(e["text"], e["type"]) for e in out2], [("Nguyễn Văn A", "PER"), ("Đà Nẵng", "LOC")])
         clear_predictor_cache()
 
+    def test_09d_syllable_punctuation_and_underscore_edge_cases(self):
+        """Regression: _tokenize_syllables tách dấu chấm cuối câu ghép và giữ viết tắt; literal '_' tiến cursor."""
+        self.assertEqual(_tokenize_syllables("(Hà Nội)."), ["(", "Hà", "Nội", ")", "."])
+        self.assertEqual(_tokenize_syllables("TP.HCM."), ["TP.HCM", "."])
+        self.assertEqual(_tokenize_syllables("xong..."), ["xong", "..."])
+        self.assertEqual(_tokenize_syllables("ông H. và T.T.B."), ["ông", "H.", "và", "T.T.B."])
+        self.assertEqual(_align_tokens_to_raw_text("a _ b", ["a", "_", "b"]), [(0, 1), (2, 3), (4, 5)])
+
 
 class TestPLMPredictorRealCheckpoints(unittest.TestCase):
     """Kiểm thử tích hợp trên checkpoint thực đã huấn luyện (PhoBERT & XLM-R, CPU và GPU nếu có)."""

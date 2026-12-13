@@ -6,8 +6,6 @@ Nguồn dữ liệu: datnth1709/VLSP2016-NER-data (gồm 13.486 câu train và 3
 Định dạng xuất: CoNLL-like text format (mỗi dòng: Token\tTag, phân tách câu bằng dòng trắng).
 Tập nhãn 4 loại: PER, LOC, ORG, MISC theo chuẩn BIO.
 """
-import os
-import sys
 from pathlib import Path
 from datasets import load_dataset
 
@@ -47,6 +45,11 @@ def download_and_extract_vlsp():
     ds = load_dataset("datnth1709/VLSP2016-NER-data")
     train_data = ds["train"]
     valid_data = ds["valid"]
+    if len(valid_data) != 3372:
+        raise ValueError(
+            f"Kích thước tập valid của VLSP2016-NER-data thay đổi ({len(valid_data)} != 3372); "
+            "cần kiểm tra lại cách chia 1500 dev / 1872 test."
+        )
 
     # Phân chia valid split thành dev (1.500 câu) và test (1.872 câu)
     dev_data = valid_data.select(range(1500))

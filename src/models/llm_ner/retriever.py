@@ -35,6 +35,7 @@ import json
 import math
 import random
 import re
+import sys
 import unicodedata
 from collections import Counter, defaultdict
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -213,6 +214,8 @@ def _load(path: str) -> List[dict]:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Xem thử các mẫu few-shot được chọn")
     ap.add_argument("--pool", required=True, help="JSONL tập train")
     ap.add_argument("--query", required=True, help="JSONL chứa câu cần gán nhãn")
@@ -230,7 +233,7 @@ def main() -> None:
         sc = r.scores(row["tokens"]) if args.method != "random" else {}
         for ex in r.select(row["tokens"], args.k):
             idx = r.pool.index(ex)
-            tag = f"{sc.get(idx, 0.0):.3f}" if sc else "rand"
+            tag = f"{sc.get(idx, 0.0):.3f}" if sc is not None else "rand"
             print(f"  [{tag}] {ex.get('id')}: {' '.join(ex['tokens'])}")
 
 

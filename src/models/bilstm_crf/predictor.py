@@ -11,12 +11,14 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 import yaml
 
+from src.common.logger import DEFAULT_LOG_DIR
 from src.common.metrics import extract_entities
 from src.common.word_segmenter import WordSegmenter, get_segmenter
 from src.models.bilstm_crf.char_encoder import build_char_encoder
@@ -84,35 +86,60 @@ def _simple_tokenize(raw_text: str) -> List[str]:
     return tokens
 
 
+def _nfc_with_map(text: str) -> Tuple[str, List[int]]:
+    """Chuẩn hóa văn bản sang NFC và giữ bảng ánh xạ chỉ số ký tự về chuỗi gốc."""
+    if unicodedata.is_normalized("NFC", text):
+        return text, list(range(len(text) + 1))
+    nfc_chars: List[str] = []
+    idx_map: List[int] = []
+    i, n = 0, len(text)
+    while i < n:
+        j = i + 1
+        while j < n and unicodedata.combining(text[j]) != 0:
+            j += 1
+        for ch in unicodedata.normalize("NFC", text[i:j]):
+            nfc_chars.append(ch)
+            idx_map.append(i)
+        i = j
+    idx_map.append(n)
+    return "".join(nfc_chars), idx_map
+
+
 def _align_tokens_to_offsets(sentence: str, tokens: List[str]) -> List[Tuple[int, int]]:
     """Ánh xạ từng token (kể cả từ ghép có '_') về tọa độ ký tự (start, end) an toàn trong câu gốc."""
     spans: List[Tuple[int, int]] = []
-    n = len(sentence)
+    quote_map = str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'"})
+    norm_sent, idx_map = _nfc_with_map(sentence.translate(quote_map))
+    norm_sent_lower = norm_sent.lower()
+    n = len(norm_sent)
     cursor = 0
-    quote_map = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
-    norm_sent = sentence.translate(quote_map)
 
     for tok in tokens:
-        while cursor < n and sentence[cursor].isspace():
+        while cursor < n and norm_sent[cursor].isspace():
             cursor += 1
 
-        clean_chars = [ch for ch in tok.translate(quote_map) if not ch.isspace() and ch != "_"]
+        tok_norm = unicodedata.normalize("NFC", tok.translate(quote_map))
+        clean_chars = [ch for ch in tok_norm if not ch.isspace() and ch != "_"]
         if not clean_chars:
-            spans.append((cursor, cursor))
+            tok_start = cursor
+            while cursor < n and norm_sent[cursor] == "_":
+                cursor += 1
+            spans.append((idx_map[tok_start], idx_map[cursor]))
             continue
 
         scan = cursor
         tok_start = -1
         matched = True
         for ch in clean_chars:
-            while scan < n and (sentence[scan].isspace() or sentence[scan] == "_"):
+            while scan < n and (norm_sent[scan].isspace() or norm_sent[scan] == "_"):
                 scan += 1
-            if scan < n and norm_sent[scan].lower() == ch.lower():
+            ch_low = ch.lower()
+            if scan < n and norm_sent_lower[scan] == ch_low:
                 if tok_start == -1:
                     tok_start = scan
                 scan += 1
             else:
-                look = norm_sent.lower().find(ch.lower(), scan, min(n, scan + 8))
+                look = norm_sent_lower.find(ch_low, scan, min(n, scan + 8))
                 if look != -1:
                     if tok_start == -1:
                         tok_start = look
@@ -122,11 +149,11 @@ def _align_tokens_to_offsets(sentence: str, tokens: List[str]) -> List[Tuple[int
                     break
 
         if matched and tok_start != -1:
-            spans.append((tok_start, scan))
+            spans.append((idx_map[tok_start], idx_map[scan]))
             cursor = scan
         else:
             end_fallback = min(n, cursor + len(clean_chars))
-            spans.append((cursor, end_fallback))
+            spans.append((idx_map[cursor], idx_map[end_fallback]))
             cursor = end_fallback
 
     return spans
@@ -153,7 +180,7 @@ class BiLSTMCRFPredictor:
 
         # Ưu tiên nạp config.json đi kèm checkpoint (hoặc trong outputs/logs/<exp_name>/)
         ckpt_cfg = self.ckpt_dir / "config.json"
-        log_cfg = Path("outputs/logs") / self.ckpt_dir.name / "config.json"
+        log_cfg = DEFAULT_LOG_DIR / self.ckpt_dir.name / "config.json"
         if ckpt_cfg.exists():
             self.cfg = json.loads(ckpt_cfg.read_text(encoding="utf-8"))
         elif log_cfg.exists():
@@ -173,7 +200,7 @@ class BiLSTMCRFPredictor:
             )
 
         self.vocab = Vocabulary.load(str(vocab_path))
-        self.max_word_len = int(self.cfg["data"].get("max_word_len", 25))
+        self.max_word_len = int(self.cfg.get("data", {}).get("max_word_len", 25))
         self.model = self._build_and_load_model(weights_path)
         self._segmenter = segmenter
 
@@ -246,9 +273,10 @@ class BiLSTMCRFPredictor:
         max_w = max(3, max((len(c) for c in char_ids_list), default=3))
 
         word_ids = torch.tensor([word_ids_list], dtype=torch.long, device=self.device)
-        char_ids = torch.full((1, seq_len, max_w), PAD_IDX, dtype=torch.long, device=self.device)
+        char_ids_cpu = torch.full((1, seq_len, max_w), PAD_IDX, dtype=torch.long)
         for j, chars in enumerate(char_ids_list):
-            char_ids[0, j, : len(chars)] = torch.tensor(chars, dtype=torch.long, device=self.device)
+            char_ids_cpu[0, j, : len(chars)] = torch.tensor(chars, dtype=torch.long)
+        char_ids = char_ids_cpu.to(self.device)
 
         mask = torch.ones((1, seq_len), dtype=torch.bool, device=self.device)
         lengths = torch.tensor([seq_len], dtype=torch.long, device=self.device)
@@ -311,6 +339,7 @@ class BiLSTMCRFPredictor:
 
 # Singleton cache để hàm predict(sentence) cấp module không nạp lại mô hình nhiều lần
 _DEFAULT_PREDICTOR: Optional[BiLSTMCRFPredictor] = None
+_DEFAULT_PREDICTOR_KEY: Optional[Tuple[str, str, Optional[str]]] = None
 
 
 def load_predictor(
@@ -318,6 +347,7 @@ def load_predictor(
     config_path: str = "configs/bilstm_crf.yaml",
     granularity: Optional[str] = None,
     device: Optional[str] = None,
+    use_segmenter: bool = True,
     segmenter: Optional[WordSegmenter] = None,
 ) -> BiLSTMCRFPredictor:
     """Hàm tiện ích đồng bộ với Nhánh 2 cho TV3 nạp nhanh theo tên preset hoặc đường dẫn."""
@@ -326,6 +356,7 @@ def load_predictor(
         config_path=config_path,
         granularity=granularity,
         device=device,
+        use_segmenter=use_segmenter,
         segmenter=segmenter,
     )
 
@@ -337,19 +368,16 @@ def predict(
     granularity: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Hàm chuẩn cấp module: predict(sentence: str) -> List[Dict]."""
-    global _DEFAULT_PREDICTOR
+    global _DEFAULT_PREDICTOR, _DEFAULT_PREDICTOR_KEY
     resolved = str(Path(PRESET_CHECKPOINTS.get(str(checkpoint_dir), str(checkpoint_dir))))
-    if (
-        _DEFAULT_PREDICTOR is None
-        or str(_DEFAULT_PREDICTOR.ckpt_dir) != resolved
-        or _DEFAULT_PREDICTOR.config_path != str(config_path)
-        or (granularity is not None and _DEFAULT_PREDICTOR.granularity != granularity)
-    ):
+    key = (resolved, str(config_path), granularity)
+    if _DEFAULT_PREDICTOR is None or _DEFAULT_PREDICTOR_KEY != key:
         _DEFAULT_PREDICTOR = BiLSTMCRFPredictor(
             checkpoint_dir=resolved,
             config_path=config_path,
             granularity=granularity,
         )
+        _DEFAULT_PREDICTOR_KEY = key
     return _DEFAULT_PREDICTOR.predict(sentence)
 
 

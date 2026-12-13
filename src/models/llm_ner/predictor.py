@@ -31,7 +31,8 @@ from .run_zeroshot import make_client, make_retriever
 
 log = logging.getLogger("llm.predictor")
 
-DEFAULT_CONFIG = "configs/llm_fewshot.yaml"
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CONFIG = str(PROJECT_ROOT / "configs" / "llm_fewshot.yaml")
 _TOKEN_RE = re.compile(r"\w+(?:[.,:/\-]\w+)*|[^\w\s]", re.UNICODE)
 
 
@@ -91,9 +92,13 @@ def align_tokens(sentence: str, tokens: Sequence[str]) -> List[Tuple[int, int]]:
 
 def entities_from_tags(sentence: str, tokens: Sequence[str], tags: Sequence[str]) -> List[Dict[str, Any]]:
     """BIO tags -> entities with character offsets in `sentence` (same convention as metrics.py)."""
+    if not sentence or not tokens or not tags:
+        return []
     offs = align_tokens(sentence, tokens)
     out = []
     for s, e, etype in sorted(extract_entities(list(tags))):
+        if s < 0 or e <= s or e > len(offs):
+            continue
         start, end = offs[s][0], offs[e - 1][1]
         out.append({"text": sentence[start:end], "type": etype, "start": start, "end": end})
     return out
@@ -103,17 +108,30 @@ class LLMPredictor:
     def __init__(self, config_path: str | Path = DEFAULT_CONFIG, n_shot: Optional[int] = 10,
                  selection: Optional[str] = "bm25", client: Any = None, segmenter: Any = None,
                  use_segmenter: bool = True):
-        cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+        cfg_p = Path(config_path)
+        if not cfg_p.exists() and not cfg_p.is_absolute() and (PROJECT_ROOT / cfg_p).exists():
+            cfg_p = PROJECT_ROOT / cfg_p
+        cfg = yaml.safe_load(cfg_p.read_text(encoding="utf-8"))
         cfg = copy.deepcopy(cfg)
         if n_shot is not None:
             cfg["prompt"]["n_shot"] = n_shot
         if selection is not None:
             cfg["prompt"]["selection"] = selection
+        train_p = cfg.get("data", {}).get("train_path")
+        if train_p and not Path(train_p).exists() and not Path(train_p).is_absolute():
+            alt_train = PROJECT_ROOT / train_p
+            if alt_train.exists():
+                cfg["data"]["train_path"] = str(alt_train)
         self.cfg = cfg
         self.types = TYPE_SETS[cfg["data"]["dataset"]]
         self.n_shot = int(cfg["prompt"].get("n_shot") or 0)
-        self.retriever = make_retriever(cfg)
         self.client = client if client is not None else make_client(cfg)
+        train_exists = bool(cfg.get("data", {}).get("train_path") and Path(cfg["data"]["train_path"]).exists())
+        if self.n_shot > 0 and not train_exists:
+            log.warning("Train pool %r missing; falling back to zero-shot prediction.", cfg.get("data", {}).get("train_path"))
+            self.retriever = None
+        else:
+            self.retriever = make_retriever(cfg)
         self._segmenter = segmenter
         self._use_segmenter = use_segmenter
 
@@ -142,7 +160,8 @@ class LLMPredictor:
         system, prompt = build_messages(tokens, include_guidelines=pcfg["include_guidelines"],
                                         entity_types=self.types, examples=examples)
         r = self.client.generate(prompt, system=system, json_mode=self.cfg["model"]["json_mode"])
-        failure = None if r.finish_reason == "STOP" else "finish_" + r.finish_reason.lower()
+        finish_reason = r.finish_reason or "UNKNOWN"
+        failure = None if finish_reason == "STOP" else "finish_" + finish_reason.lower().split(":")[0]
         res = postprocess(tokens, r.text, list(self.types), repeat=ppcfg["repeat"],
                           case_fallback=ppcfg["case_fallback"], failure_reason=failure)
         return {"sentence": sentence, "tokens": tokens, "tags": res.tags,

@@ -25,7 +25,7 @@ DeepLearning-NER/
 ├── outputs/                # Thống kê, bảng biểu, hình vẽ, dự đoán (checkpoints được loại trừ bởi .gitignore)
 ├── demo/                   # Ứng dụng trình diễn 3 nhánh (demo/app.py)
 ├── report/acl_latex/       # Báo cáo LaTeX chuẩn ACL (full_report.tex tự chứa + acl.sty + acl_natbib.bst)
-├── report/slides/          # Slide Beamer của từng thành viên và bản ghép toàn nhóm (group_slides.tex)
+├── report/slides/          # Slide thuyết trình nhóm (group_slides.tex, group_presentation.html, presentation_script.html)
 ├── scripts/                # Kịch bản tái tạo bảng kết quả chính
 ├── src/
 │   ├── common/             # Schema JSONL, Entity-level F1 (seqeval), bộ tách từ, logger
@@ -102,7 +102,7 @@ PYTHONUTF8=1 python -m src.models.bilstm_crf.train --config configs/bilstm_crf.y
 PYTHONUTF8=1 python scripts/plot_bilstm_week5.py
 PYTHONUTF8=1 python scripts/draw_bilstm_arch.py
 PYTHONUTF8=1 python scripts/extract_bilstm_rare_errors.py
-PYTHONUTF8=1 python scripts/eval_bilstm_significance.py
+PYTHONUTF8=1 python scripts/eval_bilstm_significance.py  # (chỉ cập nhật các cặp hiện có; bảo toàn cặp Char-CNN trong JSON nếu thiếu tệp ablation)
 
 # 6. Tái tạo nhanh kết quả tập test từ checkpoint đã tải về (KHÔNG cần huấn luyện lại)
 PYTHONUTF8=1 python -m src.models.bilstm_crf.train \
@@ -205,7 +205,7 @@ PYTHONUTF8=1 python -m src.analysis.cross_branch --config configs/cross_branch.y
 PYTHONUTF8=1 python demo/app.py            # http://127.0.0.1:7860  (hoặc: make demo)
 ```
 - **Báo cáo LaTeX (ACL):** `report/acl_latex/full_report.tex` là bản báo cáo cuối kỳ 1 tệp tự chứa (nhúng sẵn 21 khóa BibTeX qua `filecontents*`, dùng `acl.sty` và `acl_natbib.bst` đặt cạnh trong `report/acl_latex/`). Biên dịch bằng XeLaTeX + BibTeX: `cd report/acl_latex && xelatex full_report.tex && bibtex full_report && xelatex full_report.tex && xelatex full_report.tex`.
-- **Slide thuyết trình:** `report/slides/group_slides.tex` ghép slide của ba thành viên (`tv1_bilstm_crf_slides.tex`, `tv2_pretrained_plm_slides.tex`, `tv3_frames.tex`); biên dịch bằng `xelatex group_slides.tex` trong `report/slides/`.
+- **Slide thuyết trình:** `report/slides/group_slides.tex` là slide Beamer tự chứa hoàn chỉnh của cả 3 thành viên (biên dịch bằng `pdflatex group_slides.tex` trong `report/slides/`), kèm bản trình diễn HTML (`group_presentation.html`, `presentation_script.html`).
 - **Tái tạo bảng kết quả chính bằng một lệnh** (không huấn luyện lại; cần dữ liệu đã xử lý ở Mục 5):
 ```bash
 bash scripts/reproduce_main_table.sh                 # suy luận lại từ checkpoint / bộ đệm LLM rồi chấm điểm (hoặc: make reproduce)

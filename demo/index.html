@@ -130,7 +130,9 @@ function card(title, meta, body, right = "") {
 }
 
 async function loadModels() {
-  MODELS = await (await fetch("/api/models")).json();
+  const resp = await fetch("/api/models");
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  MODELS = await resp.json();
   $("status").innerHTML = MODELS.map((m) => {
     const st = {ready: "sẵn sàng", not_loaded: "nạp khi dùng lần đầu", unavailable: "không khả dụng"}[m.state] || "không rõ";
     return `<b>${esc(m.branch)}</b> ${esc(m.label)}: ${esc(st)}`;
@@ -156,7 +158,7 @@ async function runLive(sentence) {
     $("live-out").innerHTML = `<div class="err">Lỗi: ${esc(e.message)}</div>`;
   } finally {
     $("run").disabled = false;
-    loadModels();
+    loadModels().catch(() => {});
   }
 }
 
@@ -170,7 +172,8 @@ async function showExample(id) {
   }
   let html = card("Nhãn vàng", d.id, `<div class="text">${highlight(d.sentence, d.gold)}</div>`, `${d.gold.length} thực thể`);
   for (const m of MODELS) {
-    const ents = d.results[m.key].entities, s = prf(ents, d.gold);
+    const item = (d.results && d.results[m.key]) || {};
+    const ents = item.entities || [], s = prf(ents, d.gold);
     const found = new Set(ents.map(key));
     const missed = d.gold.filter((g) => !found.has(key(g)));
     const miss = missed.length ? `<div class="missed">Chưa khớp nhãn vàng: ` +
@@ -185,7 +188,12 @@ async function showExample(id) {
 }
 
 async function loadExamples() {
-  const list = await (await fetch("/api/examples")).json();
+  const resp = await fetch("/api/examples");
+  if (!resp.ok) {
+    $("test-out").innerHTML = `<div class="err">Không tải được danh sách câu kiểm thử (HTTP ${resp.status}).</div>`;
+    return;
+  }
+  const list = await resp.json();
   $("example").innerHTML = list.map((e) =>
     `<option value="${esc(e.id)}">${esc(e.id.replace("phoner_word_test_", "#"))} — ${esc(e.sentence.slice(0, 90))}${e.sentence.length > 90 ? "…" : ""}</option>`).join("");
   if (list.length) showExample(list[0].id);

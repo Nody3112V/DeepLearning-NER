@@ -1,8 +1,7 @@
 """
 generate_tv2_draft_charts.py - Sinh 4 biểu đồ khoa học chất lượng cao (300 DPI, nền trắng sắc nét)
-trực tiếp từ tệp JSON thực nghiệm gốc của Nhánh 2 (Pretrained PLM) để dùng cho:
-  - Báo cáo draft nghiên cứu khoa học: report/acl_latex/tv2_scientific_draft.tex
-  - Slide trình chiếu landscape (bảng trắng): report/slides/tv2_landscape_presentation.tex
+trực tiếp từ tệp JSON thực nghiệm gốc của Nhánh 2 (Pretrained PLM) để dùng cho
+Báo cáo ACL cuối kỳ (report/acl_latex/full_report.tex) và Slide nhóm (report/slides/group_slides.tex).
 
 Các biểu đồ xuất ra tại outputs/figures/tv2_draft/:
   1. tv2_ablation_overview.png   : Tổng hợp 6 cấu hình cắt bỏ trên VLSP 2016 (Micro/Macro-F1 & Per-type)
@@ -42,7 +41,6 @@ TEAL = "#0F766E"
 AMBER = "#D97706"
 CORAL = "#B91C1C"
 SLATE = "#64748B"
-INDIGO = "#4338CA"
 
 
 def load_json(rel_path: str):
@@ -142,7 +140,6 @@ def plot_pareto_efficiency():
             "f1": e["metrics"]["overall"]["f1"] * 100,
             "time_min": e["resources"]["runtime_s"] / 60.0,
             "vram_gb": e["resources"]["max_gpu_memory_mb"] / 1024.0,
-            "fert": e["test_seq_stats"]["subword_fertility"],
         })
     points.append({
         "id": "exp10_phobert_pooling_concat4",
@@ -153,7 +150,6 @@ def plot_pareto_efficiency():
         "f1": exp10_tm["overall"]["f1"] * 100,
         "time_min": exp10_sum["total_training_time_s"] / 60.0,
         "vram_gb": exp10_vram / 1024.0,
-        "fert": 1.035,
     })
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.3), dpi=300, sharey=True)
@@ -224,10 +220,13 @@ def plot_pareto_efficiency():
     from matplotlib.lines import Line2D
     legend_elems = [
         Line2D([0], [0], marker="o", color="w", label="PhoBERT — VLSP (Word)", markerfacecolor=NAVY, markeredgecolor="#0F172A", markersize=8),
-        Line2D([0], [0], marker="^", color="w", label="PhoBERT — VLSP/PhoNER (Syl)", markerfacecolor=TEAL, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="^", color="w", label="PhoBERT — VLSP (Syl)", markerfacecolor=NAVY, markeredgecolor="#0F172A", markersize=8),
         Line2D([0], [0], marker="o", color="w", label="PhoBERT — PhoNER (Word)", markerfacecolor=TEAL, markeredgecolor="#0F172A", markersize=8),
-        Line2D([0], [0], marker="^", color="w", label="XLM-R — VLSP (Syl/Word)", markerfacecolor=AMBER, markeredgecolor="#0F172A", markersize=8),
-        Line2D([0], [0], marker="^", color="w", label="XLM-R — PhoNER (Syl/Word)", markerfacecolor=CORAL, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="^", color="w", label="PhoBERT — PhoNER (Syl)", markerfacecolor=TEAL, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="^", color="w", label="XLM-R — VLSP (Syl)", markerfacecolor=AMBER, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="o", color="w", label="XLM-R — VLSP (Word)", markerfacecolor=AMBER, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="^", color="w", label="XLM-R — PhoNER (Syl)", markerfacecolor=CORAL, markeredgecolor="#0F172A", markersize=8),
+        Line2D([0], [0], marker="o", color="w", label="XLM-R — PhoNER (Word)", markerfacecolor=CORAL, markeredgecolor="#0F172A", markersize=8),
     ]
     ax1.legend(handles=legend_elems, loc="lower right", frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=7.8)
 
@@ -333,7 +332,11 @@ def plot_bootstrap_forest():
             fmt="o", color=col, ecolor=col, elinewidth=2.6, capsize=6, markersize=9,
             markeredgecolor="#0F172A", markeredgewidth=0.8, zorder=3,
         )
-        sig_str = "p < 0.001 (Có ý nghĩa)" if pval == 0.0 else f"p = {pval:.3f} (Chưa có ý nghĩa)"
+        sig_str = (
+            "p < 0.001 (Có ý nghĩa)"
+            if pval == 0.0
+            else (f"p = {pval:.3f} (Có ý nghĩa)" if sig else f"p = {pval:.3f} (Chưa có ý nghĩa)")
+        )
         ax.text(
             hi + 0.08, y,
             f"{delta:+.2f}%  [{lo:+.2f}%, {hi:+.2f}%]  |  {sig_str}",

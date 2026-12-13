@@ -28,7 +28,7 @@ def build_bio_transition_constraints(
             type_j = tag_j[2:]
             for i in range(num_tags):
                 tag_i = idx2tag[i]
-                if tag_i == "O" or tag_i[2:] != type_j:
+                if not (tag_i.startswith(("B-", "I-")) and tag_i[2:] == type_j):
                     trans_allowed[i, j] = False
 
     return start_allowed, trans_allowed
@@ -58,10 +58,16 @@ class CRF(nn.Module):
 
         # Buffer không lưu vào state_dict (persistent=False) để tương thích 100% checkpoint cũ
         if idx2tag is not None:
+            if len(idx2tag) != num_tags:
+                raise ValueError(
+                    f"len(idx2tag) ({len(idx2tag)}) phải bằng num_tags ({num_tags})"
+                )
             start_allowed, trans_allowed = build_bio_transition_constraints(idx2tag)
             self.register_buffer("start_allowed", start_allowed, persistent=False)
             self.register_buffer("trans_allowed", trans_allowed, persistent=False)
         else:
+            if constrain_bio:
+                raise ValueError("constrain_bio=True bắt buộc phải truyền idx2tag.")
             self.register_buffer("start_allowed", None, persistent=False)
             self.register_buffer("trans_allowed", None, persistent=False)
 
@@ -88,21 +94,23 @@ class CRF(nn.Module):
             score:     (B,)
         """
         batch_size, seq_len = tags.shape
-        mask_f = mask.to(emissions.dtype)
         batch_idx = torch.arange(batch_size, device=emissions.device)
+        safe_tags = tags.masked_fill(~mask, 0)
 
         # Tổng điểm phát xạ P[t, y_t] tại mọi token thật + điểm chuyển từ <START> sang y_0
-        emit_scores = emissions.gather(2, tags.unsqueeze(-1)).squeeze(-1)  # (B, T)
-        score = self.start_transitions[tags[:, 0]] + (emit_scores * mask_f).sum(dim=1)
+        emit_scores = emissions.gather(2, safe_tags.unsqueeze(-1)).squeeze(-1)  # (B, T)
+        emit_scores = torch.where(mask, emit_scores, torch.zeros_like(emit_scores))
+        score = self.start_transitions[safe_tags[:, 0]] + emit_scores.sum(dim=1)
 
         # Tổng điểm chuyển tiếp A[y_{t-1}, y_t] cho t = 1 .. T-1 (vector hóa, không cần vòng for)
         if seq_len > 1:
-            trans_scores = self.transitions[tags[:, :-1], tags[:, 1:]]  # (B, T-1)
-            score = score + (trans_scores * mask_f[:, 1:]).sum(dim=1)
+            trans_scores = self.transitions[safe_tags[:, :-1], safe_tags[:, 1:]]  # (B, T-1)
+            trans_scores = torch.where(mask[:, 1:], trans_scores, torch.zeros_like(trans_scores))
+            score = score + trans_scores.sum(dim=1)
 
         # Điểm kết thúc tại vị trí token thật cuối cùng của mỗi câu: A[y_{L-1}, END]
         last_idx = mask.long().sum(dim=1) - 1
-        last_tags = tags[batch_idx, last_idx]
+        last_tags = safe_tags[batch_idx, last_idx]
         score = score + self.end_transitions[last_tags]
 
         return score
@@ -128,13 +136,8 @@ class CRF(nn.Module):
         for t in range(1, seq_len):
             # broadcast_alpha: (B, C, 1) -> nhãn i ở bước t-1
             # transitions:     (1, C, C) -> A[i, j]
-            # broadcast_emit:  (B, 1, C) -> P[t, j] ở bước t
-            scores = (
-                alpha.unsqueeze(2)
-                + self.transitions.unsqueeze(0)
-                + emissions[:, t].unsqueeze(1)
-            )  # (B, C, C)
-            next_alpha = torch.logsumexp(scores, dim=1)  # (B, C)
+            scores = alpha.unsqueeze(2) + self.transitions.unsqueeze(0)  # (B, C, C)
+            next_alpha = torch.logsumexp(scores, dim=1) + emissions[:, t]  # (B, C)
 
             # Giữ nguyên alpha cũ tại các câu đã kết thúc (mask[:, t] == False)
             alpha = torch.where(mask[:, t].unsqueeze(1), next_alpha, alpha)
@@ -151,6 +154,8 @@ class CRF(nn.Module):
         reduction: str = "mean",
     ) -> torch.Tensor:
         """Tính hàm mất mát Negative Log-Likelihood: log Z(x) - s(x, y)."""
+        if emissions.size(0) == 0 or emissions.size(1) == 0:
+            raise ValueError("Batch hoặc chuỗi đầu vào rỗng (B=0 hoặc T=0).")
         mask_bool = mask.bool()
         if not mask_bool[:, 0].all():
             raise ValueError("Token đầu tiên của mọi câu trong batch phải có mask=True.")
@@ -183,6 +188,8 @@ class CRF(nn.Module):
         Returns:
             List[List[int]]: B chuỗi nhãn, mỗi chuỗi có độ dài đúng bằng độ dài thật của câu.
         """
+        if emissions.size(0) == 0 or emissions.size(1) == 0:
+            raise ValueError("Batch hoặc chuỗi đầu vào rỗng (B=0 hoặc T=0).")
         mask_bool = mask.bool()
         if not mask_bool[:, 0].all():
             raise ValueError("Token đầu tiên (vị trí 0) của mỗi câu phải có mask=True.")
@@ -213,15 +220,19 @@ class CRF(nn.Module):
         viterbi = viterbi + self.end_transitions.unsqueeze(0)
 
         # Truy vết ngược (backtracking) theo đúng độ dài thật của từng câu
+        best_last_tags = viterbi.argmax(dim=1).cpu().tolist()
+        lengths_list = lengths.cpu().tolist()
+        bp_cpu = torch.stack(backpointers, dim=0).cpu().tolist() if seq_len > 1 else []
+
         best_paths: List[List[int]] = []
         for b in range(batch_size):
-            sent_len = int(lengths[b].item())
-            best_tag = int(viterbi[b].argmax().item())
+            sent_len = lengths_list[b]
+            best_tag = best_last_tags[b]
             path = [best_tag]
 
             # backpointers[k] lưu nhãn tốt nhất ở bước k dẫn đến bước k + 1
             for k in range(sent_len - 2, -1, -1):
-                best_tag = int(backpointers[k][b, best_tag].item())
+                best_tag = bp_cpu[k][b][best_tag]
                 path.append(best_tag)
 
             path.reverse()

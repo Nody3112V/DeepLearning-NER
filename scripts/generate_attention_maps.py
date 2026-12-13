@@ -10,9 +10,14 @@ cho cả hai mô hình đã huấn luyện PhoBERT-base-v2 và XLM-RoBERTa-base.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import numpy as np
 import torch
@@ -23,7 +28,6 @@ from src.models.pretrained.attention_viz import (
     AttentionExtractionResult,
     aggregate_subword_attention_to_words,
     build_attention_filename,
-    compute_attention_rollout,
     extract_sentence_attention,
     inspect_model_attention_spec,
     load_model_and_tokenizer_for_viz,
@@ -35,8 +39,8 @@ from src.models.pretrained.attention_viz import (
     validate_attention_result,
 )
 
-OUT_DIR = DEFAULT_OUTPUT_DIR
-SUMMARY_JSON = Path("outputs/tables/attention_analysis_summary.json")
+OUT_DIR = PROJECT_ROOT / DEFAULT_OUTPUT_DIR if not Path(DEFAULT_OUTPUT_DIR).is_absolute() else Path(DEFAULT_OUTPUT_DIR)
+SUMMARY_JSON = PROJECT_ROOT / "outputs" / "tables" / "attention_analysis_summary.json"
 
 
 def find_sample(path: str, sample_id: str) -> NERSample:

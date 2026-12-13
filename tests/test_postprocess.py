@@ -8,7 +8,6 @@ from src.models.llm_ner.postprocess import (
     PostprocessStats,
     bio_to_entities,
     is_valid_bio,
-    parse_llm_response,
     postprocess,
     sentence_text,
 )
@@ -171,3 +170,15 @@ def test_lenient_ignores_bracketed_prose_before_json():
     raw = 'Note [1]: {"entities": [{"text": "669", "type": "PATIENT_ID"}]}'
     r = postprocess(WORD, raw, TYPES)
     assert r.status == "ok" and r.stats.n_repaired == 1 and r.tags[1] == "B-PATIENT_ID"
+
+
+def test_truncated_json_recovery_and_strict_is_valid_bio():
+    raw_trunc = '{"entities": [{"text": "669", "type": "PATIENT_ID"}, {"text": "Hà Nội", "type": "LOCATION"}, {"text": "Bệnh'
+    r = postprocess(WORD, raw_trunc, TYPES)
+    assert r.status == "ok" and r.stats.n_repaired == 1
+    assert r.tags[1] == "B-PATIENT_ID" and r.tags[3] == "B-LOCATION"
+
+    assert is_valid_bio(["O", "B-LOCATION", "I-LOCATION"])
+    assert not is_valid_bio(["O", "I-LOCATION"])
+    assert not is_valid_bio(["FOO", "I-O"])
+    assert not is_valid_bio(["I-"])

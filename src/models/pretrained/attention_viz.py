@@ -655,7 +655,7 @@ def compute_attention_rollout(
     if s_l > e_l:
         raise ValueError(f"start_layer ({s_l}) phải <= end_layer ({e_l})")
 
-    eye = torch.eye(seq_len, dtype=torch.float32)
+    eye = torch.eye(seq_len, dtype=torch.float32, device=all_attentions.device)
     rollout = eye.clone()
     for l in range(s_l, e_l + 1):
         layer_a = all_attentions[l].float()  # [H, L, L]
@@ -703,12 +703,24 @@ def build_attention_filename(
     """
     m_tag = short_model_tag(model_name)
     sid = _sanitize_slug(sentence_id)
-    l_tag = f"L{int(layer_spec) + 1:02d}" if isinstance(layer_spec, (int, np.integer)) else f"L{_sanitize_slug(str(layer_spec))}"
-    h_tag = f"H{int(head_spec):02d}" if isinstance(head_spec, (int, np.integer)) and not isinstance(head_spec, bool) else f"H{_sanitize_slug(str(head_spec))}"
+    is_int_layer = isinstance(layer_spec, (int, np.integer)) and not isinstance(layer_spec, bool)
+    l_tag = f"L{int(layer_spec) + 1:02d}" if (is_int_layer and int(layer_spec) >= 0) else f"L{_sanitize_slug(str(layer_spec))}"
+    is_int_head = isinstance(head_spec, (int, np.integer)) and not isinstance(head_spec, bool)
+    h_tag = f"H{int(head_spec):02d}" if (is_int_head and int(head_spec) >= 0) else f"H{_sanitize_slug(str(head_spec))}"
     lv_tag = _sanitize_slug(level)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     return out_dir / f"{m_tag}_{sid}_{l_tag}_{h_tag}_{lv_tag}.png"
+
+
+def _align_tags_to_word_result(
+    predicted_tags: Optional[Sequence[str]],
+    w_res: WordAttentionResult,
+    include_special_tokens: bool,
+) -> Optional[List[str]]:
+    if predicted_tags is None or include_special_tokens:
+        return None
+    return [predicted_tags[w] if w < len(predicted_tags) else "O" for w in w_res.word_to_subwords]
 
 
 def _format_axis_labels_with_tags(
@@ -719,14 +731,13 @@ def _format_axis_labels_with_tags(
     labels: List[str] = []
     colors: List[str] = []
     for i, tok in enumerate(tokens):
-        clean_tok = tok.replace("\u2581", "▁")
         if tags is not None and i < len(tags) and tags[i] != "O":
             tag = tags[i]
             etype = tag.split("-", 1)[1] if "-" in tag else tag
-            labels.append(f"{clean_tok} [{tag}]")
+            labels.append(f"{tok} [{tag}]")
             colors.append(ENTITY_LABEL_COLORS.get(etype, "#b91c1c"))
         else:
-            labels.append(clean_tok)
+            labels.append(tok)
             colors.append("#1f2937")
     return labels, colors
 
@@ -842,6 +853,8 @@ def plot_head_comparison(
     Trực quan hóa so sánh nhiều Attention Heads trong cùng 1 tầng Transformer (dạng lưới).
     """
     plt.rcParams.update({"font.family": "DejaVu Sans"})
+    if not heads:
+        raise ValueError("heads không được rỗng trong plot_head_comparison.")
     norm_layer = _normalize_index(layer_idx, result.num_layers, "layer_idx")
     norm_heads = [_normalize_index(h, result.num_heads, "head") for h in heads]
 
@@ -871,7 +884,7 @@ def plot_head_comparison(
             matrices.append(w_res.matrix)
             sink_masses.append(w_res.special_token_mass_removed)
             if not labels:
-                tags_use = result.predicted_tags if not include_special_tokens else None
+                tags_use = _align_tags_to_word_result(result.predicted_tags, w_res, include_special_tokens)
                 labels, colors = _format_axis_labels_with_tags(w_res.labels, tags_use)
                 spec_desc = "giữ <s>/</s>" if include_special_tokens else "loại bỏ <s>/</s>, chuẩn hóa tổng hàng=1"
                 method_note = f"Key={key_agg}, Query={query_agg} ({spec_desc})"
@@ -941,6 +954,8 @@ def plot_layer_comparison(
     """
     Trực quan hóa diễn biến Attention qua các tầng Transformer (đầu -> giữa -> cuối).
     """
+    if not layers:
+        raise ValueError("layers không được rỗng trong plot_layer_comparison.")
     plt.rcParams.update({"font.family": "DejaVu Sans"})
     norm_layers = [_normalize_index(l, result.num_layers, "layer_idx") for l in layers]
 
@@ -955,7 +970,7 @@ def plot_layer_comparison(
     method_note = "Subword-level"
 
     for l in norm_layers:
-        sel, _, norm_h = select_layer_head_attention(result.attentions, layer_idx=l, head=head)
+        sel, _, _ = select_layer_head_attention(result.attentions, layer_idx=l, head=head)
         if sel.dim() != 2:
             raise ValueError("plot_layer_comparison yêu cầu head là chỉ số int, 'mean' hoặc 'max' (không dùng 'all').")
         if word_level:
@@ -972,7 +987,7 @@ def plot_layer_comparison(
             matrices.append(w_res.matrix)
             sink_masses.append(w_res.special_token_mass_removed)
             if not labels:
-                tags_use = result.predicted_tags if not include_special_tokens else None
+                tags_use = _align_tags_to_word_result(result.predicted_tags, w_res, include_special_tokens)
                 labels, colors = _format_axis_labels_with_tags(w_res.labels, tags_use)
                 method_note = f"Key={key_agg}, Query={query_agg}"
         else:
@@ -989,7 +1004,7 @@ def plot_layer_comparison(
     )
     axes_flat = np.atleast_1d(axes).ravel()
 
-    for idx, (ax, l, mat, sink) in enumerate(zip(axes_flat, norm_layers, matrices, sink_masses)):
+    for ax, l, mat, sink in zip(axes_flat, norm_layers, matrices, sink_masses):
         im = ax.imshow(mat, cmap=cmap, aspect="equal", vmin=0.0, vmax=max(float(mat.max()), 1e-6))
         sink_txt = f" | <s>/</s> mass={sink*100:.1f}%" if (word_level and not include_special_tokens) else ""
         ax.set_title(f"Layer {l + 1}/{result.num_layers} (Head={head}){sink_txt}", fontsize=10.2, fontweight="bold")
@@ -1051,7 +1066,7 @@ def plot_model_attention_comparison(
             include_special_tokens=include_special_tokens,
             renormalize=True,
         )
-        tags_use = res.predicted_tags if not include_special_tokens else None
+        tags_use = _align_tags_to_word_result(res.predicted_tags, w_res, include_special_tokens)
         labels, colors = _format_axis_labels_with_tags(w_res.labels, tags_use)
         n = len(labels)
 
@@ -1115,8 +1130,10 @@ def load_model_and_tokenizer_for_viz(
     pooling_strategy = model_cfg.get("pooling_strategy", "last")
     use_fast = False if "phobert" in model_name.lower() else True
 
+    ckpt_dir = Path(checkpoint_path).parent
+    tok_src = str(ckpt_dir) if (ckpt_dir / "tokenizer_config.json").exists() else model_name
     try:
-        tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=use_fast, local_files_only=True)
+        tokenizer = AutoTokenizer.from_pretrained(tok_src, use_fast=use_fast, local_files_only=True)
     except Exception:
         tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=use_fast)
 
@@ -1196,7 +1213,19 @@ def main() -> None:
     print(f"[*] Validation OK: {val_report}")
 
     out_dir = Path(args.output_dir)
-    if args.level == "word":
+    if res.selected_attention.dim() == 3:
+        h_path = build_attention_filename(out_dir, res.model_name, sid, res.layer_idx, "heads_grid", level=args.level)
+        plot_head_comparison(
+            res,
+            layer_idx=res.layer_idx,
+            heads=tuple(range(res.num_heads)),
+            word_level=(args.level == "word"),
+            query_agg=args.query_agg,
+            key_agg=args.key_agg,
+            output_path=h_path,
+        )
+        print(f"[*] head='all': đã lưu lưới toàn bộ {res.num_heads} heads tại: {h_path}")
+    elif args.level == "word":
         w_res = aggregate_subword_attention_to_words(
             res.selected_attention,
             res.word_ids,
@@ -1214,9 +1243,10 @@ def main() -> None:
             output_path=out_path,
             title=f"{res.model_name} | {sid} | Layer {res.layer_idx + 1}/{res.num_layers} | Head={res.head_spec}",
             subtitle=w_res.method_description,
-            tags=res.predicted_tags,
+            tags=_align_tags_to_word_result(res.predicted_tags, w_res, include_special_tokens=False),
             annot=(len(w_res.labels) <= 16),
         )
+        print(f"[*] Đã lưu heatmap: {out_path}")
     else:
         out_path = build_attention_filename(out_dir, res.model_name, sid, res.layer_idx, res.head_spec, level="subword")
         plot_attention_heatmap(
@@ -1226,9 +1256,9 @@ def main() -> None:
             title=f"{res.model_name} | {sid} | Layer {res.layer_idx + 1}/{res.num_layers} | Head={res.head_spec} (Subword)",
             annot=False,
         )
-    print(f"[*] Đã lưu heatmap: {out_path}")
+        print(f"[*] Đã lưu heatmap: {out_path}")
 
-    if args.compare_heads:
+    if args.compare_heads and res.selected_attention.dim() != 3:
         h_path = build_attention_filename(out_dir, res.model_name, sid, res.layer_idx, "heads_grid", level=args.level)
         plot_head_comparison(
             res,
@@ -1241,11 +1271,18 @@ def main() -> None:
         print(f"[*] Đã lưu so sánh heads: {h_path}")
 
     if args.compare_layers:
-        l_path = build_attention_filename(out_dir, res.model_name, sid, "1_4_8_12", res.head_spec, level=args.level)
+        if res.num_layers >= 12:
+            raw_layers = (0, 3, 7, res.num_layers - 1)
+        else:
+            raw_layers = (0, res.num_layers // 3, (2 * res.num_layers) // 3, res.num_layers - 1)
+        compare_layers = list(dict.fromkeys(l for l in raw_layers if 0 <= l < res.num_layers))
+        layer_tag = "_".join(str(l + 1) for l in compare_layers)
+        layer_head_spec = "mean" if res.head_spec == "all" else res.head_spec
+        l_path = build_attention_filename(out_dir, res.model_name, sid, layer_tag, layer_head_spec, level=args.level)
         plot_layer_comparison(
             res,
-            layers=(0, 3, 7, res.num_layers - 1),
-            head=res.head_spec,
+            layers=compare_layers,
+            head=layer_head_spec,
             word_level=(args.level == "word"),
             query_agg=args.query_agg,
             key_agg=args.key_agg,

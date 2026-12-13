@@ -64,11 +64,16 @@ def write_rows(path: str | Path, rows: list[dict]) -> None:
 
 def select_subset(rows: list[dict], n: int, seed: int, gold_path: str) -> list[dict]:
     """Frozen subset: sample once and save the gold rows; later runs reload that file."""
-    if Path(gold_path).exists():
-        return load_rows(gold_path)
-    idx = sorted(random.Random(seed).sample(range(len(rows)), min(n, len(rows))))
+    path = Path(gold_path)
+    if path.exists():
+        loaded = load_rows(path)
+        if n > 0 and len(loaded) < n and len(rows) >= n:
+            log.warning("Existing subset %s has %d rows (< requested %d); reusing frozen subset.", path, len(loaded), n)
+        return loaded
+    k = max(0, min(n, len(rows)))
+    idx = sorted(random.Random(seed).sample(range(len(rows)), k))
     subset = [rows[i] for i in idx]
-    write_rows(gold_path, subset)
+    write_rows(path, subset)
     return subset
 
 
@@ -151,8 +156,8 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
 
     sub = dcfg["subset"]
     subset = select_subset(load_rows(dcfg["test_path"]), sub["n"], sub["seed"], sub["gold_path"])
-    if limit:
-        subset = subset[:limit]
+    if limit is not None:
+        subset = subset[:max(0, limit)]
     log.info("subset: %d sentences (dataset=%s)", len(subset), dcfg["dataset"])
 
     n_shot = int(pcfg.get("n_shot") or 0)
@@ -171,7 +176,8 @@ def run(cfg: dict, mock: str | None = None, limit: int | None = None,
         client = make_client(cfg)
     if client is not None:
         client.reset_stats()
-    rng = random.Random(mcfg["seed"])
+    seed = mcfg.get("seed")
+    rng = random.Random(42 if seed is None else seed)
 
     total = PostprocessStats()
     finish_counts: Counter = Counter()

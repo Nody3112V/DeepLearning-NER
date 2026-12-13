@@ -72,10 +72,31 @@ def test_llm_predictor_zero_shot(tmp_path):
 
 
 def test_llm_predictor_few_shot_puts_examples_in_prompt(tmp_path):
+    import yaml
+    train_pool = tmp_path / "train.jsonl"
+    train_pool.write_text(
+        "\n".join([
+            json.dumps({"id": "t1", "tokens": ["Bệnh_nhân", "99", "tại", "Hà_Nội"], "tags": ["O", "B-PATIENT_ID", "O", "B-LOCATION"]}, ensure_ascii=False),
+            json.dumps({"id": "t2", "tokens": ["Bệnh_nhân", "100", "tại", "Đà_Nẵng"], "tags": ["O", "B-PATIENT_ID", "O", "B-LOCATION"]}, ensure_ascii=False),
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    cfg = yaml.safe_load((ROOT / "configs" / "llm_fewshot.yaml").read_text(encoding="utf-8"))
+    cfg["data"]["train_path"] = str(train_pool)
+    cfg_path = tmp_path / "cfg.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+
     client = FakeClient(tmp_path / "cache.jsonl")
-    p = LLMPredictor(n_shot=2, selection="bm25", client=client, use_segmenter=False)
+    p = LLMPredictor(config_path=cfg_path, n_shot=2, selection="bm25", client=client, use_segmenter=False)
     p.predict("Bệnh nhân 416 điều trị tại Bệnh viện Chợ Rẫy.")
     assert client.prompts[-1].count("Sentence:") == 3
+
+    # Also verify graceful fallback to zero-shot if train_path does not exist
+    cfg["data"]["train_path"] = str(tmp_path / "missing_train.jsonl")
+    cfg_missing = tmp_path / "cfg_missing.yaml"
+    cfg_missing.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    p_fallback = LLMPredictor(config_path=cfg_missing, n_shot=2, client=client, use_segmenter=False)
+    assert p_fallback.retriever is None
 
 
 def test_curly_quotes_keep_character_offsets():
@@ -171,6 +192,11 @@ def test_http_api(state):
             with pytest.raises(urllib.error.HTTPError) as err:
                 urllib.request.urlopen(bad_req)
             assert err.value.code == 400
+        oversized = urllib.request.Request(base + "/api/predict", method="POST",
+                                           data=json.dumps({"sentence": "A" * 70_000}).encode())
+        with pytest.raises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(oversized)
+        assert err.value.code == 400
     finally:
         server.shutdown()
 

@@ -51,7 +51,8 @@ if [[ "$INFERENCE" == "1" ]]; then
 
   step "[1/3] Nhánh 1 - BiLSTM-CharLSTM-CRF: dự đoán lại từ checkpoint"
   for run in ablation_bilstm_char_lstm_crf w5_bilstm_char_lstm_crf_phoner_syllable \
-             w5_bilstm_char_lstm_crf_vlsp_word w5_bilstm_char_lstm_crf_vlsp_syllable; do
+             w5_bilstm_char_lstm_crf_vlsp_word w5_bilstm_char_lstm_crf_vlsp_syllable \
+             baseline_bilstm_word baseline_bilstm_vlsp_word; do
     ckpt="outputs/checkpoints/bilstm_crf/$run"
     if [[ -f "$ckpt/best_model.pt" ]]; then
       if "$PYTHON_BIN" -m src.models.bilstm_crf.train --eval-only --no-wandb \
@@ -102,7 +103,7 @@ if [[ "$INFERENCE" == "1" ]]; then
     warn "chạy lại từ bộ đệm lỗi (xem $LOG/llm_replay.log); dùng tệp dự đoán đã lưu."
   fi
 else
-  rm -f "$OUT"/*_test.jsonl
+  rm -f "$OUT"/*_test.jsonl "$OUT"/*_test.*.json "$OUT"/*_test.*.jsonl
 fi
 
 step "Chấm điểm bằng src/common/metrics.py"

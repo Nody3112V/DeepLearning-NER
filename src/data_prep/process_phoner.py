@@ -31,6 +31,10 @@ def sanitize_bio_sequence(tags: List[str]) -> Tuple[List[str], int]:
             continue
 
         prefix, etype = tag.split("-", 1)
+        if prefix not in ("B", "I"):
+            fixed.append("O")
+            prev_prefix, prev_type = "O", ""
+            continue
         if prefix == "I" and (prev_prefix == "O" or prev_type != etype):
             fixed.append(f"B-{etype}")
             num_fixed += 1

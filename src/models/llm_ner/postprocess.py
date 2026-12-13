@@ -146,6 +146,47 @@ class ParseResult:
     reason: str | None = None  # "empty_response" | "no_json" | "bad_structure"
 
 
+_LIST_ARRAY_RE = re.compile(
+    r'"(?:' + "|".join(_LIST_KEYS) + r')"\s*:\s*\[',
+    re.IGNORECASE,
+)
+
+
+def _recover_truncated_list(text: str, decoder: json.JSONDecoder) -> Any:
+    """Recover complete entity dicts from a truncated JSON array (e.g. MAX_TOKENS cutoff)."""
+    start_arr = -1
+    if text.startswith("["):
+        start_arr = 0
+    else:
+        m_key = _LIST_ARRAY_RE.search(text)
+        if m_key:
+            start_arr = m_key.end() - 1
+    if start_arr == -1:
+        return None
+
+    items: list[dict] = []
+    pos = start_arr + 1
+    n = len(text)
+    while pos < n:
+        while pos < n and text[pos] in " \t\r\n,":
+            pos += 1
+        if pos >= n or text[pos] == "]":
+            break
+        if text[pos] != "{":
+            break
+        try:
+            obj, end = decoder.raw_decode(text[pos:])
+        except json.JSONDecodeError:
+            break
+        if isinstance(obj, dict):
+            items.append(obj)
+        pos += end
+
+    if not items:
+        return None
+    return items if start_arr == 0 else {"entities": items}
+
+
 def _loads_lenient(raw: str) -> tuple[Any, bool]:
     """Return (object or None, repaired?)."""
     try:
@@ -176,6 +217,9 @@ def _loads_lenient(raw: str) -> tuple[Any, bool]:
             first_dict_list = obj
     if first_dict_list is not None:
         return first_dict_list, True
+    truncated = _recover_truncated_list(stripped, decoder)
+    if truncated is not None:
+        return truncated, True
     if first_obj is not None:
         return first_obj, True
     return None, False
@@ -443,11 +487,16 @@ def bio_to_entities(tokens: Sequence[str], tags: Sequence[str], *, dedupe: bool 
 
 
 def is_valid_bio(tags: Sequence[str]) -> bool:
-    """True if no I-X follows anything other than B-X / I-X."""
-    prev = "O"
+    """True if every tag is valid BIO ('O' or 'B-<TYPE>' / 'I-<TYPE>') and no I-X follows O or a mismatched type."""
+    prev_type: str | None = None
     for t in tags:
-        if t.startswith("I-"):
-            if prev == "O" or prev[2:] != t[2:]:
-                return False
-        prev = t
+        if t == "O":
+            prev_type = None
+            continue
+        if not isinstance(t, str) or len(t) <= 2 or t[1] != "-" or t[0] not in ("B", "I"):
+            return False
+        typ = t[2:]
+        if t[0] == "I" and prev_type != typ:
+            return False
+        prev_type = typ
     return True

@@ -161,6 +161,8 @@ class DemoState:
 
     def predict(self, sentence: str, keys: Optional[List[str]] = None) -> Dict[str, Any]:
         sentence = sentence.strip()[:MAX_CHARS]
+        if not sentence:
+            return {"sentence": "", "results": {}}
         results: Dict[str, Any] = {}
         for key, slot in self.slots.items():
             if keys is not None and key not in keys:
@@ -220,9 +222,10 @@ def make_handler(state: DemoState):
                 return
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                if n < 0:
-                    raise ValueError("invalid Content-Length")
-                body = json.loads(self.rfile.read(min(n, 64_000)) or b"{}")
+                if n < 0 or n > 64_000:
+                    raise ValueError(f"invalid Content-Length: {n}")
+                raw_bytes = self.rfile.read(n) if n > 0 else b"{}"
+                body = json.loads(raw_bytes.decode("utf-8"))
                 if not isinstance(body, dict):
                     raise ValueError("JSON body must be an object")
                 sentence = body.get("sentence", "")
@@ -233,7 +236,7 @@ def make_handler(state: DemoState):
                     not isinstance(models, list) or not all(isinstance(k, str) for k in models)
                 ):
                     raise ValueError("models must be a list of strings")
-            except (ValueError, json.JSONDecodeError) as exc:
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
             self._json(state.predict(sentence, models))

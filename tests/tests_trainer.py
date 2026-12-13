@@ -318,6 +318,22 @@ class TestPLMTrainer(unittest.TestCase):
         # Huấn luyện phải dừng sớm trước epoch 3
         self.assertLessEqual(trainer.patience_counter, 2)
 
+    def test_11_evaluate_return_predictions(self):
+        """11. Regression: PLMTrainer.evaluate(..., return_predictions=True) trả đủ dự đoán từng câu."""
+        model = create_mock_ner_model()
+        trainer = PLMTrainer(
+            model=model,
+            train_dataloader=self.train_loader,
+            dev_dataloader=self.dev_loader,
+            id2tag=self.id2tag,
+            config=self.config,
+            device=torch.device("cpu"),
+        )
+        loss, metrics, pred_tags = trainer.evaluate(self.dev_loader, return_predictions=True)
+        self.assertIsInstance(loss, float)
+        self.assertIn("overall", metrics)
+        self.assertEqual(len(pred_tags), len(self.dev_loader.dataset))
+
 
 if __name__ == "__main__":
     unittest.main()

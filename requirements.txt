@@ -13,7 +13,6 @@ protobuf>=4.25.0
 # Vietnamese NLP & Evaluation (TV1, TV2, TV3)
 py_vncorenlp>=0.1.4
 seqeval>=1.2.2
-scikit-learn>=1.4.0
 
 # LLM branch (TV3): Gemini API
 google-genai>=1.0.0
@@ -22,7 +21,6 @@ google-genai>=1.0.0
 wandb>=0.17.0
 tensorboard>=2.16.0
 matplotlib>=3.8.0
-seaborn>=0.13.0
 
 # Testing & Checkpoint Download
 pytest>=8.0.0

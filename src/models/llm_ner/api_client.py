@@ -158,7 +158,7 @@ class BaseLLMClient:
         self.max_delay = max_delay
         self._cache = _DiskCache(Path(cache_path)) if cache_path else None
         self._throttle_lock = threading.Lock()
-        self._last_start = 0.0
+        self._last_start: Optional[float] = None
         self._records: List[LLMResponse] = []
         self._sleep: Callable[[float], None] = time.sleep       # thay được khi kiểm thử
         self._clock: Callable[[], float] = time.monotonic
@@ -178,7 +178,7 @@ class BaseLLMClient:
     # --- khung chung ----------------------------------------------------------
     def _throttle(self) -> None:
         with self._throttle_lock:
-            if self.min_interval:
+            if self.min_interval and self._last_start is not None:
                 wait = self._last_start + self.min_interval - self._clock()
                 if wait > 0:
                     self._sleep(wait)
@@ -232,7 +232,7 @@ class BaseLLMClient:
                                    f"{type(exc).__name__}: {exc}") from exc
                 delay = (max(server_wait, 1.0) if server_wait is not None
                          else min(self.max_delay, self.base_delay * 2 ** (attempt - 1)))
-                delay = min(delay, self.max_delay) * (1 + 0.2 * random.random())
+                delay = min(self.max_delay, min(delay, self.max_delay) * (1 + 0.2 * random.random()))
                 log.warning("Lần %d lỗi (%s: %s) - chờ %.1fs rồi thử lại.",
                             attempt, type(exc).__name__, str(exc)[:120], delay)
                 self._sleep(delay)
@@ -371,7 +371,8 @@ class GeminiClient(BaseLLMClient):
         return types.ThinkingConfig(thinking_level=level)
 
     def _gen_config(self, system, json_mode, schema, max_output_tokens):
-        kw: Dict[str, Any] = {"max_output_tokens": max_output_tokens or self.max_output_tokens}
+        max_tok = self.max_output_tokens if max_output_tokens is None else max_output_tokens
+        kw: Dict[str, Any] = {"max_output_tokens": max_tok}
         if system:
             kw["system_instruction"] = system
         if self.temperature is not None:

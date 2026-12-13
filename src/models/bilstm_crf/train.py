@@ -7,12 +7,15 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 import yaml
 from tqdm import tqdm
 
-from src.common.logger import ExperimentLogger
+from src.common.logger import DEFAULT_LOG_DIR, ExperimentLogger
 from src.common.metrics import compute_metrics, format_report
 from src.common.schema import NERSample, save_jsonl
+from src.models.bilstm_crf.char_encoder import build_char_encoder
+from src.models.bilstm_crf.crf import CRF
 from src.models.bilstm_crf.dataset import create_dataloader
 from src.models.bilstm_crf.model import BiLSTMCRF
 from src.models.bilstm_crf.vocab import Vocabulary
@@ -52,12 +55,28 @@ def evaluate(
             mask = batch["mask"].to(device)
             lengths = batch["lengths"].to(device)
 
-            loss = model.compute_loss(
-                word_ids, tag_ids, mask, lengths, char_ids=char_ids
-            )
+            emissions = model.get_emissions(word_ids, lengths, char_ids=char_ids)
+            mask_bool = mask.bool()
+            if model.crf is not None:
+                loss = model.crf(emissions, tag_ids, mask_bool)
+                pred_id_seqs = model.crf.decode(emissions, mask_bool)
+            else:
+                if mask_bool.any():
+                    masked_tags = tag_ids.masked_fill(~mask_bool, -100)
+                    loss = F.cross_entropy(
+                        emissions.reshape(-1, model.num_tags),
+                        masked_tags.reshape(-1),
+                        ignore_index=-100,
+                    )
+                else:
+                    loss = emissions.sum() * 0.0
+                pred_ids_t = emissions.argmax(dim=-1)
+                pred_id_seqs = [
+                    pred_ids_t[i, :seq_len].tolist()
+                    for i, seq_len in enumerate(lengths.tolist())
+                ]
             total_loss += loss.item()
 
-            pred_id_seqs = model.decode(word_ids, mask, lengths, char_ids=char_ids)
             for i, seq_len in enumerate(lengths.tolist()):
                 true_ids = tag_ids[i, :seq_len].tolist()
                 pred_tags = vocab.decode_tags(pred_id_seqs[i])
@@ -107,27 +126,39 @@ def main() -> None:
     parser.add_argument("--pred-out", type=str, default=None, help="Đường dẫn tệp JSONL xuất dự đoán tập test")
     args = parser.parse_args()
 
-    # Nếu --eval-only và thư mục checkpoint có sẵn config.json thì ưu tiên nạp cấu hình đó
-    ckpt_override = Path(args.checkpoint_dir) if args.checkpoint_dir else None
-    if args.eval_only and ckpt_override is not None and (ckpt_override / "config.json").exists():
-        cfg = json.loads((ckpt_override / "config.json").read_text(encoding="utf-8"))
-    elif args.eval_only and ckpt_override is not None and (Path("outputs/logs") / ckpt_override.name / "config.json").exists():
-        cfg = json.loads((Path("outputs/logs") / ckpt_override.name / "config.json").read_text(encoding="utf-8"))
-    else:
-        with open(args.config, "r", encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
+    with open(args.config, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
 
-    # Ghi đè cấu hình từ CLI để hỗ trợ chạy Ablation và đa tập dữ liệu mà không sửa YAML
+    # Nếu --eval-only và thư mục checkpoint (hoặc logs) có sẵn config.json thì ưu tiên nạp cấu hình đó
+    ckpt_override = Path(args.checkpoint_dir) if args.checkpoint_dir else None
+    if args.eval_only:
+        probe_dir = ckpt_override or (
+            Path(cfg["logging"]["checkpoint_dir"]) / (args.exp_name or cfg["experiment_name"])
+        )
+        ckpt_cfg = probe_dir / "config.json"
+        log_cfg = DEFAULT_LOG_DIR / probe_dir.name / "config.json"
+        if ckpt_cfg.exists():
+            cfg = json.loads(ckpt_cfg.read_text(encoding="utf-8"))
+        elif log_cfg.exists():
+            cfg = json.loads(log_cfg.read_text(encoding="utf-8"))
+
+    # Ghi đè cấu hình từ CLI để hỗ trợ hỗ trợ ablation & đa tập dữ liệu mà không sửa YAML
+    orig_ds = cfg["data"]["dataset"]
+    orig_gran = cfg["data"]["granularity"]
     if args.dataset is not None or args.granularity is not None:
-        ds = args.dataset or cfg["data"]["dataset"]
-        gran = args.granularity or cfg["data"]["granularity"]
+        ds = args.dataset or orig_ds
+        gran = args.granularity or orig_gran
         cfg["data"]["dataset"] = ds
         cfg["data"]["granularity"] = gran
         cfg["data"]["train_path"] = f"data/processed/{ds}/{gran}/train.jsonl"
         cfg["data"]["dev_path"] = f"data/processed/{ds}/{gran}/dev.jsonl"
         cfg["data"]["test_path"] = f"data/processed/{ds}/{gran}/test.jsonl"
+        if not args.eval_only and args.exp_name is None and (ds != orig_ds or gran != orig_gran):
+            cfg["experiment_name"] = f"bilstm_crf_{ds}_{gran}"
     if args.char_type is not None:
         cfg["model"]["char_encoder_type"] = args.char_type
+        if not args.no_char:
+            cfg["model"]["use_char_encoder"] = True
     if args.char_hidden_dim is not None:
         cfg["model"]["char_hidden_dim"] = args.char_hidden_dim
     if args.lr is not None:
@@ -194,25 +225,17 @@ def main() -> None:
     # 3. Khởi tạo CharEncoder và CRF theo cấu hình
     char_encoder, char_out_dim = None, 0
     if use_char:
-        try:
-            from src.models.bilstm_crf.char_encoder import build_char_encoder
-            char_encoder, char_out_dim = build_char_encoder(cfg["model"], len(vocab.char2idx))
-        except ImportError:
-            print("[Thông báo] Chưa có char_encoder.py -> Chạy Baseline không có CharEncoder.")
+        char_encoder, char_out_dim = build_char_encoder(cfg["model"], len(vocab.char2idx))
 
     crf_layer = None
     if use_crf:
-        try:
-            from src.models.bilstm_crf.crf import CRF
-            crf_layer = CRF(
-                num_tags=len(vocab.tag2idx),
-                idx2tag=vocab.idx2tag,
-                constrain_bio=cfg["model"].get("constrain_bio_decode", True),
-            )
-        except ImportError:
-            print("[Thông báo] Chưa có crf.py -> Chạy Baseline với Masked CrossEntropyLoss.")
+        crf_layer = CRF(
+            num_tags=len(vocab.tag2idx),
+            idx2tag=vocab.idx2tag,
+            constrain_bio=cfg["model"].get("constrain_bio_decode", True),
+        )
 
-    # 4. Khởi tạo mô hình, bộ tối ưu và scheduler
+    # 4. Khởi tạo mô hình
     model = BiLSTMCRF(
         vocab_size=len(vocab.word2idx),
         num_tags=len(vocab.tag2idx),
@@ -227,32 +250,6 @@ def main() -> None:
 
     if cfg["model"].get("freeze_word_emb", False):
         model.word_embedding.weight.requires_grad = False
-
-    trainable_params = [p for p in model.parameters() if p.requires_grad]
-    opt_name = str(cfg["train"].get("optimizer", "adamw")).lower()
-    lr = float(cfg["train"]["learning_rate"])
-    weight_decay = float(cfg["train"]["weight_decay"])
-    if opt_name == "adamw":
-        optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=weight_decay)
-    elif opt_name == "adam":
-        optimizer = torch.optim.Adam(trainable_params, lr=lr, weight_decay=weight_decay)
-    elif opt_name == "sgd":
-        optimizer = torch.optim.SGD(trainable_params, lr=lr, momentum=0.9, weight_decay=weight_decay)
-    else:
-        raise ValueError(f"optimizer không hợp lệ: {opt_name!r} (hỗ trợ: adamw, adam, sgd)")
-
-    sched_name = str(cfg["train"].get("lr_scheduler", "reduce_on_plateau")).lower()
-    if sched_name == "reduce_on_plateau":
-        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-            optimizer,
-            mode="max",
-            factor=cfg["train"]["lr_factor"],
-            patience=cfg["train"]["lr_patience"],
-        )
-    elif sched_name == "none":
-        scheduler = None
-    else:
-        raise ValueError(f"lr_scheduler không hợp lệ: {sched_name!r} (hỗ trợ: reduce_on_plateau, none)")
 
     # Chế độ chỉ đánh giá từ checkpoint có sẵn (phục vụ scripts/reproduce_main_table.sh)
     if args.eval_only:
@@ -285,6 +282,32 @@ def main() -> None:
         print(format_report(test_metrics))
         return
 
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    opt_name = str(cfg["train"].get("optimizer", "adamw")).lower()
+    lr = float(cfg["train"]["learning_rate"])
+    weight_decay = float(cfg["train"]["weight_decay"])
+    if opt_name == "adamw":
+        optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=weight_decay)
+    elif opt_name == "adam":
+        optimizer = torch.optim.Adam(trainable_params, lr=lr, weight_decay=weight_decay)
+    elif opt_name == "sgd":
+        optimizer = torch.optim.SGD(trainable_params, lr=lr, momentum=0.9, weight_decay=weight_decay)
+    else:
+        raise ValueError(f"optimizer không hợp lệ: {opt_name!r} (hỗ trợ: adamw, adam, sgd)")
+
+    sched_name = str(cfg["train"].get("lr_scheduler", "reduce_on_plateau")).lower()
+    if sched_name == "reduce_on_plateau":
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer,
+            mode="max",
+            factor=cfg["train"]["lr_factor"],
+            patience=cfg["train"]["lr_patience"],
+        )
+    elif sched_name == "none":
+        scheduler = None
+    else:
+        raise ValueError(f"lr_scheduler không hợp lệ: {sched_name!r} (hỗ trợ: reduce_on_plateau, none)")
+
     # 5. Chuẩn bị thư mục lưu checkpoint và W&B
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     vocab.save(str(ckpt_dir / "vocab.json"))
@@ -292,15 +315,6 @@ def main() -> None:
         json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     use_wandb = bool(cfg["logging"].get("use_wandb", True)) and not args.no_wandb
-    logger = ExperimentLogger(
-        run_name=exp_name,
-        project=cfg["logging"].get("project_name", "vietnamese-ner-acl"),
-        config=cfg,
-        member="tv1",
-        tags=["bilstm_crf", cfg["data"]["dataset"], cfg["data"]["granularity"]],
-        backends="auto" if use_wandb else "local",
-        verbose=False,
-    )
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -311,146 +325,139 @@ def main() -> None:
     history = []
     last_epoch = 0
 
-    for epoch in range(1, num_epochs + 1):
-        last_epoch = epoch
-        t0 = time.time()
-        model.train()
-        train_loss_sum = 0.0
+    with ExperimentLogger(
+        run_name=exp_name,
+        project=cfg["logging"].get("project_name", "vietnamese-ner-acl"),
+        config=cfg,
+        member="tv1",
+        tags=["bilstm_crf", cfg["data"]["dataset"], cfg["data"]["granularity"]],
+        backends=None if use_wandb else "local",
+        verbose=False,
+    ) as logger:
+        for epoch in range(1, num_epochs + 1):
+            last_epoch = epoch
+            t0 = time.time()
+            model.train()
+            train_loss_sum = 0.0
 
-        for batch in tqdm(train_loader, desc=f"Epoch {epoch:02d}/{num_epochs}", leave=False):
-            word_ids = batch["word_ids"].to(device)
-            char_ids = batch["char_ids"].to(device)
-            tag_ids = batch["tag_ids"].to(device)
-            mask = batch["mask"].to(device)
-            lengths = batch["lengths"].to(device)
+            for batch in tqdm(train_loader, desc=f"Epoch {epoch:02d}/{num_epochs}", leave=False):
+                word_ids = batch["word_ids"].to(device)
+                char_ids = batch["char_ids"].to(device)
+                tag_ids = batch["tag_ids"].to(device)
+                mask = batch["mask"].to(device)
+                lengths = batch["lengths"].to(device)
 
-            optimizer.zero_grad()
-            loss = model.compute_loss(word_ids, tag_ids, mask, lengths, char_ids=char_ids)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["train"]["grad_clip"])
-            optimizer.step()
-            train_loss_sum += loss.item()
+                optimizer.zero_grad()
+                loss = model.compute_loss(word_ids, tag_ids, mask, lengths, char_ids=char_ids)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(trainable_params, cfg["train"]["grad_clip"])
+                optimizer.step()
+                train_loss_sum += loss.item()
 
-        train_loss = train_loss_sum / max(len(train_loader), 1)
-        dev_loss, dev_metrics = evaluate(model, dev_loader, vocab, device)
-        dev_f1 = dev_metrics["overall"]["f1"]
-        lr_now = optimizer.param_groups[0]["lr"]
-        if scheduler is not None:
-            scheduler.step(dev_f1)
-        elapsed = time.time() - t0
+            train_loss = train_loss_sum / max(len(train_loader), 1)
+            dev_loss, dev_metrics = evaluate(model, dev_loader, vocab, device)
+            dev_f1 = dev_metrics["overall"]["f1"]
+            lr_now = optimizer.param_groups[0]["lr"]
+            if scheduler is not None:
+                scheduler.step(dev_f1)
+            elapsed = time.time() - t0
 
-        log_row = {
-            "epoch": epoch,
-            "train_loss": round(train_loss, 4),
-            "dev_loss": round(dev_loss, 4),
-            "dev_precision": round(dev_metrics["overall"]["precision"], 4),
-            "dev_recall": round(dev_metrics["overall"]["recall"], 4),
-            "dev_f1": round(dev_f1, 4),
-            "dev_macro_f1": round(dev_metrics["macro_f1"], 4),
-            "lr": lr_now,
-            "time_sec": round(elapsed, 1),
-        }
-        history.append(log_row)
+            history.append({"epoch": epoch, "time_sec": round(elapsed, 1)})
 
-        logger.log(
-            {"train/loss": train_loss, "dev/loss": dev_loss, "lr": lr_now, "time_sec": elapsed},
-            step=epoch,
+            logger.log(
+                {"train/loss": train_loss, "dev/loss": dev_loss, "lr": lr_now, "time_sec": elapsed},
+                step=epoch,
+            )
+            logger.log_ner_metrics(dev_metrics, prefix="dev", step=epoch)
+
+            improved = ""
+            if dev_f1 > best_dev_f1:
+                best_dev_f1 = dev_f1
+                best_epoch = epoch
+                patience_counter = 0
+                torch.save(model.state_dict(), ckpt_dir / "best_model.pt")
+                improved = " <-- BEST"
+            else:
+                patience_counter += 1
+
+            print(
+                f"Epoch {epoch:02d} | train_loss: {train_loss:.4f} | dev_loss: {dev_loss:.4f} | "
+                f"dev_F1: {dev_f1*100:.2f}% | lr: {lr_now:.1e} | {elapsed:.1f}s{improved}"
+            )
+
+            if patience_counter >= cfg["train"]["early_stopping_patience"]:
+                print(f"Dừng sớm (Early Stopping) tại epoch {epoch}.")
+                break
+
+        # 6. Đánh giá mô hình tốt nhất trên tập test
+        pred_out_path = args.pred_out or (
+            f"outputs/predictions/{exp_name}_test.jsonl"
+            if args.exp_name is not None
+            else cfg["logging"].get("prediction_out", f"outputs/predictions/{exp_name}_test.jsonl")
         )
-        logger.log_ner_metrics(dev_metrics, prefix="dev", step=epoch)
 
-        improved = ""
-        if dev_f1 > best_dev_f1:
-            best_dev_f1 = dev_f1
-            best_epoch = epoch
-            patience_counter = 0
-            torch.save(model.state_dict(), ckpt_dir / "best_model.pt")
-            improved = " <-- BEST"
-        else:
-            patience_counter += 1
+        best_ckpt = ckpt_dir / "best_model.pt"
+        if best_ckpt.exists():
+            model.load_state_dict(torch.load(best_ckpt, map_location=device, weights_only=True))
+        test_loss, test_metrics = evaluate(
+            model,
+            test_loader,
+            vocab,
+            device,
+            save_predictions_path=pred_out_path,
+            dataset_name=cfg["data"]["dataset"],
+            granularity=cfg["data"]["granularity"],
+        )
 
+        test_metrics_path = Path("outputs/tables") / f"{exp_name}_test_metrics.json"
+        test_metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(test_metrics_path, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "experiment_name": exp_name,
+                    "dataset": cfg["data"]["dataset"],
+                    "granularity": cfg["data"]["granularity"],
+                    "best_dev_f1": round(best_dev_f1, 4),
+                    "test_loss": round(test_loss, 4),
+                    **test_metrics,
+                },
+                f,
+                indent=2,
+                ensure_ascii=False,
+            )
+
+        print(f"\n=== KẾT QUẢ TẬP TEST ({exp_name}) ===")
+        print(f"Đã lưu metrics tại: {test_metrics_path}")
+        print(f"Đã lưu dự đoán tại: {pred_out_path}")
         print(
-            f"Epoch {epoch:02d} | train_loss: {train_loss:.4f} | dev_loss: {dev_loss:.4f} | "
-            f"dev_F1: {dev_f1*100:.2f}% | lr: {lr_now:.1e} | {elapsed:.1f}s{improved}"
+            f"Test Loss: {test_loss:.4f} | Precision: {test_metrics['overall']['precision']*100:.2f}% | "
+            f"Recall: {test_metrics['overall']['recall']*100:.2f}% | "
+            f"Micro-F1: {test_metrics['overall']['f1']*100:.2f}% | "
+            f"Macro-F1: {test_metrics['macro_f1']*100:.2f}%"
+        )
+        print(format_report(test_metrics))
+
+        total_training_time_s = round(sum(r["time_sec"] for r in history), 2)
+        max_gpu_memory_mb = (
+            round(torch.cuda.max_memory_allocated(device) / (1024 ** 2), 2)
+            if device.type == "cuda"
+            else None
         )
 
-        if patience_counter >= cfg["train"]["early_stopping_patience"]:
-            print(f"Dừng sớm (Early Stopping) tại epoch {epoch}.")
-            break
-
-    # 6. Lưu lịch sử huấn luyện & đánh giá mô hình tốt nhất trên tập test
-    hist_path = Path("outputs/tables") / f"history_{exp_name}.json"
-    hist_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(hist_path, "w", encoding="utf-8") as f:
-        json.dump(history, f, indent=2, ensure_ascii=False)
-
-    pred_out_path = args.pred_out or (
-        f"outputs/predictions/{exp_name}_test.jsonl"
-        if args.exp_name is not None
-        else cfg["logging"].get("prediction_out", f"outputs/predictions/{exp_name}_test.jsonl")
-    )
-
-    model.load_state_dict(
-        torch.load(ckpt_dir / "best_model.pt", map_location=device, weights_only=True)
-    )
-    test_loss, test_metrics = evaluate(
-        model,
-        test_loader,
-        vocab,
-        device,
-        save_predictions_path=pred_out_path,
-        dataset_name=cfg["data"]["dataset"],
-        granularity=cfg["data"]["granularity"],
-    )
-
-    test_metrics_path = Path("outputs/tables") / f"{exp_name}_test_metrics.json"
-    with open(test_metrics_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "experiment_name": exp_name,
-                "dataset": cfg["data"]["dataset"],
-                "granularity": cfg["data"]["granularity"],
-                "best_dev_f1": round(best_dev_f1, 4),
-                "test_loss": round(test_loss, 4),
-                **test_metrics,
-            },
-            f,
-            indent=2,
-            ensure_ascii=False,
-        )
-
-    print(f"\n=== KẾT QUẢ TẬP TEST ({exp_name}) ===")
-    print(f"Đã lưu metrics tại: {test_metrics_path}")
-    print(f"Đã lưu dự đoán tại: {pred_out_path}")
-    print(
-        f"Test Loss: {test_loss:.4f} | Precision: {test_metrics['overall']['precision']*100:.2f}% | "
-        f"Recall: {test_metrics['overall']['recall']*100:.2f}% | "
-        f"Micro-F1: {test_metrics['overall']['f1']*100:.2f}% | "
-        f"Macro-F1: {test_metrics['macro_f1']*100:.2f}%"
-    )
-    print(format_report(test_metrics))
-
-    total_training_time_s = round(sum(r["time_sec"] for r in history), 2)
-    max_gpu_memory_mb = (
-        round(torch.cuda.max_memory_allocated(device) / (1024 ** 2), 2)
-        if device.type == "cuda"
-        else None
-    )
-
-    logger.log_ner_metrics(test_metrics, prefix="test", step=last_epoch + 1)
-    summary_payload = {
-        "best_epoch": best_epoch,
-        "best_dev_f1": best_dev_f1,
-        "total_training_time_s": total_training_time_s,
-        "test_loss": test_loss,
-        "test_precision": test_metrics["overall"]["precision"],
-        "test_recall": test_metrics["overall"]["recall"],
-        "test_micro_f1": test_metrics["overall"]["f1"],
-        "test_macro_f1": test_metrics["macro_f1"],
-    }
-    if max_gpu_memory_mb is not None:
-        summary_payload["max_gpu_memory_mb"] = max_gpu_memory_mb
-    logger.log_summary(summary_payload)
-    logger.finish()
+        logger.log_ner_metrics(test_metrics, prefix="test", step=last_epoch + 1)
+        summary_payload = {
+            "best_epoch": best_epoch,
+            "best_dev_f1": best_dev_f1,
+            "total_training_time_s": total_training_time_s,
+            "test_loss": test_loss,
+            "test_precision": test_metrics["overall"]["precision"],
+            "test_recall": test_metrics["overall"]["recall"],
+            "test_micro_f1": test_metrics["overall"]["f1"],
+            "test_macro_f1": test_metrics["macro_f1"],
+        }
+        if max_gpu_memory_mb is not None:
+            summary_payload["max_gpu_memory_mb"] = max_gpu_memory_mb
+        logger.log_summary(summary_payload)
 
 
 if __name__ == "__main__":

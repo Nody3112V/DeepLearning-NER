@@ -4,7 +4,6 @@
 import json
 
 from src.common.metrics import compute_metrics
-from src.models.llm_ner.api_client import _Raw
 from src.models.llm_ner.sweep import (bootstrap_f1_ci, grid, log_runs, paired_bootstrap,
                                       sentence_counts, sweep)
 from test_run_zeroshot import FakeClient, QuotaErr, make_env, oracle

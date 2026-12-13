@@ -11,11 +11,14 @@ import json
 from pathlib import Path
 from typing import Dict
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-TABLES_DIR = Path("outputs/tables")
-FIGURES_DIR = Path("outputs/figures")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+TABLES_DIR = PROJECT_ROOT / "outputs" / "tables"
+FIGURES_DIR = PROJECT_ROOT / "outputs" / "figures"
 
 FILES = {
     "phoner_word": TABLES_DIR / "ablation_bilstm_char_lstm_crf_test_metrics.json",

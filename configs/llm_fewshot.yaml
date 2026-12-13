@@ -8,7 +8,7 @@
 # The disk cache (outputs/llm_cache/gemini_<model>.jsonl) is handled by api_client.py.
 
 experiment:
-  name: llm_zeroshot_smoke
+  name: llm_phoner_fewshot
 
 model:
   name: gemini-3.1-flash-lite
@@ -22,7 +22,7 @@ model:
   json_mode: true
 
 rate_limit:
-  rpm: 10            # PLACEHOLDER: set to the real quota of your free-tier key
+  rpm: 10            # Free-tier RPM limit (adjust to match your key quota)
 
 data:
   dataset: phoner                                          # key of TYPE_SETS in prompt_templates.py
@@ -54,8 +54,7 @@ postprocess:
   case_fallback: true
 
 output:
-  # {tag} = "zs" or e.g. "5shot-bm25". Copy the best run to outputs/predictions/llm_test.jsonl
-  # for the cross-branch error analysis (Week 5).
+  # {tag} = "zs" or e.g. "10shot-bm25" (used by configs/cross_branch.yaml and demo/app.py).
   predictions_path: outputs/predictions/llm_{tag}_test.jsonl
   diagnostics_path: outputs/predictions/llm_{tag}_test.diagnostics.jsonl   # id, status, issues, shots, finish_reason, raw
   stats_path: outputs/predictions/llm_{tag}_test.postprocess_stats.json
