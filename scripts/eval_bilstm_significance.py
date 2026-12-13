@@ -139,13 +139,13 @@ def main() -> None:
             "phoner_word_vs_syllable",
             "data/processed/phoner_covid19/syllable/test.jsonl",
             "outputs/predictions/bilstm_crf_test.jsonl",
-            "outputs/predictions/w5_bilstm_char_lstm_crf_phoner_syllable_test.jsonl",
+            "outputs/predictions/bilstm_crf_phoner_syllable_test.jsonl",
         ),
         (
             "vlsp_word_vs_syllable",
             "data/processed/vlsp/syllable/test.jsonl",
             "outputs/predictions/bilstm_crf_vlsp_test.jsonl",
-            "outputs/predictions/w5_bilstm_char_lstm_crf_vlsp_syllable_test.jsonl",
+            "outputs/predictions/bilstm_crf_vlsp_syllable_test.jsonl",
         ),
         (
             "phoner_charlstm_vs_charcnn50",
