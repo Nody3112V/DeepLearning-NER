@@ -11,20 +11,21 @@ from typing import Dict, List, Set, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT_DIR = ROOT / "report" / "acl_latex"
-SECTIONS_DIR = REPORT_DIR / "sections"
-BIB_PATH = REPORT_DIR / "references.bib"
-MAIN_TEX = REPORT_DIR / "main.tex"
+MAIN_TEX = REPORT_DIR / "full_report.tex"
+BIB_PATH = MAIN_TEX
 
 TV2_SECTION_FILES = [
-    SECTIONS_DIR / "03_method.tex",
-    SECTIONS_DIR / "04_experiments.tex",
-    SECTIONS_DIR / "05_analysis.tex",
-    SECTIONS_DIR / "09_appendix.tex",
+    MAIN_TEX,
 ]
 
 
 def strip_comments(tex: str) -> str:
     """Loại bỏ chú thích LaTeX (giữ lại ký tự \\% đã escape)."""
+    # Loại bỏ phần filecontents* (chứa BibTeX thô) và khai báo preamble trước \begin{document} khi kiểm cú pháp LaTeX
+    tex = re.sub(r"\\begin\{filecontents\*\}.*?\\end\{filecontents\*\}", "", tex, flags=re.DOTALL)
+    doc_start = tex.find("\\begin{document}")
+    if doc_start != -1:
+        tex = tex[doc_start:]
     cleaned_lines = []
     for line in tex.splitlines():
         # Tìm % đầu tiên không đứng sau số lẻ dấu \
@@ -110,7 +111,7 @@ def check_unescaped_underscores(tex: str, filename: str) -> List[str]:
 
         # Loại bỏ các khối hợp lệ được phép chứa '_' không escape
         masked = line
-        masked = re.sub(r"\\(label|ref|eqref|citep|citet|cite|includegraphics(?:\[[^\]]*\])?)\{[^}]*\}", "", masked)
+        masked = re.sub(r"\\(label|ref|eqref|citep|citet|citealt|citealp|cite|bibliography|includegraphics(?:\[[^\]]*\])?)\{[^}]*\}", "", masked)
         masked = re.sub(r"\$[^$]*\$", "", masked)
         # Kiểm tra '_' không đứng sau '\'
         for m in re.finditer(r"(?<!\\)_", masked):
@@ -126,7 +127,7 @@ def collect_bib_keys(bib_path: Path) -> Set[str]:
 
 def collect_all_labels() -> Set[str]:
     labels: Set[str] = set()
-    for tex_file in SECTIONS_DIR.glob("*.tex"):
+    for tex_file in TV2_SECTION_FILES:
         clean = strip_comments(tex_file.read_text(encoding="utf-8"))
         labels.update(re.findall(r"\\label\{([^}]+)\}", clean))
     return labels
@@ -173,7 +174,7 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
 
     all_tv2_tex = "\n".join(
         strip_comments(p.read_text(encoding="utf-8"))
-        for p in (SECTIONS_DIR / "04_experiments.tex", SECTIONS_DIR / "05_analysis.tex", SECTIONS_DIR / "09_appendix.tex")
+        for p in TV2_SECTION_FILES
         if p.exists()
     )
     exp_tex = all_tv2_tex
@@ -256,12 +257,12 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
     assert m_bs, "Không tìm thấy bảng tab:plm-bootstrap"
     bs_block = ana_tex[ana_tex.rfind("\\begin{table", 0, m_bs.start()):m_bs.end()]
     bs_rows = [
-        ("vlsp_phobert_word_vs_syllable", "VLSP 2016", "PhoBERT \\(Word\\) vs PhoBERT \\(Syl\\)"),
-        ("vlsp_xlmr_syllable_vs_word", "VLSP 2016", "XLM-R \\(Syl\\) vs XLM-R \\(Word\\)"),
-        ("vlsp_phobert_word_vs_xlmr_syllable", "VLSP 2016", "PhoBERT \\(Word\\) vs XLM-R \\(Syl\\)"),
-        ("phoner_phobert_word_vs_syllable", "PhoNER", "PhoBERT \\(Word\\) vs PhoBERT \\(Syl\\)"),
-        ("phoner_xlmr_syllable_vs_word", "PhoNER", "XLM-R \\(Syl\\) vs XLM-R \\(Word\\)"),
-        ("phoner_phobert_word_vs_xlmr_syllable", "PhoNER", "PhoBERT \\(Word\\) vs XLM-R \\(Syl\\)"),
+        ("vlsp_phobert_word_vs_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
+        ("vlsp_xlmr_syllable_vs_word", "VLSP 2016", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
+        ("vlsp_phobert_word_vs_xlmr_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
+        ("phoner_phobert_word_vs_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
+        ("phoner_xlmr_syllable_vs_word", "PhoNER", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
+        ("phoner_phobert_word_vs_xlmr_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
     ]
     vlsp_part, phoner_part = bs_block.split("\\textbf{PhoNER}")
     for key, ds_label, pat in bs_rows:
@@ -295,15 +296,7 @@ def main() -> int:
     installed = [k for k, v in compilers.items() if v]
     print(f"[1] Trình biên dịch LaTeX cục bộ: {installed if installed else 'Không cài đặt (dự án dùng Overleaf + XeLaTeX)'}")
 
-    # Kiểm tra trạng thái include trong main.tex
-    main_txt = MAIN_TEX.read_text(encoding="utf-8")
-    if re.search(r"^\s*%\s*\\input\{sections/05_analysis\}", main_txt, flags=re.MULTILINE):
-        all_warnings.append(
-            "Lưu ý: Trong report/acl_latex/main.tex, dòng \\input{sections/05_analysis} đang được comment "
-            "(cần bỏ comment khi nhóm chốt ghép bản hoàn chỉnh trên Overleaf)."
-        )
-
-    # 2. Cú pháp LaTeX cho 3 tệp chứa nội dung TV2
+    # 2. Cú pháp LaTeX cho tệp báo cáo full_report.tex
     print("[2] Kiểm tra cú pháp môi trường, ngoặc nhọn và ký tự '_' chưa escape...")
     for f in TV2_SECTION_FILES:
         tex = f.read_text(encoding="utf-8")
@@ -325,7 +318,7 @@ def main() -> int:
             all_refs.add(ref)
             if ref not in all_labels:
                 all_errors.append(f"[{f.name}] \\ref{{{ref}}} không tìm thấy \\label tương ứng.")
-        for cite_grp in re.findall(r"\\cite[pt]?\{([^}]+)\}", clean):
+        for cite_grp in re.findall(r"\\cite(?:alt|alp|p|t)?\{([^}]+)\}", clean):
             for key in [k.strip() for k in cite_grp.split(",") if k.strip()]:
                 cite_count += 1
                 if key not in bib_keys:
