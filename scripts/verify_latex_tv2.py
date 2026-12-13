@@ -147,16 +147,21 @@ def parse_vn_float(s: str) -> float:
 
 
 def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
-    """Đối chiếu từng số liệu trong các bảng TV2 (04_experiments.tex & 05_analysis.tex) với JSON gốc."""
+    """Đối chiếu từng số liệu trong các bảng TV2 (report/acl_latex/full_report.tex) với JSON gốc."""
     errors: List[str] = []
     checks = 0
 
     # 1. Nạp nguồn chân lý gốc từ outputs/logs/exp* và outputs/tables/
     canonical: Dict[str, Dict[str, float]] = {}
     for d in sorted((ROOT / "outputs" / "logs").glob("exp*")):
-        summ = json.loads((d / "summary.json").read_text(encoding="utf-8"))
-        tm = json.loads((ROOT / "outputs" / "tables" / f"{d.name}_test_metrics.json").read_text(encoding="utf-8"))
-        lines = [json.loads(l) for l in (d / "metrics.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        summ_path = d / "summary.json"
+        tm_path = ROOT / "outputs" / "tables" / f"{d.name}_test_metrics.json"
+        metrics_path = d / "metrics.jsonl"
+        if not (summ_path.exists() and tm_path.exists() and metrics_path.exists()):
+            continue
+        summ = json.loads(summ_path.read_text(encoding="utf-8"))
+        tm = json.loads(tm_path.read_text(encoding="utf-8"))
+        lines = [json.loads(l) for l in metrics_path.read_text(encoding="utf-8").splitlines() if l.strip()]
         vrams = [l["metrics"]["gpu/max_memory_mb"] for l in lines if "gpu/max_memory_mb" in l.get("metrics", {})]
         canonical[d.name] = {
             "dev_f1": round(summ["best_dev_f1_micro"] * 100, 2),
@@ -172,13 +177,11 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
     gran_seq = {e["exp_id"]: e["test_seq_stats"] for e in gc["plm_experiments"]}
     boot = gc["paired_bootstrap"]
 
-    all_tv2_tex = "\n".join(
+    report_tex = "\n".join(
         strip_comments(p.read_text(encoding="utf-8"))
         for p in TV2_SECTION_FILES
         if p.exists()
     )
-    exp_tex = all_tv2_tex
-    ana_tex = all_tv2_tex
 
     def assert_close(label: str, actual: float, expected: float, tol: float = 0.015):
         nonlocal checks
@@ -186,7 +189,7 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
         if abs(actual - expected) > tol:
             errors.append(f"[TRUTH MISMATCH] {label}: LaTeX={actual} != JSON={expected}")
 
-    # 2. Kiểm tra Bảng tab:plm-ablation trong 04_experiments.tex
+    # 2. Kiểm tra Bảng tab:plm-ablation trong full_report.tex
     ablation_map = {
         "exp03": "exp03_phobert_freeze_backbone",
         "exp05": "exp05_phobert_freeze_embeddings",
@@ -195,26 +198,28 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
         "exp10": "exp10_phobert_pooling_concat4",
         "exp02": "exp02_xlmr_baseline",
     }
-    m_abl = re.search(r"\\label\{tab:plm-ablation\}", exp_tex)
-    assert m_abl, "Không tìm thấy bảng tab:plm-ablation"
-    abl_block = exp_tex[exp_tex.rfind("\\begin{table", 0, m_abl.start()):m_abl.end()]
-    for short_id, full_id in ablation_map.items():
-        row_m = re.search(rf".*\\texttt\{{{short_id}\}}.*\\\\", abl_block)
-        if not row_m:
-            errors.append(f"[tab:plm-ablation] Thiếu dòng {short_id}")
-            continue
-        cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
-        # cols: [name, params, vram, time, dev, p, r, f1, macro]
-        ref = canonical[full_id]
-        assert_close(f"tab:plm-ablation {short_id} VRAM", parse_vn_float(cols[2]), ref["vram_mb"], tol=0.15)
-        assert_close(f"tab:plm-ablation {short_id} Time", parse_vn_float(cols[3]), ref["time_s"], tol=0.15)
-        assert_close(f"tab:plm-ablation {short_id} DevF1", parse_vn_float(cols[4]), ref["dev_f1"])
-        assert_close(f"tab:plm-ablation {short_id} TestP", parse_vn_float(cols[5]), ref["p"])
-        assert_close(f"tab:plm-ablation {short_id} TestR", parse_vn_float(cols[6]), ref["r"])
-        assert_close(f"tab:plm-ablation {short_id} MicroF1", parse_vn_float(cols[7]), ref["f1"])
-        assert_close(f"tab:plm-ablation {short_id} MacroF1", parse_vn_float(cols[8]), ref["macro"])
+    m_abl = re.search(r"\\label\{tab:plm-ablation\}", report_tex)
+    if not m_abl:
+        errors.append("Không tìm thấy bảng tab:plm-ablation")
+    else:
+        abl_block = report_tex[report_tex.rfind("\\begin{table", 0, m_abl.start()):m_abl.end()]
+        for short_id, full_id in ablation_map.items():
+            row_m = re.search(rf".*\\texttt\{{{short_id}\}}.*\\\\", abl_block)
+            if not row_m:
+                errors.append(f"[tab:plm-ablation] Thiếu dòng {short_id}")
+                continue
+            cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
+            # cols: [name, params, vram, time, dev, p, r, f1, macro]
+            ref = canonical[full_id]
+            assert_close(f"tab:plm-ablation {short_id} VRAM", parse_vn_float(cols[2]), ref["vram_mb"], tol=0.15)
+            assert_close(f"tab:plm-ablation {short_id} Time", parse_vn_float(cols[3]), ref["time_s"], tol=0.15)
+            assert_close(f"tab:plm-ablation {short_id} DevF1", parse_vn_float(cols[4]), ref["dev_f1"])
+            assert_close(f"tab:plm-ablation {short_id} TestP", parse_vn_float(cols[5]), ref["p"])
+            assert_close(f"tab:plm-ablation {short_id} TestR", parse_vn_float(cols[6]), ref["r"])
+            assert_close(f"tab:plm-ablation {short_id} MicroF1", parse_vn_float(cols[7]), ref["f1"])
+            assert_close(f"tab:plm-ablation {short_id} MacroF1", parse_vn_float(cols[8]), ref["macro"])
 
-    # 3. Kiểm tra Bảng tab:plm-granularity trong 04_experiments.tex
+    # 3. Kiểm tra Bảng tab:plm-granularity trong full_report.tex
     gran_map = {
         "exp01": "exp01_phobert_baseline",
         "exp13": "exp13_phobert_vlsp_syllable",
@@ -225,60 +230,67 @@ def check_tv2_numerical_truth() -> Tuple[int, List[str]]:
         "exp17": "exp17_xlmr_phoner_syllable",
         "exp18": "exp18_xlmr_phoner_word",
     }
-    m_gr = re.search(r"\\label\{tab:plm-granularity\}", exp_tex)
-    assert m_gr, "Không tìm thấy bảng tab:plm-granularity"
-    gr_block = exp_tex[exp_tex.rfind("\\begin{table", 0, m_gr.start()):m_gr.end()]
-    for short_id, full_id in gran_map.items():
-        row_m = re.search(rf".*\\texttt\{{{short_id}\}}.*\\\\", gr_block)
-        if not row_m:
-            errors.append(f"[tab:plm-granularity] Thiếu dòng {short_id}")
-            continue
-        cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
-        # cols: [dataset_empty, model, P, R, MicroF1, MacroF1, Time, VRAM, Tok->SW (Fert)]
-        ref = canonical[full_id]
-        ts = gran_seq[full_id]
-        assert_close(f"tab:plm-granularity {short_id} P", parse_vn_float(cols[2]), ref["p"])
-        assert_close(f"tab:plm-granularity {short_id} R", parse_vn_float(cols[3]), ref["r"])
-        assert_close(f"tab:plm-granularity {short_id} MicroF1", parse_vn_float(cols[4]), ref["f1"])
-        assert_close(f"tab:plm-granularity {short_id} MacroF1", parse_vn_float(cols[5]), ref["macro"])
-        assert_close(f"tab:plm-granularity {short_id} Time", parse_vn_float(cols[6]), ref["time_s"], tol=0.15)
-        assert_close(f"tab:plm-granularity {short_id} VRAM", parse_vn_float(cols[7]), ref["vram_mb"], tol=0.15)
-        # Parse Tok -> SW (Fert)
-        m_seq = re.search(r"([0-9,]+)\s*\$\\to\$\s*([0-9,]+)\s*\(([0-9,]+)\$\\times\$\)", cols[8])
-        if not m_seq:
-            errors.append(f"[tab:plm-granularity] Không đọc được cột chuỗi {short_id}: {cols[8]}")
-        else:
-            assert_close(f"tab:plm-granularity {short_id} AvgTok", parse_vn_float(m_seq.group(1)), round(ts["avg_tokens"], 2))
-            assert_close(f"tab:plm-granularity {short_id} AvgSW", parse_vn_float(m_seq.group(2)), round(ts["avg_subwords"], 2))
-            assert_close(f"tab:plm-granularity {short_id} Fert", parse_vn_float(m_seq.group(3)), round(ts["subword_fertility"], 2))
+    m_gr = re.search(r"\\label\{tab:plm-granularity\}", report_tex)
+    if not m_gr:
+        errors.append("Không tìm thấy bảng tab:plm-granularity")
+    else:
+        gr_block = report_tex[report_tex.rfind("\\begin{table", 0, m_gr.start()):m_gr.end()]
+        for short_id, full_id in gran_map.items():
+            row_m = re.search(rf".*\\texttt\{{{short_id}\}}.*\\\\", gr_block)
+            if not row_m:
+                errors.append(f"[tab:plm-granularity] Thiếu dòng {short_id}")
+                continue
+            cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
+            # cols: [dataset_empty, model, P, R, MicroF1, MacroF1, Time, VRAM, Tok->SW (Fert)]
+            ref = canonical[full_id]
+            ts = gran_seq[full_id]
+            assert_close(f"tab:plm-granularity {short_id} P", parse_vn_float(cols[2]), ref["p"])
+            assert_close(f"tab:plm-granularity {short_id} R", parse_vn_float(cols[3]), ref["r"])
+            assert_close(f"tab:plm-granularity {short_id} MicroF1", parse_vn_float(cols[4]), ref["f1"])
+            assert_close(f"tab:plm-granularity {short_id} MacroF1", parse_vn_float(cols[5]), ref["macro"])
+            assert_close(f"tab:plm-granularity {short_id} Time", parse_vn_float(cols[6]), ref["time_s"], tol=0.15)
+            assert_close(f"tab:plm-granularity {short_id} VRAM", parse_vn_float(cols[7]), ref["vram_mb"], tol=0.15)
+            # Parse Tok -> SW (Fert)
+            m_seq = re.search(r"([0-9,]+)\s*\$\\to\$\s*([0-9,]+)\s*\(([0-9,]+)\$\\times\$\)", cols[8])
+            if not m_seq:
+                errors.append(f"[tab:plm-granularity] Không đọc được cột chuỗi {short_id}: {cols[8]}")
+            else:
+                assert_close(f"tab:plm-granularity {short_id} AvgTok", parse_vn_float(m_seq.group(1)), round(ts["avg_tokens"], 2))
+                assert_close(f"tab:plm-granularity {short_id} AvgSW", parse_vn_float(m_seq.group(2)), round(ts["avg_subwords"], 2))
+                assert_close(f"tab:plm-granularity {short_id} Fert", parse_vn_float(m_seq.group(3)), round(ts["subword_fertility"], 2))
 
-    # 4. Kiểm tra Bảng tab:plm-bootstrap trong 05_analysis.tex
-    m_bs = re.search(r"\\label\{tab:plm-bootstrap\}", ana_tex)
-    assert m_bs, "Không tìm thấy bảng tab:plm-bootstrap"
-    bs_block = ana_tex[ana_tex.rfind("\\begin{table", 0, m_bs.start()):m_bs.end()]
-    bs_rows = [
-        ("vlsp_phobert_word_vs_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
-        ("vlsp_xlmr_syllable_vs_word", "VLSP 2016", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
-        ("vlsp_phobert_word_vs_xlmr_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
-        ("phoner_phobert_word_vs_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
-        ("phoner_xlmr_syllable_vs_word", "PhoNER", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
-        ("phoner_phobert_word_vs_xlmr_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
-    ]
-    vlsp_part, phoner_part = bs_block.split("\\textbf{PhoNER}")
-    for key, ds_label, pat in bs_rows:
-        part = vlsp_part if ds_label == "VLSP 2016" else phoner_part
-        row_m = re.search(rf".*{pat}.*\\\\", part)
-        if not row_m:
-            errors.append(f"[tab:plm-bootstrap] Thiếu dòng {key}")
-            continue
-        cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
-        ref = boot[key]
-        assert_close(f"tab:plm-bootstrap {key} delta", parse_vn_float(cols[2]), round(ref["delta_f1"] * 100, 2))
-        assert_close(f"tab:plm-bootstrap {key} p-val", parse_vn_float(cols[4]), round(ref["p_value_two_sided"], 4), tol=0.0005)
-        wlt = [int(x.strip().replace(".", "")) for x in cols[5].split("/")]
-        assert_close(f"tab:plm-bootstrap {key} win", float(wlt[0]), float(ref["sentence_a_better"]), tol=0.0)
-        assert_close(f"tab:plm-bootstrap {key} lose", float(wlt[1]), float(ref["sentence_b_better"]), tol=0.0)
-        assert_close(f"tab:plm-bootstrap {key} tie", float(wlt[2]), float(ref["sentence_ties"]), tol=0.0)
+    # 4. Kiểm tra Bảng tab:plm-bootstrap trong full_report.tex
+    m_bs = re.search(r"\\label\{tab:plm-bootstrap\}", report_tex)
+    if not m_bs:
+        errors.append("Không tìm thấy bảng tab:plm-bootstrap")
+    else:
+        bs_block = report_tex[report_tex.rfind("\\begin{table", 0, m_bs.start()):m_bs.end()]
+        bs_rows = [
+            ("vlsp_phobert_word_vs_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
+            ("vlsp_xlmr_syllable_vs_word", "VLSP 2016", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
+            ("vlsp_phobert_word_vs_xlmr_syllable", "VLSP 2016", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
+            ("phoner_phobert_word_vs_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? PhoBERT \(Syl\)"),
+            ("phoner_xlmr_syllable_vs_word", "PhoNER", r"XLM-R \(Syl\) vs\.? XLM-R \(Word\)"),
+            ("phoner_phobert_word_vs_xlmr_syllable", "PhoNER", r"PhoBERT \(Word\) vs\.? XLM-R \(Syl\)"),
+        ]
+        if "\\textbf{PhoNER}" not in bs_block:
+            errors.append("[tab:plm-bootstrap] Không tìm thấy phân đoạn \\textbf{PhoNER}")
+        else:
+            vlsp_part, phoner_part = bs_block.split("\\textbf{PhoNER}", 1)
+            for key, ds_label, pat in bs_rows:
+                part = vlsp_part if ds_label == "VLSP 2016" else phoner_part
+                row_m = re.search(rf".*{pat}.*\\\\", part)
+                if not row_m:
+                    errors.append(f"[tab:plm-bootstrap] Thiếu dòng {key}")
+                    continue
+                cols = [c.strip() for c in row_m.group(0).rstrip("\\").split("&")]
+                ref = boot[key]
+                assert_close(f"tab:plm-bootstrap {key} delta", parse_vn_float(cols[2]), round(ref["delta_f1"] * 100, 2))
+                assert_close(f"tab:plm-bootstrap {key} p-val", parse_vn_float(cols[4]), round(ref["p_value_two_sided"], 4), tol=0.0005)
+                wlt = [int(x.strip().replace(".", "")) for x in cols[5].split("/")]
+                assert_close(f"tab:plm-bootstrap {key} win", float(wlt[0]), float(ref["sentence_a_better"]), tol=0.0)
+                assert_close(f"tab:plm-bootstrap {key} lose", float(wlt[1]), float(ref["sentence_b_better"]), tol=0.0)
+                assert_close(f"tab:plm-bootstrap {key} tie", float(wlt[2]), float(ref["sentence_ties"]), tol=0.0)
 
     return checks, errors
 
@@ -289,7 +301,6 @@ def main() -> int:
     print("==============================================================================")
 
     all_errors: List[str] = []
-    all_warnings: List[str] = []
 
     # 1. Kiểm tra trình biên dịch LaTeX cục bộ
     compilers = {cmd: shutil.which(cmd) for cmd in ("xelatex", "lualatex", "pdflatex", "bibtex", "latexmk")}
@@ -305,7 +316,7 @@ def main() -> int:
         all_errors.extend(check_unescaped_underscores(tex, f.name))
 
     # 3. Tham chiếu chéo, trích dẫn BibTeX và tệp hình ảnh
-    print("[3] Kiểm tra \\label/\\ref, trích dẫn references.bib và đường dẫn \\includegraphics...")
+    print("[3] Kiểm tra \\label/\\ref, trích dẫn filecontents* BibTeX và đường dẫn \\includegraphics...")
     bib_keys = collect_bib_keys(BIB_PATH)
     all_labels = collect_all_labels()
     all_refs: Set[str] = set()
@@ -322,10 +333,10 @@ def main() -> int:
             for key in [k.strip() for k in cite_grp.split(",") if k.strip()]:
                 cite_count += 1
                 if key not in bib_keys:
-                    all_errors.append(f"[{f.name}] Khóa trích dẫn '{key}' không tồn tại trong references.bib.")
+                    all_errors.append(f"[{f.name}] Khóa trích dẫn '{key}' không tồn tại trong khối BibTeX của full_report.tex.")
         for img_rel in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", clean):
             img_count += 1
-            # preamble.tex: \graphicspath{{../../outputs/figures/}...} -> thử cả đường dẫn gốc lẫn thư mục hình
+            # Full report đọc ảnh từ đường dẫn gốc repo hoặc outputs/figures/
             img_abs = next((p for p in ((REPORT_DIR / img_rel).resolve(),
                                         (REPORT_DIR / "../../outputs/figures" / img_rel).resolve())
                             if p.exists()), (REPORT_DIR / img_rel).resolve())
@@ -345,11 +356,14 @@ def main() -> int:
         "fig:attn-heads",
         "fig:attn-phoner-compare",
     ]
+    verified_labels = 0
     for lbl in tv2_required_labels:
         if lbl not in all_labels:
             all_errors.append(f"Thiếu \\label{{{lbl}}} của TV2.")
         elif lbl not in all_refs:
             all_errors.append(f"Nhãn \\label{{{lbl}}} chưa được tham chiếu bằng \\ref{{}} trong văn bản.")
+        else:
+            verified_labels += 1
 
     # 4. Đối chiếu tính trung thực tuyệt đối từng số liệu với JSON gốc
     print("[4] Đối chiếu tự động số liệu bảng TV2 với tệp JSON gốc...")
@@ -359,13 +373,11 @@ def main() -> int:
     print("------------------------------------------------------------------------------")
     print(f"Tổng số khóa trích dẫn đã kiểm:    {cite_count}")
     print(f"Tổng số hình ảnh đã xác minh:      {img_count}")
-    print(f"Tổng số nhãn TV2 có \\ref đầy đủ:   {len(tv2_required_labels)}/{len(tv2_required_labels)}")
+    print(f"Tổng số nhãn TV2 có \\ref đầy đủ:   {verified_labels}/{len(tv2_required_labels)}")
     print(f"Tổng số phép đối chiếu JSON gốc:   {num_checks}")
     print(f"Tổng số lỗi phát hiện:             {len(all_errors)}")
     print("------------------------------------------------------------------------------")
 
-    for w in all_warnings:
-        print(f"[WARN] {w}")
     for e in all_errors:
         print(f"[FAIL] {e}")
 

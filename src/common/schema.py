@@ -1,20 +1,17 @@
 """
 schema.py - Định nghĩa dữ liệu NER dùng chung cho cả nhóm (src/common).
 
-Dựa trên bản schema.py của TV1 (giữ nguyên NERSample, PHONER_ENTITY_TYPES,
-PHONER_BIO_TAGS, to_json_line), bổ sung:
-  * Bộ nhãn theo từng tập dữ liệu (TAG_SETS) và kiểm tra nhãn có thuộc đúng bộ nhãn.
-  * Kiểm tra dataset / granularity hợp lệ; tùy chọn kiểm tra BIO chặt (strict_bio).
-  * Chiều ĐỌC: NERSample.from_json_line, load_jsonl, save_jsonl.
-  * Quy ước đặt id: parse_sample_id / make_sample_id  (vd: phoner_word_train_00001).
-  * validate() ném ValueError thay vì assert (assert bị bỏ qua khi chạy python -O).
+Gồm NERSample, bộ nhãn chuẩn theo tập dữ liệu (PHONER_BIO_TAGS, VLSP_BIO_TAGS,
+TAG_SETS), kiểm tra tính hợp lệ (kể cả strict_bio), đọc/ghi JSONL và quy ước id
+(vd: phoner_word_train_00001, vlsp_syllable_test_00123).
 
 Định dạng một dòng JSONL ghi ra:
   {"id", "dataset", "granularity", "tokens", "tags"}
-Khi ĐỌC, chỉ cần 3 trường {"id", "tokens", "tags"} (đúng chuẩn đã thống nhất);
-dataset và granularity thiếu thì được suy ra từ id.
+Khi ĐỌC, chỉ cần 3 trường {"id", "tokens", "tags"}; dataset và granularity thiếu
+thì được suy ra từ id.
 """
 from dataclasses import dataclass, asdict
+from pathlib import Path
 from typing import Dict, FrozenSet, Iterable, Iterator, List, Optional
 import json
 import re
@@ -44,7 +41,7 @@ PHONER_BIO_TAGS = ["O"] + [
     for prefix in ("B", "I")
 ]
 
-# VLSP: TV2 điền danh sách loại thực thể thật vào đây (4 loại chuẩn CoNLL).
+# Bộ nhãn chuẩn CoNLL cho VLSP 2016 (4 loại thực thể).
 VLSP_ENTITY_TYPES: List[str] = ["PER", "LOC", "ORG", "MISC"]
 
 VLSP_BIO_TAGS = ["O"] + [
@@ -99,6 +96,8 @@ def parse_sample_id(sample_id: str) -> Dict[str, str]:
 def make_sample_id(dataset: str, granularity: str, split: str, index: int, width: int = 5) -> str:
     if dataset not in DATASET_ID_PREFIX:
         raise ValueError(f"dataset không hợp lệ: {dataset!r}")
+    if granularity not in ALLOWED_GRANULARITIES:
+        raise ValueError(f"granularity không hợp lệ: {granularity!r}")
     return f"{DATASET_ID_PREFIX[dataset]}_{granularity}_{split}_{index:0{width}d}"
 
 
@@ -187,6 +186,7 @@ def load_jsonl(path: str, validate: bool = True, strict_bio: bool = False) -> It
 
 def save_jsonl(samples: Iterable[NERSample], path: str) -> int:
     """Ghi các NERSample ra file JSONL (có validate). Trả về số dòng đã ghi."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     n = 0
     with open(path, "w", encoding="utf-8") as f:
         for s in samples:

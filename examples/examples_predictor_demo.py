@@ -7,13 +7,18 @@ Thành viên 3 KHÔNG cần hiểu chi tiết huấn luyện hay subword alignme
        [{"text": ..., "type": ..., "start": ..., "end": ...}, ...]
 
 Chạy thử:
-    PYTHONUTF8=1 PYTHONPATH=. python examples/examples_predictor_demo.py
+    PYTHONUTF8=1 python examples/examples_predictor_demo.py
 """
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.common.word_segmenter import get_segmenter
 from src.models.pretrained.predictor import PRESET_CHECKPOINTS, load_predictor, predict
@@ -35,10 +40,14 @@ def run_demo() -> None:
         "",  # Câu rỗng: demo không bị crash
     ]
 
+    found_any = False
+
     # 2. Nạp PhoBERT (VLSP - tốt nhất, concat_4)
-    if Path(PRESET_CHECKPOINTS["phobert_vlsp_best"]).exists():
+    phobert_ckpt = PROJECT_ROOT / PRESET_CHECKPOINTS["phobert_vlsp_best"]
+    if phobert_ckpt.exists():
+        found_any = True
         t0 = time.time()
-        phobert = load_predictor("phobert_vlsp_best", segmenter=shared_segmenter)
+        phobert = load_predictor(str(phobert_ckpt), segmenter=shared_segmenter)
         print(f"[PhoBERT] Nạp xong trong {time.time() - t0:.2f}s | Info: {phobert.get_model_info()}\n")
         for sent in sample_sentences:
             t_inf = time.time()
@@ -49,9 +58,11 @@ def run_demo() -> None:
         print()
 
     # 3. Nạp XLM-RoBERTa (VLSP - mức âm tiết, không cần tách từ)
-    if Path(PRESET_CHECKPOINTS["xlmr_vlsp_syllable"]).exists():
+    xlmr_ckpt = PROJECT_ROOT / PRESET_CHECKPOINTS["xlmr_vlsp_syllable"]
+    if xlmr_ckpt.exists():
+        found_any = True
         t0 = time.time()
-        xlmr = load_predictor("xlmr_vlsp_syllable")
+        xlmr = load_predictor(str(xlmr_ckpt))
         print(f"[XLM-R]   Nạp xong trong {time.time() - t0:.2f}s | Info: {xlmr.get_model_info()}\n")
         for sent in sample_sentences[:3]:
             t_inf = time.time()
@@ -62,11 +73,19 @@ def run_demo() -> None:
         print()
 
     # 4. Ví dụ PhoNER_COVID19 (10 loại thực thể dịch tễ) bằng hàm predict() cấp module (tự cache)
-    if Path(PRESET_CHECKPOINTS["xlmr_phoner_syllable"]).exists():
+    xlmr_phoner_ckpt = PROJECT_ROOT / PRESET_CHECKPOINTS["xlmr_phoner_syllable"]
+    if xlmr_phoner_ckpt.exists():
+        found_any = True
         covid_sent = '"Bệnh nhân 448", thực tập sinh tại Bệnh viện Đà Nẵng từ ngày 22/6 đến 17/7.'
-        entities = predict(covid_sent, model_key_or_path="xlmr_phoner_syllable")
+        entities = predict(covid_sent, model_key_or_path=str(xlmr_phoner_ckpt))
         print(f"[XLM-R PhoNER_COVID19 - module predict()] Input : {covid_sent}")
         print(f"[XLM-R PhoNER_COVID19 - module predict()] Output: {json.dumps(entities, ensure_ascii=False)}")
+
+    if not found_any:
+        print(
+            "[INFO] Chưa tìm thấy checkpoint đã tải cục bộ tại outputs/checkpoints/pretrained/. "
+            "Chạy `make download` hoặc `bash data/download_data.sh` để tải checkpoint trước khi chạy demo."
+        )
 
 
 if __name__ == "__main__":

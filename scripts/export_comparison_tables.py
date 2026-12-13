@@ -106,9 +106,11 @@ def main() -> None:
         "| ID | Nhóm | Mô hình (Cấp độ) | Đóng băng | Pooling | Scheduler | Trainable (%) | VRAM (MB) | Thời gian (s) | Best Dev F1 | Test P | Test R | **Test Micro-F1** | **Test Macro-F1** |",
         "| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
+    best_id = max(experiments_summary, key=lambda x: x["test_f1"])["id"] if experiments_summary else ""
     for e in experiments_summary:
-        f1_str = f"**{e['test_f1']*100:.2f}%**" if e["id"] == "exp10_phobert_pooling_concat4" else f"{e['test_f1']*100:.2f}%"
-        mac_str = f"**{e['test_macro_f1']*100:.2f}%**" if e["id"] == "exp10_phobert_pooling_concat4" else f"{e['test_macro_f1']*100:.2f}%"
+        is_best = e["id"] == best_id
+        f1_str = f"**{e['test_f1']*100:.2f}%**" if is_best else f"{e['test_f1']*100:.2f}%"
+        mac_str = f"**{e['test_macro_f1']*100:.2f}%**" if is_best else f"{e['test_macro_f1']*100:.2f}%"
         md_lines.append(
             f"| `{e['id']}` | {e['group']} | {e['model']} ({e['granularity']}) | {e['freezing']} | `{e['pooling']}` | `{e['scheduler']}` | "
             f"{e['trainable_params']:,} ({e['trainable_pct']:.2f}%) | {e['vram_mb']:.1f} | {e['runtime_s']:.1f} | "
@@ -156,7 +158,7 @@ def main() -> None:
             cfg_str = "Baseline (\\texttt{last}, linear)"
 
         f1_col = f"{e['test_f1']*100:.2f} / {e['test_macro_f1']*100:.2f}"
-        if e["id"] == "exp10_phobert_pooling_concat4":
+        if e["id"] == best_id:
             f1_col = f"\\textbf{{{f1_col}}}"
 
         tex_lines.append(

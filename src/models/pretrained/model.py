@@ -16,7 +16,7 @@ Hỗ trợ đầy đủ:
       - Phương thức unfreeze_all() hỗ trợ progressive unfreezing.
   * Thống kê chi tiết số lượng tham số trainable / tổng số tham số (get_trainable_parameters).
   * Khởi tạo linh hoạt từ YAML config qua `PretrainedNERModel.from_config(cfg)`.
-  * Chú thích tensor shape chi tiết tại mọi biến đổi theo quy chuẩn dl-engineer.md.
+  * Chú thích tensor shape chi tiết tại mọi biến đổi.
 """
 from typing import Dict, Optional, Any, Union
 import os
@@ -213,7 +213,6 @@ class PretrainedNERModel(nn.Module):
         # Trường hợp 3: Đóng băng N tầng encoder dưới cùng
         layers = self._get_encoder_layers()
         if layers is not None:
-            num_layers = len(layers)
             for idx, layer in enumerate(layers):
                 should_freeze = (idx < freeze_encoder_layers)
                 for param in layer.parameters():
@@ -254,6 +253,10 @@ class PretrainedNERModel(nn.Module):
 
         classifier_trainable = sum(p.numel() for p in self.classifier.parameters() if p.requires_grad)
         classifier_total = sum(p.numel() for p in self.classifier.parameters())
+        if getattr(self, "layer_weights", None) is not None:
+            if self.layer_weights.requires_grad:
+                classifier_trainable += self.layer_weights.numel()
+            classifier_total += self.layer_weights.numel()
 
         return {
             "trainable_params": trainable_params,
@@ -273,7 +276,6 @@ class PretrainedNERModel(nn.Module):
         labels: Optional[torch.Tensor] = None,                  # [B, L]
         output_hidden_states: Optional[bool] = None,
         output_attentions: Optional[bool] = None,
-        return_dict: bool = True,
     ) -> Dict[str, Any]:
         """
         Forward pass mô hình Transformer Token Classification.
@@ -285,7 +287,6 @@ class PretrainedNERModel(nn.Module):
             labels: Tensor nhãn mục tiêu [B, L] (giá trị trong [0, num_labels-1] hoặc ignore_index).
             output_hidden_states: Có trả về hidden states hay không (mặc định lấy theo config).
             output_attentions: Có trả về attention weights hay không (mặc định lấy theo config).
-            return_dict: Trả về dict chuẩn.
 
         Returns:
             Dict chứa:
@@ -318,23 +319,34 @@ class PretrainedNERModel(nn.Module):
             encoder_kwargs.pop("token_type_ids", None)
             outputs = self.encoder(**encoder_kwargs)
 
-        all_hidden_states = outputs.hidden_states  # Tuple của num_layers + 1 tensors, mỗi tensor [B, L, H]
+        all_hidden_states = getattr(outputs, "hidden_states", None)  # Tuple của num_layers + 1 tensors, mỗi tensor [B, L, H]
 
         if all_hidden_states is None:
-            raise RuntimeError(
-                "Encoder không xuất `hidden_states`! Hãy đảm bảo output_hidden_states=True trong config."
-            )
+            if self.pooling_strategy == "last" and getattr(outputs, "last_hidden_state", None) is not None:
+                features = outputs.last_hidden_state
+            else:
+                raise RuntimeError(
+                    "Encoder không xuất `hidden_states`! Hãy đảm bảo output_hidden_states=True trong config."
+                )
 
         # Áp dụng chiến lược pooling tầng ẩn (Multi-layer hidden states combination)
-        if self.pooling_strategy == "last":
+        elif self.pooling_strategy == "last":
             # Tầng ẩn cuối cùng: [B, L, H]
             features = all_hidden_states[-1]
 
         elif self.pooling_strategy == "concat_4":
+            if len(all_hidden_states) < 4:
+                raise ValueError(
+                    f"pooling_strategy='concat_4' cần ít nhất 4 hidden states, nhận được {len(all_hidden_states)}."
+                )
             # Ghép nối 4 tầng ẩn cuối: [B, L, 4 * H]
             features = torch.cat(all_hidden_states[-4:], dim=-1)
 
         elif self.pooling_strategy == "mean_4":
+            if len(all_hidden_states) < 4:
+                raise ValueError(
+                    f"pooling_strategy='mean_4' cần ít nhất 4 hidden states, nhận được {len(all_hidden_states)}."
+                )
             # Trung bình cộng 4 tầng ẩn cuối: [B, L, H]
             stacked = torch.stack(all_hidden_states[-4:], dim=0)   # [4, B, L, H]
             features = torch.mean(stacked, dim=0)                  # [B, L, H]
@@ -357,7 +369,12 @@ class PretrainedNERModel(nn.Module):
             # active_labels: [B * L]
             active_logits = logits.view(-1, self.num_labels)
             active_labels = labels.view(-1)
-            loss = self.loss_fn(active_logits, active_labels)
+            ignore_idx = getattr(self, "ignore_index", getattr(self.loss_fn, "ignore_index", -100))
+            if (active_labels != ignore_idx).any():
+                loss = self.loss_fn(active_logits, active_labels)
+            else:
+                # Giữ đồ thị gradient nhưng tránh NaN khi toàn bộ token đều là ignore_index
+                loss = logits.sum() * 0.0
 
         return {
             "loss": loss,
@@ -387,7 +404,7 @@ class PretrainedNERModel(nn.Module):
             if not os.path.exists(cfg):
                 raise FileNotFoundError(f"Không tìm thấy file cấu hình: {cfg}")
             with open(cfg, "r", encoding="utf-8") as f:
-                config_dict = yaml.safe_load(f)
+                config_dict = yaml.safe_load(f) or {}
         elif isinstance(cfg, dict):
             config_dict = cfg
         else:
@@ -441,7 +458,7 @@ class PretrainedNERModel(nn.Module):
             diagram.append(f"    │    Layer {l:02d}: {status}")
 
         diagram.extend([
-            "          │ (All Hidden States: 13 tensors of [B, L, H])",
+            f"          │ (All Hidden States: {self.num_hidden_layers + 1} tensors of [B, L, H])",
             "          ▼",
             f" [Hidden States Pooling: '{self.pooling_strategy}']",
             f"    └── {strategy_desc.get(self.pooling_strategy, 'Unknown strategy')}",

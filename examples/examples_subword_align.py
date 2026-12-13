@@ -1,6 +1,13 @@
 """
 examples_subword_align.py - Minh họa thực tế quy trình căn chỉnh subword với PhoBERT và XLM-R.
 """
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from transformers import AutoTokenizer
 from src.models.pretrained.subword_align import (
     align_tokens_and_labels,
@@ -25,7 +32,10 @@ def demo_tokenizer(model_name: str, tokens: list, tags: list):
     print(f"\n=======================================================")
     print(f"MÔ HÌNH: {model_name}")
     print(f"=======================================================")
-    tok = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
+    try:
+        tok = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
+    except Exception:
+        tok = AutoTokenizer.from_pretrained(model_name)
     print(f"Tokenizer class: {type(tok).__name__} | is_fast: {tok.is_fast}")
 
     res = align_tokens_and_labels(
@@ -53,7 +63,10 @@ def demo_batch(model_name: str):
     print(f"\n=======================================================")
     print(f"DEMO BATCH VỚI DYNAMIC PADDING: {model_name}")
     print(f"=======================================================")
-    tok = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
+    try:
+        tok = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
+    except Exception:
+        tok = AutoTokenizer.from_pretrained(model_name)
     batch_tokens = [
         ["Hà_Nội", "đẹp", "lắm", "."],
         ["Giáo_sư", "Ngô_Bảo_Châu", "giảng_dạy", "tại", "Đại_học", "Chicago", "ở", "Mỹ", "."],

@@ -697,7 +697,7 @@ Nhóm sử dụng trợ lý AI (Gemini và GitHub Copilot) để hỗ trợ: (i)
 \label{tab:dataset-stats}
 \end{table*}
 
-Bảng~\ref{tab:dataset-stats} trình bày phân bố kích thước và mật độ thực thể của hai tập dữ liệu. Với VLSP 2016, bản HuggingFace \texttt{datnth1709/VLSP2016-NER-data} được tách cố định tập \texttt{valid} (3.372 câu) thành 1.500 câu dev đầu và 1.872 câu test sau (\texttt{data/splits/test\_indices.json}), chuyển ngược từ mức từ sang mức âm tiết bảo toàn 100\% số lượng thực thể (\texttt{bio\_fixes=0}). Toàn bộ chuỗi nhãn BIO đầu ra phải thỏa mãn ràng buộc chuyển tiếp hợp lệ với mọi $i \in \{1, \dots, n\}$:
+Bảng~\ref{tab:dataset-stats} trình bày phân bố kích thước và mật độ thực thể của hai tập dữ liệu. Với VLSP 2016, bản HuggingFace \texttt{datnth1709/VLSP2016-NER-data} được tách cố định tập \texttt{valid} (3.372 câu) thành 1.500 câu dev đầu và 1.872 câu test sau (\texttt{data/download\_vlsp.py}), chuyển ngược từ mức từ sang mức âm tiết bảo toàn 100\% số lượng thực thể (\texttt{bio\_fixes=0}). Toàn bộ chuỗi nhãn BIO đầu ra phải thỏa mãn ràng buộc chuyển tiếp hợp lệ với mọi $i \in \{1, \dots, n\}$:
 \begin{equation}
     \hat{y}_i = \text{I-}c \implies i > 1 \;\wedge\; \hat{y}_{i-1} \in \{\text{B-}c, \text{I-}c\}.
 \end{equation}

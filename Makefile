@@ -17,7 +17,7 @@ install:
 	$(PYTHON) -m pip install -r requirements.txt
 
 download:
-	bash data/download_data.sh
+	PYTHON_BIN=$(PYTHON) bash data/download_data.sh
 
 prep:
 	$(PYTHON) -m src.data_prep.process_phoner

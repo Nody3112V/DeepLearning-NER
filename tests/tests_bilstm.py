@@ -1,24 +1,29 @@
 """
-tests_bilstm.py - Bộ unit test cho nhánh 1 (BiLSTM-CNN-CRF - Thành viên 1).
+tests_bilstm.py - Bộ unit test cho nhánh 1 (BiLSTM-Char-CRF - Thành viên 1).
 
 Kiểm tra:
   1. Vocabulary: xây từ điển word/char/tag từ JSONL, giữ nguyên viết hoa, <PAD>/<UNK>, save/load.
   2. NERDataset & collate_ner_batch: đệm động theo lô, mask nhị phân, lengths, char_ids, max_seq_len=None.
-  3. BiLSTMCRF (Baseline): kích thước emissions, Masked CrossEntropyLoss bỏ qua padding,
+  3. BiLSTMCRF (Baseline): kích thước emissions/forward, Masked CrossEntropyLoss bỏ qua padding,
      lan truyền ngược gradient (padding_idx không đổi), và giải mã decode đúng độ dài từng câu.
   4. CharEncoder (CharCNN & CharLSTM): kích thước đầu ra, mask token đệm bằng 0, lan truyền gradient.
   5. CRF: đối chiếu Forward (log-partition) và Viterbi với vét cạn trên câu ngắn,
-     bất biến với padding, NLL >= 0, và tích hợp toàn bộ BiLSTM-Char-CRF.
+     bất biến với padding, NLL >= 0, ràng buộc chuyển tiếp BIO và tích hợp toàn bộ BiLSTM-Char-CRF.
+  6. BiLSTMCRFPredictor & predict(): căn chỉnh tọa độ ký tự (kể cả Unicode NFD, ngoặc kép cong),
+     gọi VnCoreNLP an toàn với mã có '_', đầu vào rỗng và cache theo cấu hình/granularity.
 """
 import itertools
 import json
 import math
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from typing import List
+from unittest import mock
 
 import torch
+import yaml
 
 from src.models.bilstm_crf.char_encoder import CharCNN, CharLSTM, build_char_encoder
 from src.models.bilstm_crf.crf import CRF
@@ -142,13 +147,17 @@ class TestBiLSTMBaseline(unittest.TestCase):
             dropout=0.1,
         )
 
-        # 1. Shape emissions
-        emissions = model.get_emissions(batch["word_ids"], batch["lengths"])
+        # 1. Shape emissions & nn.Module.forward()
+        emissions = model(batch["word_ids"], batch["lengths"])
         self.assertEqual(tuple(emissions.shape), (2, 8, len(self.vocab.tag2idx)))
 
-        # 2. Masked CrossEntropyLoss phải bỏ qua hoàn toàn các vị trí padding (~mask)
+        # 2. Masked CrossEntropyLoss phải bỏ qua hoàn toàn các vị trí padding (~mask), kể cả mask int
         model.eval()
         loss_orig = model.compute_loss(batch["word_ids"], batch["tag_ids"], batch["mask"], batch["lengths"])
+        loss_int_mask = model.compute_loss(
+            batch["word_ids"], batch["tag_ids"], batch["mask"].long(), batch["lengths"]
+        )
+        self.assertAlmostEqual(loss_orig.item(), loss_int_mask.item(), places=6)
         modified_tags = batch["tag_ids"].clone()
         modified_tags[0, 4:] = len(self.vocab.tag2idx) - 1  # Đổi nhãn tại vị trí padding
         loss_mod = model.compute_loss(batch["word_ids"], modified_tags, batch["mask"], batch["lengths"])
@@ -431,8 +440,6 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         self.vocab.build_from_jsonl(self.jsonl_path, min_word_freq=1)
         self.vocab.save(str(self.tmp_path / "vocab.json"))
 
-        import yaml
-
         cfg = {
             "data": {"max_word_len": 25},
             "model": {
@@ -500,8 +507,6 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         from src.models.bilstm_crf.predictor import BiLSTMCRFPredictor
 
         # Lưu thêm config.json ngay trong checkpoint_dir để kiểm tra cơ chế tự nạp config
-        import yaml
-
         with open(self.cfg_path, "r", encoding="utf-8") as f:
             cfg_obj = yaml.safe_load(f)
         (self.tmp_path / "config.json").write_text(
@@ -590,6 +595,45 @@ class TestBiLSTMCRFPredictor(unittest.TestCase):
         toks_forced = predictor.tokenize("Bệnh nhân COVID_19 tại Hà Nội.", presegmented=True)
         self.assertEqual(toks_forced, ["Bệnh", "nhân", "COVID_19", "tại", "Hà", "Nội", "."])
         self.assertEqual(len(fake_seg.calls), 4)
+
+    def test_crf_length_one_batch_and_nfd_alignment_and_predict_cache(self) -> None:
+        from src.models.bilstm_crf import predictor as bilstm_pred_mod
+        from src.models.bilstm_crf.predictor import _align_tokens_to_offsets
+
+        # 1. Batch toàn câu độ dài 1 (seq_len == 1) trên CRF
+        crf = CRF(num_tags=3)
+        em = torch.randn(2, 1, 3)
+        tags = torch.randint(0, 3, (2, 1))
+        mask = torch.ones(2, 1, dtype=torch.bool)
+        loss = crf(em, tags, mask)
+        self.assertFalse(torch.isnan(loss).item())
+        self.assertEqual([len(p) for p in crf.decode(em, mask)], [1, 1])
+
+        # 2. Căn chỉnh Unicode NFD trả về đúng lát cắt trong chuỗi gốc
+        nfd_sent = unicodedata.normalize("NFD", "Bệnh nhân tại Hà Nội.")
+        offs = _align_tokens_to_offsets(nfd_sent, ["Bệnh_nhân", "tại", "Hà_Nội", "."])
+        self.assertEqual(unicodedata.normalize("NFC", nfd_sent[offs[2][0] : offs[2][1]]), "Hà Nội")
+
+        # 3. Module-level predict() reload khi chuyển granularity="syllable" -> None
+        with open(self.cfg_path, "r", encoding="utf-8") as f:
+            cfg_obj = yaml.safe_load(f)
+        (self.tmp_path / "config.json").write_text(
+            json.dumps(cfg_obj, ensure_ascii=False), encoding="utf-8"
+        )
+        created: List[object] = []
+
+        class _StubPredictor(bilstm_pred_mod.BiLSTMCRFPredictor):
+            def __init__(self, **kw):
+                super().__init__(use_segmenter=False, **kw)
+                created.append(kw.get("granularity"))
+
+        with mock.patch.object(bilstm_pred_mod, "BiLSTMCRFPredictor", _StubPredictor), \
+                mock.patch.object(bilstm_pred_mod, "_DEFAULT_PREDICTOR", None), \
+                mock.patch.object(bilstm_pred_mod, "_DEFAULT_PREDICTOR_KEY", None):
+            bilstm_pred_mod.predict("Hà Nội", checkpoint_dir=str(self.tmp_path), granularity="syllable")
+            bilstm_pred_mod.predict("Hà Nội", checkpoint_dir=str(self.tmp_path), granularity="syllable")
+            bilstm_pred_mod.predict("Hà Nội", checkpoint_dir=str(self.tmp_path))
+        self.assertEqual(created, ["syllable", None])
 
 
 if __name__ == "__main__":

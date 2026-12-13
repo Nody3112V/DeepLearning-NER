@@ -12,21 +12,20 @@ Nhiệm vụ (Thành viên 2):
      - Tỷ lệ nhãn O
   6. Xuất bảng thống kê chi tiết dạng JSON và Markdown vào outputs/tables/.
 """
-from typing import List, Tuple, Dict, Any, Optional, Set
-import os
+from typing import List, Tuple, Dict, Any, Optional
 import json
 import argparse
 from pathlib import Path
 from collections import Counter
 
-from src.common.schema import NERSample, make_sample_id, save_jsonl, load_jsonl, TAG_SETS
+from src.common.schema import NERSample, VLSP_ENTITY_TYPES, make_sample_id, save_jsonl
 
 RAW_BASE = Path("data/raw/vlsp")
 OUT_BASE = Path("data/processed/vlsp")
 STATS_JSON = Path("outputs/tables/vlsp_stats.json")
 STATS_MD = Path("outputs/tables/vlsp_stats.md")
 
-VLSP_TYPES = ["PER", "LOC", "ORG", "MISC"]
+VLSP_TYPES = VLSP_ENTITY_TYPES
 
 
 def sanitize_bio_sequence(tags: List[str]) -> Tuple[List[str], int]:
@@ -252,10 +251,16 @@ def export_markdown_report(stats: Dict[str, Any], leakage: Dict[str, Any], out_p
     print(f"  -> Đã lưu báo cáo Markdown vào: {out_path}")
 
 
-def process_vlsp_dataset(raw_dir: Path = RAW_BASE, out_dir: Path = OUT_BASE) -> Dict[str, Any]:
+def process_vlsp_dataset(
+    raw_dir: Path = RAW_BASE,
+    out_dir: Path = OUT_BASE,
+    stats_json: Optional[Path] = STATS_JSON,
+    stats_md: Optional[Path] = STATS_MD,
+) -> Dict[str, Any]:
     """Quy trình tiền xử lý chính cho VLSP cả 2 mức word và syllable."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    STATS_JSON.parent.mkdir(parents=True, exist_ok=True)
+    if stats_json is not None:
+        stats_json.parent.mkdir(parents=True, exist_ok=True)
 
     all_stats: Dict[str, Any] = {"word": {}, "syllable": {}, "metadata": {}}
     split_word_samples: Dict[str, List[NERSample]] = {}
@@ -332,12 +337,14 @@ def process_vlsp_dataset(raw_dir: Path = RAW_BASE, out_dir: Path = OUT_BASE) -> 
     all_stats["leakage"] = leakage_stats
 
     # Ghi file thống kê JSON
-    with open(STATS_JSON, "w", encoding="utf-8") as f:
-        json.dump(all_stats, f, indent=2, ensure_ascii=False)
-    print(f"\nĐã lưu bảng thống kê JSON vào: {STATS_JSON}")
+    if stats_json is not None:
+        with open(stats_json, "w", encoding="utf-8") as f:
+            json.dump(all_stats, f, indent=2, ensure_ascii=False)
+        print(f"\nĐã lưu bảng thống kê JSON vào: {stats_json}")
 
     # Ghi file thống kê Markdown
-    export_markdown_report(all_stats, leakage_stats, STATS_MD)
+    if stats_md is not None:
+        export_markdown_report(all_stats, leakage_stats, stats_md)
 
     print("=== HOÀN TẤT TIỀN XỬ LÝ DỮ LIỆU VLSP 2016 ===")
     return all_stats

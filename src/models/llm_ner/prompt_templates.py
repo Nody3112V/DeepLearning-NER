@@ -14,10 +14,7 @@ from __future__ import annotations
 import json
 from typing import Mapping, Sequence
 
-try:  # package layout (python -m src.models.llm_ner.run_zeroshot)
-    from .postprocess import bio_to_entities, sentence_text
-except ImportError:  # flat layout
-    from postprocess import bio_to_entities, sentence_text
+from .postprocess import bio_to_entities, sentence_text
 
 PROMPT_VERSION = "v2"  # v2: gold tag names NAME/JOB, AGE/DATE span fixes, few-shot
 

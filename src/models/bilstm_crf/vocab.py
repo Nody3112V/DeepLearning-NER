@@ -20,6 +20,8 @@ class Vocabulary:
         self.idx2tag: Dict[int, str] = {}
 
     def build_from_jsonl(self, train_path: str, min_word_freq: int = 1) -> None:
+        self.word2idx = {PAD_TOKEN: PAD_IDX, UNK_TOKEN: UNK_IDX}
+        self.char2idx = {PAD_TOKEN: PAD_IDX, UNK_TOKEN: UNK_IDX}
         word_counter = Counter()
         char_set = set()
         tag_set = set()
@@ -46,12 +48,13 @@ class Vocabulary:
                 self.char2idx[ch] = len(self.char2idx)
 
         # 3. Xây từ điển nhãn BIO (ưu tiên thứ tự chuẩn PHONER_BIO_TAGS / VLSP_BIO_TAGS nếu khớp)
-        if tag_set.issubset(PHONER_BIO_TAGS):
+        non_o = tag_set - {"O"}
+        if non_o and tag_set.issubset(PHONER_BIO_TAGS):
             ordered_tags = list(PHONER_BIO_TAGS)
-        elif tag_set.issubset(VLSP_BIO_TAGS):
+        elif non_o and tag_set.issubset(VLSP_BIO_TAGS):
             ordered_tags = list(VLSP_BIO_TAGS)
         else:
-            ordered_tags = []
+            ordered_tags = ["O"] if "O" in tag_set else []
         for t in sorted(tag_set):
             if t not in ordered_tags:
                 ordered_tags.append(t)

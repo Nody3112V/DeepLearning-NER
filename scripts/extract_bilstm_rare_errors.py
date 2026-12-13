@@ -20,21 +20,21 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.common.metrics import extract_entities
 
-TABLES_DIR = Path("outputs/tables")
+TABLES_DIR = PROJECT_ROOT / "outputs" / "tables"
 
 TASKS = [
     {
         "name": "PhoNER_COVID19 (Word)",
         "key": "phoner_word",
-        "gold_path": Path("data/processed/phoner_covid19/word/test.jsonl"),
-        "pred_path": Path("outputs/predictions/bilstm_crf_test.jsonl"),
+        "gold_path": PROJECT_ROOT / "data/processed/phoner_covid19/word/test.jsonl",
+        "pred_path": PROJECT_ROOT / "outputs/predictions/bilstm_crf_test.jsonl",
         "rare_types": ["JOB", "TRANSPORTATION", "NAME", "ORGANIZATION", "SYMPTOM_AND_DISEASE"],
     },
     {
         "name": "VLSP 2016 (Word)",
         "key": "vlsp_word",
-        "gold_path": Path("data/processed/vlsp/word/test.jsonl"),
-        "pred_path": Path("outputs/predictions/bilstm_crf_vlsp_test.jsonl"),
+        "gold_path": PROJECT_ROOT / "data/processed/vlsp/word/test.jsonl",
+        "pred_path": PROJECT_ROOT / "outputs/predictions/bilstm_crf_vlsp_test.jsonl",
         "rare_types": ["MISC", "ORG"],
     },
 ]
@@ -61,6 +61,9 @@ def span_text(tokens: List[str], span: Tuple[int, int, str]) -> str:
 
 
 def analyze_dataset(task: Dict, max_examples_per_type: int = 5) -> Dict:
+    for p in (task["gold_path"], task["pred_path"]):
+        if not p.exists():
+            raise FileNotFoundError(f"Không tìm thấy tệp dữ liệu/dự đoán: {p}")
     gold_map = load_jsonl_map(task["gold_path"])
     pred_map = load_jsonl_map(task["pred_path"])
 
@@ -70,6 +73,8 @@ def analyze_dataset(task: Dict, max_examples_per_type: int = 5) -> Dict:
     examples_by_type: Dict[str, List[Dict]] = defaultdict(list)
 
     for sid, g_rec in gold_map.items():
+        if sid not in pred_map:
+            raise ValueError(f"Thiếu dự đoán cho id={sid} trong {task['pred_path']}")
         p_rec = pred_map[sid]
         tokens = g_rec["tokens"]
         g_spans: Set[Tuple[int, int, str]] = extract_entities(g_rec["tags"])
@@ -163,7 +168,7 @@ def analyze_dataset(task: Dict, max_examples_per_type: int = 5) -> Dict:
 
 def write_markdown(results: Dict[str, Dict], out_path: Path) -> None:
     lines = ["# PHÂN TÍCH LỖI NHÁNH 1 (BiLSTM-CharLSTM-CRF) — TUẦN 5", ""]
-    for key, res in results.items():
+    for res in results.values():
         lines.append(f"## {res['name']} ({res['num_sentences']:,} câu test)")
         lines.append("")
         lines.append(f"- **Tổng số sự kiện lỗi:** `{res['total_error_events']}`")

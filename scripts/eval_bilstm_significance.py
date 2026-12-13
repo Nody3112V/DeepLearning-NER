@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
@@ -28,7 +27,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.common.metrics import extract_entities
 from src.common.schema import NERSample, load_jsonl
 
-TABLES_DIR = Path("outputs/tables")
+TABLES_DIR = PROJECT_ROOT / "outputs" / "tables"
 
 
 def _clean(s: str) -> str:
@@ -50,36 +49,6 @@ def extract_char_entities(tokens: List[str], tags: List[str]) -> Set[Tuple[int, 
     return char_spans
 
 
-def compute_char_unified_f1(
-    gold_samples: List[NERSample],
-    pred_samples: List[NERSample],
-) -> Dict[str, Any]:
-    assert len(gold_samples) == len(pred_samples)
-    counts = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0})
-    for g, p in zip(gold_samples, pred_samples):
-        g_spans = extract_char_entities(g.tokens, g.tags)
-        p_spans = extract_char_entities(p.tokens, p.tags)
-        for s in g_spans & p_spans:
-            counts[s[2]]["tp"] += 1
-        for s in p_spans - g_spans:
-            counts[s[2]]["fp"] += 1
-        for s in g_spans - p_spans:
-            counts[s[2]]["fn"] += 1
-
-    def _prf(tp: int, fp: int, fn: int) -> Dict[str, float]:
-        prec = tp / (tp + fp) if (tp + fp) else 0.0
-        rec = tp / (tp + fn) if (tp + fn) else 0.0
-        f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
-        return {"precision": prec, "recall": rec, "f1": f1, "tp": tp, "fp": fp, "fn": fn}
-
-    per_type = {t: _prf(**c) for t, c in sorted(counts.items())}
-    tp = sum(c["tp"] for c in counts.values())
-    fp = sum(c["fp"] for c in counts.values())
-    fn = sum(c["fn"] for c in counts.values())
-    macro_f1 = sum(m["f1"] for m in per_type.values()) / len(per_type) if per_type else 0.0
-    return {"overall": _prf(tp, fp, fn), "macro_f1": macro_f1}
-
-
 def paired_bootstrap_char_unified(
     canonical_gold: List[NERSample],
     pred_a: List[NERSample],
@@ -89,12 +58,20 @@ def paired_bootstrap_char_unified(
 ) -> Dict[str, Any]:
     """Paired Bootstrap trên cùng tập thực thể đích mức ký tự (Berg-Kirkpatrick et al., 2012)."""
     n = len(canonical_gold)
-    assert len(pred_a) == n and len(pred_b) == n
+    if len(pred_a) != n or len(pred_b) != n:
+        raise ValueError(
+            f"Lệch số câu: gold={n}, pred_a={len(pred_a)}, pred_b={len(pred_b)}"
+        )
 
     stats_a = np.zeros((n, 3), dtype=np.int64)
     stats_b = np.zeros((n, 3), dtype=np.int64)
 
     for i in range(n):
+        if pred_a[i].id != canonical_gold[i].id or pred_b[i].id != canonical_gold[i].id:
+            raise ValueError(
+                f"Lệch sentence ID tại vị trí {i}: gold={canonical_gold[i].id}, "
+                f"a={pred_a[i].id}, b={pred_b[i].id}"
+            )
         g = extract_char_entities(canonical_gold[i].tokens, canonical_gold[i].tags)
         pa = extract_char_entities(pred_a[i].tokens, pred_a[i].tags)
         pb = extract_char_entities(pred_b[i].tokens, pred_b[i].tags)
@@ -132,42 +109,48 @@ def paired_bootstrap_char_unified(
 
 
 def main() -> None:
+    out_path = TABLES_DIR / "bilstm_granularity_significance.json"
     results: Dict[str, Any] = {}
+    if out_path.exists():
+        try:
+            results = json.loads(out_path.read_text(encoding="utf-8"))
+        except Exception:
+            results = {}
 
     comparisons = [
         (
             "phoner_word_vs_syllable",
-            "data/processed/phoner_covid19/syllable/test.jsonl",
-            "outputs/predictions/bilstm_crf_test.jsonl",
-            "outputs/predictions/bilstm_crf_phoner_syllable_test.jsonl",
+            PROJECT_ROOT / "data/processed/phoner_covid19/syllable/test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_phoner_syllable_test.jsonl",
         ),
         (
             "vlsp_word_vs_syllable",
-            "data/processed/vlsp/syllable/test.jsonl",
-            "outputs/predictions/bilstm_crf_vlsp_test.jsonl",
-            "outputs/predictions/bilstm_crf_vlsp_syllable_test.jsonl",
+            PROJECT_ROOT / "data/processed/vlsp/syllable/test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_vlsp_test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_vlsp_syllable_test.jsonl",
         ),
         (
             "phoner_charlstm_vs_charcnn50",
-            "data/processed/phoner_covid19/word/test.jsonl",
-            "outputs/predictions/bilstm_crf_test.jsonl",
-            "outputs/predictions/ablation_bilstm_char_cnn_crf_test.jsonl",
+            PROJECT_ROOT / "data/processed/phoner_covid19/word/test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/ablation_bilstm_char_cnn_crf_test.jsonl",
         ),
         (
             "phoner_charlstm_vs_charcnn100",
-            "data/processed/phoner_covid19/word/test.jsonl",
-            "outputs/predictions/bilstm_crf_test.jsonl",
-            "outputs/predictions/ablation_bilstm_char_cnn100_crf_test.jsonl",
+            PROJECT_ROOT / "data/processed/phoner_covid19/word/test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/bilstm_crf_test.jsonl",
+            PROJECT_ROOT / "outputs/predictions/ablation_bilstm_char_cnn100_crf_test.jsonl",
         ),
     ]
 
     for name, gold_p, pred_a_p, pred_b_p in comparisons:
-        if not (Path(gold_p).exists() and Path(pred_a_p).exists() and Path(pred_b_p).exists()):
-            print(f"[Bỏ qua] {name}: thiếu tệp {pred_a_p} hoặc {pred_b_p}")
+        if not (gold_p.exists() and pred_a_p.exists() and pred_b_p.exists()):
+            print(f"[Bỏ qua - giữ giá trị đã lưu nếu có] {name}: thiếu tệp {pred_a_p} hoặc {pred_b_p}")
             continue
-        gold = list(load_jsonl(gold_p))
-        pa = list(load_jsonl(pred_a_p))
-        pb = list(load_jsonl(pred_b_p))
+        gold = list(load_jsonl(str(gold_p)))
+        pa = list(load_jsonl(str(pred_a_p)))
+        pb = list(load_jsonl(str(pred_b_p)))
         res = paired_bootstrap_char_unified(gold, pa, pb)
         results[name] = res
         sig = "CÓ ý nghĩa (p < 0.05)" if res["significant_005"] else "KHÔNG có ý nghĩa (p >= 0.05)"
@@ -177,7 +160,6 @@ def main() -> None:
             f"p={res['p_value_two_sided']:.4f} -> {sig}"
         )
 
-    out_path = TABLES_DIR / "bilstm_granularity_significance.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n[OK] Đã lưu kết quả kiểm định tại: {out_path}")

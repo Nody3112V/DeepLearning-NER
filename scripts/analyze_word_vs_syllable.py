@@ -21,7 +21,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
@@ -37,7 +37,7 @@ from src.common.metrics import compute_metrics, evaluate_files, extract_entities
 from src.common.schema import NERSample, load_jsonl, parse_sample_id
 from src.data_prep.process_vlsp import word_to_syllables
 
-ROOT = Path(".")
+ROOT = PROJECT_ROOT
 TABLES_DIR = ROOT / "outputs" / "tables"
 FIGURES_DIR = ROOT / "outputs" / "figures"
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -330,7 +330,7 @@ def paired_bootstrap_test(
     }
 
 
-def read_training_resources(log_dir: Path, is_tv1: bool = False) -> Dict[str, Any]:
+def read_training_resources(log_dir: Path) -> Dict[str, Any]:
     """Đọc runtime và peak VRAM thực tế từ log huấn luyện."""
     summary_path = log_dir / "summary.json"
     metrics_path = log_dir / "metrics.jsonl"
@@ -743,12 +743,14 @@ def main() -> None:
         }
         plm_records.append(rec)
         o = metrics["overall"]
+        rt_s = f"{resources['runtime_s']:6.1f}s" if resources["runtime_s"] is not None else "   N/As"
+        vram_s = f"{resources['max_gpu_memory_mb']:7.1f}MB" if resources["max_gpu_memory_mb"] is not None else "    N/AMB"
         print(
             f"[PLM] {cfg['exp_id']:30s} | {cfg['dataset']:14s} | {cfg['granularity']:8s} | "
             f"P={o['precision']*100:5.2f}% R={o['recall']*100:5.2f}% "
             f"Micro-F1={o['f1']*100:5.2f}% Macro-F1={metrics['macro_f1']*100:5.2f}% | "
             f"Char-F1={char_unified['overall']['f1']*100:5.2f}% | "
-            f"Time={resources['runtime_s']:6.1f}s | VRAM={resources['max_gpu_memory_mb']:7.1f}MB | "
+            f"Time={rt_s} | VRAM={vram_s} | "
             f"AvgTok={test_seq['avg_tokens']:5.2f} AvgSW={test_seq['avg_subwords']:5.2f} ({test_seq['subword_fertility']:.2f}x)"
         )
         if vlsp_proj_f1 is not None:
@@ -764,7 +766,7 @@ def main() -> None:
     tv1_records: List[Dict[str, Any]] = []
     for cfg in TV1_EXPERIMENTS:
         metrics = evaluate_files(cfg["gold_path"], cfg["pred_path"])
-        resources = read_training_resources(Path(cfg["log_dir"]), is_tv1=True)
+        resources = read_training_resources(Path(cfg["log_dir"]))
         pred_samples = list(load_jsonl(cfg["pred_path"]))
         pred_indices = {int(parse_sample_id(s.id)["index"]) for s in pred_samples}
         assert pred_indices == expected_indices, f"Lệch test_indices.json ở {cfg['exp_id']}!"
@@ -780,12 +782,13 @@ def main() -> None:
         }
         tv1_records.append(rec)
         o = metrics["overall"]
+        rt_s = f"{resources['runtime_s']:6.1f}s" if resources["runtime_s"] is not None else "   N/As"
         print(
             f"[TV1] {cfg['exp_id']:30s} | phoner_covid19 | word     | "
             f"P={o['precision']*100:5.2f}% R={o['recall']*100:5.2f}% "
             f"Micro-F1={o['f1']*100:5.2f}% Macro-F1={metrics['macro_f1']*100:5.2f}% | "
             f"Char-F1={char_unified['overall']['f1']*100:5.2f}% | "
-            f"Time={resources['runtime_s']:6.1f}s | test_indices=OK (3000/3000)"
+            f"Time={rt_s} | test_indices=OK (3000/3000)"
         )
 
     # Xác minh 4 mô hình PLM trên PhoNER cũng khớp 100% test_indices.json
@@ -875,6 +878,9 @@ def main() -> None:
         "| Model | Granularity | Precision (%) | Recall (%) | Micro-F1 (%) | Macro-F1 (%) | Char-Unified F1 (%) | Runtime (s) | Peak VRAM (MB) | Avg Tokens | Avg Subwords (Fertility) | Max SW |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
+    def _fmt_res(val: Any, fmt: str, default: str = "N/A") -> str:
+        return format(val, fmt) if val is not None else default
+
     for r in [x for x in plm_records if x["dataset"] == "vlsp"]:
         o = r["metrics"]["overall"]
         ts = r["test_seq_stats"]
@@ -883,7 +889,7 @@ def main() -> None:
             f"| **{r['model_short']}** (`{r['exp_id']}`) | `{r['granularity']}` | "
             f"{o['precision']*100:.2f} | {o['recall']*100:.2f} | **{o['f1']*100:.2f}** | "
             f"{r['metrics']['macro_f1']*100:.2f} | {r['char_unified_metrics']['f1']*100:.2f} | "
-            f"{res['runtime_s']:.1f} | {res['max_gpu_memory_mb']:.1f} | "
+            f"{_fmt_res(res['runtime_s'], '.1f')} | {_fmt_res(res['max_gpu_memory_mb'], '.1f')} | "
             f"{ts['avg_tokens']:.2f} | {ts['avg_subwords']:.2f} ({ts['subword_fertility']:.2f}×) | {ts['max_subwords']} |"
         )
 
@@ -897,11 +903,12 @@ def main() -> None:
     for r in tv1_records:
         o = r["metrics"]["overall"]
         res = r["resources"]
+        tv1_vram = _fmt_res(res.get("max_gpu_memory_mb"), ".1f", default="N/A (CPU/TV1)")
         md_lines.append(
             f"| **{r['model_short']}** (`{r['exp_id']}`) | `{r['granularity']}` | "
             f"{o['precision']*100:.2f} | {o['recall']*100:.2f} | **{o['f1']*100:.2f}** | "
             f"{r['metrics']['macro_f1']*100:.2f} | {r['char_unified_metrics']['f1']*100:.2f} | "
-            f"{res['runtime_s']:.1f} | N/A (CPU/TV1) | 28.56 | N/A (Word+Char) | 162 |"
+            f"{_fmt_res(res['runtime_s'], '.1f')} | {tv1_vram} | 28.56 | N/A (Word+Char) | 162 |"
         )
     for r in [x for x in plm_records if x["dataset"] == "phoner_covid19"]:
         o = r["metrics"]["overall"]
@@ -911,7 +918,7 @@ def main() -> None:
             f"| **{r['model_short']}** (`{r['exp_id']}`) | `{r['granularity']}` | "
             f"{o['precision']*100:.2f} | {o['recall']*100:.2f} | **{o['f1']*100:.2f}** | "
             f"{r['metrics']['macro_f1']*100:.2f} | {r['char_unified_metrics']['f1']*100:.2f} | "
-            f"{res['runtime_s']:.1f} | {res['max_gpu_memory_mb']:.1f} | "
+            f"{_fmt_res(res['runtime_s'], '.1f')} | {_fmt_res(res['max_gpu_memory_mb'], '.1f')} | "
             f"{ts['avg_tokens']:.2f} | {ts['avg_subwords']:.2f} ({ts['subword_fertility']:.2f}×) | {ts['max_subwords']} |"
         )
 
@@ -950,10 +957,12 @@ def main() -> None:
             res = r["resources"]
             ts = r["test_seq_stats"]
             f1_str = f"\\textbf{{{o['f1']*100:.2f}}}" if abs(o["f1"] - best_f1) < 1e-6 else f"{o['f1']*100:.2f}"
+            rt_tex = _fmt_res(res["runtime_s"], ".1f")
+            vram_tex = _fmt_res(res["max_gpu_memory_mb"], ".0f")
             lines.append(
                 f"{r['model_short']} & {r['granularity']} & {o['precision']*100:.2f} & {o['recall']*100:.2f} & "
-                f"{f1_str} & {r['metrics']['macro_f1']*100:.2f} & {res['runtime_s']:.1f} & "
-                f"{res['max_gpu_memory_mb']:.0f} & {ts['avg_tokens']:.2f} & {ts['avg_subwords']:.2f} ({ts['subword_fertility']:.2f}$\\times$) \\\\"
+                f"{f1_str} & {r['metrics']['macro_f1']*100:.2f} & {rt_tex} & "
+                f"{vram_tex} & {ts['avg_tokens']:.2f} & {ts['avg_subwords']:.2f} ({ts['subword_fertility']:.2f}$\\times$) \\\\"
             )
         lines += [
             r"\hline",

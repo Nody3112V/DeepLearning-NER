@@ -301,6 +301,32 @@ class TestPretrainedNERModel(unittest.TestCase):
         self.assertEqual(model.pooling_strategy, "last")
         self.assertEqual(model.classifier_dropout_prob, 0.2)
 
+    def test_11_all_ignore_index_and_shallow_concat4_guard(self):
+        """Regression: batch toàn ignore_index không sinh NaN và pooling 4 tầng kiểm tra đủ tầng ẩn."""
+        model = PretrainedNERModel(
+            model_name_or_path="mock-roberta",
+            num_labels=self.num_labels,
+            pretrained_backbone=self.backbone,
+        )
+        input_ids = torch.randint(0, 1000, (2, 5))
+        attention_mask = torch.ones((2, 5), dtype=torch.long)
+        all_ignored = torch.full((2, 5), -100, dtype=torch.long)
+
+        out = model(input_ids, attention_mask, labels=all_ignored)
+        self.assertTrue(torch.isfinite(out["loss"]))
+        self.assertEqual(float(out["loss"].item()), 0.0)
+        out["loss"].backward()
+
+        shallow_bb = create_tiny_backbone(self.hidden_size, num_hidden_layers=2)  # 3 hidden states < 4
+        shallow_model = PretrainedNERModel(
+            model_name_or_path="mock-roberta",
+            num_labels=self.num_labels,
+            pooling_strategy="concat_4",
+            pretrained_backbone=shallow_bb,
+        )
+        with self.assertRaises(ValueError):
+            shallow_model(input_ids, attention_mask)
+
 
 if __name__ == "__main__":
     unittest.main()

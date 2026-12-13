@@ -98,6 +98,8 @@ def bootstrap_f1_ci(counts, n_boot: int, seed: int = 0) -> list[float] | None:
 
 def paired_bootstrap(counts_a, counts_b, n_boot: int, seed: int = 0) -> dict:
     """F1(b) - F1(a) on the same sentences; p = share of resamples where b does not beat a."""
+    if len(counts_a) != len(counts_b):
+        raise ValueError(f"paired_bootstrap requires equal lengths, got {len(counts_a)} != {len(counts_b)}")
     n = len(counts_a)
     if n == 0 or n_boot <= 0:
         return {"delta_f1": 0.0, "ci95": None, "p_not_better": None, "n_sentences": n}
@@ -213,9 +215,10 @@ def to_markdown(res: dict) -> str:
                   "| k | Phương pháp | ΔMicro-F1 (điểm %) | 95% CI | P(không tốt hơn) | Câu |",
                   "| ---: | :--- | ---: | :--- | ---: | ---: |"]
         for c in res["similarity_vs_random"]:
+            ci_s = f"[{100 * c['ci95'][0]:+.2f}, {100 * c['ci95'][1]:+.2f}]" if c.get("ci95") is not None else "-"
+            p_s = f"{c['p_not_better']:.3f}" if c.get("p_not_better") is not None else "-"
             lines.append(f"| {c['n_shot']} | {c['method']} - random | {100 * c['delta_f1']:+.2f} | "
-                         f"[{100 * c['ci95'][0]:+.2f}, {100 * c['ci95'][1]:+.2f}] | "
-                         f"{c['p_not_better']:.3f} | {c['n_sentences']} |")
+                         f"{ci_s} | {p_s} | {c['n_sentences']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -265,8 +268,8 @@ def plot(res: dict, path: Path) -> bool:
             (r for r in rows if r["selection"] == sel), key=lambda r: r["n_shot"])
         ks = [r["n_shot"] for r in pts]
         f1 = [100 * (r["f1"] or 0) for r in pts]
-        err = [[100 * ((r["f1"] or 0) - r["f1_ci95"][0]) if r["f1_ci95"] else 0 for r in pts],
-               [100 * (r["f1_ci95"][1] - (r["f1"] or 0)) if r["f1_ci95"] else 0 for r in pts]]
+        err = [[max(0.0, 100 * ((r["f1"] or 0) - r["f1_ci95"][0])) if r["f1_ci95"] else 0.0 for r in pts],
+               [max(0.0, 100 * (r["f1_ci95"][1] - (r["f1"] or 0))) if r["f1_ci95"] else 0.0 for r in pts]]
         ax1.errorbar(ks, f1, yerr=err, marker="o", capsize=3, label=sel)
         lat = [r["median_latency_s"] for r in pts]
         if all(v is not None for v in lat):

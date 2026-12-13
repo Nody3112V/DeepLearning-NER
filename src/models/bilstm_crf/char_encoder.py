@@ -37,6 +37,12 @@ class CharCNN(nn.Module):
     def forward(self, char_ids: torch.Tensor) -> torch.Tensor:
         # char_ids: (B, T, W)
         batch_size, seq_len, word_len = char_ids.shape
+        if word_len == 0:
+            return torch.zeros(
+                (batch_size, seq_len, self.out_dim),
+                device=char_ids.device,
+                dtype=self.char_embedding.weight.dtype,
+            )
         word_mask = (char_ids != PAD_IDX).any(dim=-1, keepdim=True)    # (B, T, 1)
 
         flat_chars = char_ids.reshape(batch_size * seq_len, word_len)  # (N, W)
@@ -47,7 +53,8 @@ class CharCNN(nn.Module):
 
         conv_out = torch.relu(self.conv(emb))                          # (N, num_filters, W)
         # Che toàn bộ vị trí ký tự <PAD> trước max-pooling để bias dương của Conv1d không rò rỉ
-        conv_out = conv_out.masked_fill(~char_mask, -1e9)
+        mask_val = -1e4 if conv_out.dtype == torch.float16 else -1e9
+        conv_out = conv_out.masked_fill(~char_mask, mask_val)
         pooled = conv_out.max(dim=-1).values                           # (N, num_filters)
 
         out = pooled.reshape(batch_size, seq_len, self.out_dim)        # (B, T, num_filters)
@@ -84,6 +91,12 @@ class CharLSTM(nn.Module):
     def forward(self, char_ids: torch.Tensor) -> torch.Tensor:
         # char_ids: (B, T, W)
         batch_size, seq_len, word_len = char_ids.shape
+        if word_len == 0:
+            return torch.zeros(
+                (batch_size, seq_len, self.out_dim),
+                device=char_ids.device,
+                dtype=self.char_embedding.weight.dtype,
+            )
         word_mask = (char_ids != PAD_IDX).any(dim=-1, keepdim=True)  # (B, T, 1)
 
         flat_chars = char_ids.reshape(batch_size * seq_len, word_len)  # (N, W)

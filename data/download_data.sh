@@ -6,6 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
+PYTHON_BIN="${PYTHON_BIN:-python}"
+
 # ==============================================================================
 # Script hợp nhất tải toàn bộ dữ liệu dự án DeepLearning-NER
 # Bao gồm:
@@ -33,9 +35,9 @@ fi
 VLSP_RAW_DIR="data/raw/vlsp"
 mkdir -p "$VLSP_RAW_DIR"
 
-if [ ! -f "$VLSP_RAW_DIR/train.txt" ]; then
+if [ ! -f "$VLSP_RAW_DIR/train.txt" ] || [ ! -f "$VLSP_RAW_DIR/dev.txt" ] || [ ! -f "$VLSP_RAW_DIR/test.txt" ]; then
     echo "=== [2/4] Đang tải dữ liệu VLSP 2016 từ HuggingFace Hub... ==="
-    python data/download_vlsp.py
+    "$PYTHON_BIN" data/download_vlsp.py
     echo "-> Đã tải xong VLSP 2016 vào $VLSP_RAW_DIR!"
 else
     echo "-> Dữ liệu VLSP 2016 đã tồn tại tại $VLSP_RAW_DIR."
@@ -47,11 +49,14 @@ BILSTM_GDRIVE_ID="14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8"
 BILSTM_GDRIVE_URL="https://drive.google.com/file/d/${BILSTM_GDRIVE_ID}/view?usp=sharing"
 mkdir -p "$BILSTM_CKPT_DIR"
 
-if [ ! -f "$BILSTM_CKPT_DIR/ablation_bilstm_char_lstm_crf/best_model.pt" ]; then
+if [ ! -f "$BILSTM_CKPT_DIR/ablation_bilstm_char_lstm_crf/best_model.pt" ] || \
+   [ ! -f "$BILSTM_CKPT_DIR/w5_bilstm_char_lstm_crf_phoner_syllable/best_model.pt" ] || \
+   [ ! -f "$BILSTM_CKPT_DIR/w5_bilstm_char_lstm_crf_vlsp_word/best_model.pt" ] || \
+   [ ! -f "$BILSTM_CKPT_DIR/w5_bilstm_char_lstm_crf_vlsp_syllable/best_model.pt" ]; then
     echo "=== [3/4] Đang tải trọng số BiLSTM-CharLSTM-CRF (Nhánh 1) từ Google Drive... ==="
     if command -v gdown >/dev/null 2>&1; then
-        gdown --id "$BILSTM_GDRIVE_ID" -O "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
-        python -m zipfile -e "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip" "$BILSTM_CKPT_DIR"
+        gdown "$BILSTM_GDRIVE_ID" -O "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
+        "$PYTHON_BIN" -m zipfile -e "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip" "$BILSTM_CKPT_DIR"
         rm -f "$BILSTM_CKPT_DIR/bilstm_crf_checkpoints.zip"
         echo "-> Đã giải nén trọng số Nhánh 1 vào $BILSTM_CKPT_DIR!"
     else
@@ -69,11 +74,14 @@ PLM_GDRIVE_ID="1yjprxPzvyyPTUIVlWtx9H2SunjlPkZne"
 PLM_GDRIVE_URL="https://drive.google.com/file/d/${PLM_GDRIVE_ID}/view?usp=sharing"
 mkdir -p "$PLM_CKPT_DIR"
 
-if [ ! -f "$PLM_CKPT_DIR/exp15_phobert_phoner_word/best_model.pt" ] || [ ! -f "$PLM_CKPT_DIR/exp10_phobert_pooling_concat4/best_model.pt" ]; then
+if [ ! -f "$PLM_CKPT_DIR/exp15_phobert_phoner_word/best_model.pt" ] || \
+   [ ! -f "$PLM_CKPT_DIR/exp10_phobert_pooling_concat4/best_model.pt" ] || \
+   [ ! -f "$PLM_CKPT_DIR/exp17_xlmr_phoner_syllable/best_model.pt" ] || \
+   [ ! -f "$PLM_CKPT_DIR/exp02_xlmr_baseline/best_model.pt" ]; then
     echo "=== [4/4] Đang tải trọng số Pretrained PLM (Nhánh 2 - PhoBERT & XLM-R, FP16) từ Google Drive... ==="
     if command -v gdown >/dev/null 2>&1; then
-        gdown --id "$PLM_GDRIVE_ID" -O "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip"
-        python -m zipfile -e "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip" "$PLM_CKPT_DIR"
+        gdown "$PLM_GDRIVE_ID" -O "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip"
+        "$PYTHON_BIN" -m zipfile -e "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip" "$PLM_CKPT_DIR"
         rm -f "$PLM_CKPT_DIR/pretrained_checkpoints_fp16.zip"
         echo "-> Đã giải nén trọng số Nhánh 2 vào $PLM_CKPT_DIR!"
     else

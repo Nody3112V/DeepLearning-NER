@@ -8,6 +8,8 @@ for the 3-member group HTML presentation:
 All values are strictly grounded in the project's official evaluation tables and JSON logs.
 """
 from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 

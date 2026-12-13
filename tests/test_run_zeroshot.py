@@ -5,8 +5,6 @@ No API key or network needed: a scripted fake model replaces Gemini.
 """
 import json
 
-import pytest
-
 from src.common.metrics import evaluate_files
 from src.models.llm_ner.api_client import BaseLLMClient, _Raw
 from src.models.llm_ner.postprocess import bio_to_entities

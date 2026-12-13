@@ -298,7 +298,7 @@ class ExperimentLogger:
 
     def log_summary(self, values: Dict[str, Any]) -> None:
         """Ghi giá trị tổng kết của cả lần chạy (vd best_dev_f1, test_f1, thời gian suy luận trung bình)."""
-        clean = {k: _to_scalar(v) for k, v in values.items() if _to_scalar(v) is not None}
+        clean = {k: sv for k, v in values.items() if (sv := _to_scalar(v)) is not None}
         self._call("summary", clean)
 
     def finish(self) -> None:

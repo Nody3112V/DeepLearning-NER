@@ -1,7 +1,7 @@
 """
 trainer.py - Quy trình huấn luyện và đánh giá mô hình Pretrained PLM (PhoBERT & XLM-R).
 
-Tuân thủ nghiêm ngặt các quy tắc kỹ thuật trong .agent/skills/dl-engineer.md:
+Các tính năng chính:
   * Thiết lập seed cố định đảm bảo tính tái lập (set_seed).
   * Tối ưu VRAM: Mixed Precision (torch.amp.autocast + GradScaler), pin_memory=True.
   * Hỗ trợ Gradient Accumulation để mở rộng batch size hiệu quả.
@@ -14,6 +14,7 @@ Tuân thủ nghiêm ngặt các quy tắc kỹ thuật trong .agent/skills/dl-en
 """
 from contextlib import nullcontext
 from typing import Dict, List, Optional, Tuple, Any, Union
+import math
 import time
 import random
 from pathlib import Path
@@ -42,6 +43,82 @@ def set_seed(seed: int = 42) -> None:
         torch.cuda.manual_seed_all(seed)
         torch.backends.cudnn.deterministic = True
         torch.backends.cudnn.benchmark = False
+
+
+@torch.no_grad()
+def evaluate_dataloader(
+    model: PretrainedNERModel,
+    dataloader: DataLoader,
+    id2tag: Dict[int, str],
+    device: torch.device,
+    use_amp: bool = False,
+    return_predictions: bool = False,
+) -> Union[Tuple[float, Dict[str, Any]], Tuple[float, Dict[str, Any], List[List[str]]]]:
+    """
+    Đánh giá mô hình PLM trên DataLoader và tùy chọn trả về predicted tag sequences ở mức token gốc.
+    """
+    model.eval()
+    total_loss = 0.0
+
+    all_gold_tags: List[List[str]] = []
+    all_pred_tags: List[List[str]] = []
+
+    for batch in dataloader:
+        input_ids = batch["input_ids"].to(device)
+        attention_mask = batch["attention_mask"].to(device)
+        labels = batch["labels"].to(device)
+
+        token_type_ids = batch.get("token_type_ids")
+        if token_type_ids is not None:
+            token_type_ids = token_type_ids.to(device)
+
+        amp_ctx = torch.amp.autocast("cuda") if (use_amp and device.type == "cuda") else nullcontext()
+        with amp_ctx:
+            outputs = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                token_type_ids=token_type_ids,
+                labels=labels,
+                output_attentions=False,
+            )
+            loss = outputs["loss"]
+            logits = outputs["logits"]
+
+        if loss is not None:
+            total_loss += loss.item()
+
+        preds = torch.argmax(logits, dim=-1).cpu().numpy()
+        labels_np = labels.cpu().numpy()
+
+        batch_word_ids = batch.get("word_ids")
+        batch_gold_tags = batch.get("tags")
+        ignore_idx = getattr(model, "ignore_index", -100)
+        for b in range(len(preds)):
+            if batch_word_ids is not None and batch_gold_tags is not None:
+                gold_seq = list(batch_gold_tags[b])
+                pred_seq = recover_word_predictions(
+                    pred_ids=preds[b],
+                    word_ids=batch_word_ids[b],
+                    num_tokens=len(gold_seq),
+                    id2tag=id2tag,
+                    fallback_tag="O",
+                )
+            else:
+                gold_seq = []
+                pred_seq = []
+                for l_id, p_id in zip(labels_np[b], preds[b]):
+                    if int(l_id) != ignore_idx:
+                        gold_seq.append(id2tag.get(int(l_id), "O"))
+                        pred_seq.append(id2tag.get(int(p_id), "O"))
+
+            all_gold_tags.append(gold_seq)
+            all_pred_tags.append(pred_seq)
+
+    avg_loss = total_loss / max(len(dataloader), 1)
+    metrics = compute_metrics(all_gold_tags, all_pred_tags)
+    if return_predictions:
+        return avg_loss, metrics, all_pred_tags
+    return avg_loss, metrics
 
 
 class PLMTrainer:
@@ -74,7 +151,6 @@ class PLMTrainer:
         self.config = config
         self.train_cfg = config.get("train", {})
         self.log_cfg = config.get("logging", {})
-        self.data_cfg = config.get("data", {})
         self.exp_name = config.get("experiment_name", "phobert_ner")
         self.seed = int(config.get("seed", 42))
 
@@ -110,7 +186,7 @@ class PLMTrainer:
         self.optimizer = self._build_optimizer()
 
         # Xây dựng Learning Rate Scheduler
-        num_update_steps_per_epoch = max(1, len(self.train_dataloader) // self.gradient_accumulation_steps)
+        num_update_steps_per_epoch = max(1, math.ceil(len(self.train_dataloader) / self.gradient_accumulation_steps))
         self.total_steps = num_update_steps_per_epoch * self.num_epochs
 
         warmup_steps_cfg = self.train_cfg.get("warmup_steps", None)
@@ -299,7 +375,7 @@ class PLMTrainer:
                         "train/lr": current_lr,
                     }
                     if self.device.type == "cuda":
-                        log_payload["train/gpu_mem_mb"] = torch.cuda.memory_allocated() / (1024 ** 2)
+                        log_payload["train/gpu_mem_mb"] = torch.cuda.memory_allocated(self.device) / (1024 ** 2)
                     logger.log(log_payload, step=global_step)
 
         duration = time.time() - start_time
@@ -313,76 +389,27 @@ class PLMTrainer:
         }
 
     @torch.no_grad()
-    def evaluate(self, dataloader: DataLoader) -> Tuple[float, Dict[str, Any]]:
+    def evaluate(
+        self,
+        dataloader: DataLoader,
+        return_predictions: bool = False,
+    ) -> Union[Tuple[float, Dict[str, Any]], Tuple[float, Dict[str, Any], List[List[str]]]]:
         """
         Đánh giá mô hình trên tập kiểm thử / validation.
         Tính toán Entity-level F1 (micro, macro, per-type) thông qua src.common.metrics.
 
         Returns:
-            Tuple gồm (loss_trung_bình, dict_metrics)
+            Tuple gồm (loss_trung_bình, dict_metrics), hoặc thêm list predicted tag sequences
+            khi ``return_predictions=True``.
         """
-        self.model.eval()
-        total_loss = 0.0
-
-        all_gold_tags: List[List[str]] = []
-        all_pred_tags: List[List[str]] = []
-
-        for batch in dataloader:
-            input_ids = batch["input_ids"].to(self.device)           # [B, L]
-            attention_mask = batch["attention_mask"].to(self.device) # [B, L]
-            labels = batch["labels"].to(self.device)                 # [B, L]
-
-            token_type_ids = batch.get("token_type_ids")
-            if token_type_ids is not None:
-                token_type_ids = token_type_ids.to(self.device)
-
-            amp_ctx = torch.amp.autocast("cuda") if self.use_amp else nullcontext()
-            with amp_ctx:
-                outputs = self.model(
-                    input_ids=input_ids,
-                    attention_mask=attention_mask,
-                    token_type_ids=token_type_ids,
-                    labels=labels,
-                    output_attentions=False,
-                )
-                loss = outputs["loss"]
-                logits = outputs["logits"]                           # [B, L, num_labels]
-
-            if loss is not None:
-                total_loss += loss.item()
-
-            preds = torch.argmax(logits, dim=-1).cpu().numpy()       # [B, L]
-            labels_np = labels.cpu().numpy()                         # [B, L]
-
-            # Khôi phục nhãn thực thể về đúng độ dài token gốc (kể cả khi có truncation hoặc token zero-width)
-            batch_word_ids = batch.get("word_ids")
-            batch_gold_tags = batch.get("tags")
-            for b in range(len(preds)):
-                if batch_word_ids is not None and batch_gold_tags is not None:
-                    gold_seq = list(batch_gold_tags[b])
-                    pred_seq = recover_word_predictions(
-                        pred_ids=preds[b],
-                        word_ids=batch_word_ids[b],
-                        num_tokens=len(gold_seq),
-                        id2tag=self.id2tag,
-                        fallback_tag="O",
-                    )
-                else:
-                    gold_seq = []
-                    pred_seq = []
-                    for l_id, p_id in zip(labels_np[b], preds[b]):
-                        if l_id != -100:  # Bỏ qua padding, special tokens, subwords phụ
-                            gold_seq.append(self.id2tag.get(int(l_id), "O"))
-                            pred_seq.append(self.id2tag.get(int(p_id), "O"))
-
-                all_gold_tags.append(gold_seq)
-                all_pred_tags.append(pred_seq)
-
-        avg_loss = total_loss / max(len(dataloader), 1)
-
-        # Tính toán Entity-level metrics chuẩn theo quy ước nhóm
-        metrics = compute_metrics(all_gold_tags, all_pred_tags)
-        return avg_loss, metrics
+        return evaluate_dataloader(
+            model=self.model,
+            dataloader=dataloader,
+            id2tag=self.id2tag,
+            device=self.device,
+            use_amp=self.use_amp,
+            return_predictions=return_predictions,
+        )
 
     def save_checkpoint(
         self,
@@ -442,7 +469,7 @@ class PLMTrainer:
         # Nếu có tokenizer, lưu kèm vào thư mục checkpoint
         if self.tokenizer is not None and is_best:
             try:
-                self.tokenizer.save_pretrained(self.checkpoint_dir)
+                self.tokenizer.save_pretrained(ckpt_path.parent)
             except Exception as e:
                 print(f"Cảnh báo: Không lưu được tokenizer: {e}")
 
@@ -472,7 +499,12 @@ class PLMTrainer:
 
         if model is None:
             cfg = ckpt.get("config", {})
-            model = PretrainedNERModel.from_config(cfg)
+            overrides: Dict[str, Any] = {}
+            if ckpt.get("id2tag"):
+                overrides["num_labels"] = len(ckpt["id2tag"])
+            if ckpt.get("pooling_strategy"):
+                overrides["pooling_strategy"] = ckpt["pooling_strategy"]
+            model = PretrainedNERModel.from_config(cfg, **overrides)
 
         model.load_state_dict(ckpt["model_state_dict"])
         model.to(device)
@@ -505,6 +537,7 @@ class PLMTrainer:
             member="tv2",
             config=self.config,
             project=project_name,
+            log_dir=self.log_cfg.get("log_dir"),
             backends=backends,
             tags=["plm", self.config.get("data", {}).get("dataset", "vlsp"), self.config.get("data", {}).get("granularity", "word")],
         ) as logger:
@@ -536,7 +569,7 @@ class PLMTrainer:
                     "dev/f1_macro": f1_macro,
                 }
                 if self.device.type == "cuda":
-                    log_data["gpu/max_memory_mb"] = torch.cuda.max_memory_allocated() / (1024 ** 2)
+                    log_data["gpu/max_memory_mb"] = torch.cuda.max_memory_allocated(self.device) / (1024 ** 2)
 
                 # Dùng global_step tăng đơn điệu để tương thích W&B / TensorBoard (tránh lùi step)
                 epoch_end_step = epoch * len(self.train_dataloader)
@@ -554,13 +587,15 @@ class PLMTrainer:
                 best_ckpt_path = self.checkpoint_dir / "best_model.pt"
 
                 if f1_micro > self.best_f1:
-                    improvement = f1_micro - self.best_f1
+                    prev_best = self.best_f1
+                    improvement = (f1_micro - prev_best) if prev_best >= 0.0 else f1_micro
                     self.best_f1 = f1_micro
                     self.best_epoch = epoch
                     self.patience_counter = 0
 
                     self.save_checkpoint(best_ckpt_path, epoch, dev_metrics, is_best=True)
-                    print(f"  >>> [*] Kỷ lục mới! Đã lưu checkpoint: {best_ckpt_path} (F1: {self.best_f1:.4f}, +{improvement:.4f})")
+                    delta_str = f", +{improvement:.4f}" if prev_best >= 0.0 else ""
+                    print(f"  >>> [*] Kỷ lục mới! Đã lưu checkpoint: {best_ckpt_path} (F1: {self.best_f1:.4f}{delta_str})")
                 else:
                     self.patience_counter += 1
                     print(f"  [-] F1 không tăng ({self.patience_counter}/{self.early_stopping_patience} epochs)")

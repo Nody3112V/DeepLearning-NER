@@ -25,7 +25,7 @@
 5. **Đóng gói Giao diện Suy luận Demo (`src/models/pretrained/predictor.py`):**
    - Cung cấp API thống nhất `predict(sentence: str) -> List[Dict]` (cả cấp lớp `PLMPredictor` lẫn hàm cấp module có bộ đệm) khớp hoàn toàn giao diện `src/models/bilstm_crf/predictor.py` của Thành viên 1, hỗ trợ chia cửa sổ trượt (`overlap=16`) cho câu dài và fallback CPU an toàn.
 6. **Báo cáo ACL LaTeX & Kiểm định Tự động:**
-   - Hoàn thiện phần TV2 trong `report/acl_latex/sections/{03_method,04_experiments,05_analysis}.tex` và bổ sung trích dẫn đã xác minh vào `report/acl_latex/references.bib`.
+   - Hoàn thiện phần TV2 trong `report/acl_latex/full_report.tex` (kèm khóa trích dẫn đã xác minh trong `filecontents*`).
    - Kiểm chứng 144/144 số liệu khớp JSON gốc bằng `scripts/verify_latex_tv2.py` và biên dịch kiểm thử `XeLaTeX + BibTeX` 0 lỗi.
 
 ---
@@ -77,7 +77,7 @@ examples/
 
 1. **Yêu cầu hệ thống:**
    - Python `>= 3.10` (đã kiểm định trên Python 3.13, Windows 11).
-   - PyTorch `>= 2.0` có CUDA nếu huấn luyện/suy luận GPU (thực nghiệm gốc chạy trên NVIDIA RTX 4060 Laptop 8 GB VRAM; suy luận chạy tốt trên CPU).
+   - PyTorch `>= 2.1` có CUDA nếu huấn luyện/suy luận GPU (thực nghiệm gốc chạy trên NVIDIA RTX 4060 Laptop 8 GB VRAM; suy luận chạy tốt trên CPU).
    - Java JDK/JRE `>= 8` (chỉ cần nếu dùng `py_vncorenlp` tách từ tự động cho câu thô ở chế độ `word`; nếu thiếu Java, `PLMPredictor` tự fallback an toàn sang tách token cơ bản).
 2. **Cài đặt thư viện:**
    ```bash
@@ -239,8 +239,8 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 | **Nhật ký huấn luyện & VRAM** | `outputs/logs/exp*/{config.json,metrics.jsonl,summary.json}` | Ghi nhận đầy đủ tham số, thời gian, VRAM |
 | **Biểu đồ hội tụ & đối chứng** | `outputs/figures/training_convergence.png`, `granularity_{f1_comparison,runtime_memory,sequence_length}.png`, `cross_model_per_entity_phoner.png` | Ảnh 300 DPI |
 | **Bản đồ chú ý (Attention Maps)** | `outputs/figures/attention/*.png` (9 ảnh) + `outputs/tables/attention_analysis_summary.json` | 300 DPI, đặt tên chuẩn model/layer/head/ID |
-| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/sections/{03_method,04_experiments,05_analysis,09_appendix}.tex`, `report/acl_latex/references.bib` | Đã kiểm định 144/144 số liệu (`verify_latex_tv2.py`) |
-| **Slide thuyết trình Beamer (TV2)** | `report/slides/tv2_pretrained_plm_slides.tex` (tự ghép vào `group_slides.tex`) | 5 slide, theme `Madrid`/`seahorse` |
+| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/full_report.tex` (khối `filecontents*` BibTeX) | Đã kiểm định 144/144 số liệu (`verify_latex_tv2.py`) |
+| **Slide thuyết trình Beamer (nhóm)** | `report/slides/group_slides.tex` | Slide tổng hợp nhóm (biên dịch bằng `pdfLaTeX`) |
 | **Checkpoints (cục bộ, ngoài Git)** | `outputs/checkpoints/pretrained/exp*/best_model.pt` | 12 thư mục (tổng ~9,89 GB; nén FP16 4 mốc chính bằng `scripts/package_tv2_checkpoints.py`) |
 
 ---
@@ -248,8 +248,8 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 ## 10. Các Dependency Cần Thành viên Khác Phối hợp
 
 1. **Từ Thành viên 3 (Tích hợp Demo & Ghép báo cáo cuối):**
-   - `demo/app.py`, `05_analysis.tex` (§5.4), `09_appendix.tex`, `main.tex`, `group_slides.tex` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
-   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/main.tex` và `report/slides/group_slides.tex`) bằng XeLaTeX trên Overleaf.
+   - `demo/app.py`, `report/acl_latex/full_report.tex`, `report/slides/group_slides.tex` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
+   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/full_report.tex` bằng `XeLaTeX + BibTeX`; `report/slides/group_slides.tex` bằng `pdfLaTeX`) trên Overleaf.
 2. **Từ Thành viên 1 (Dữ liệu PhoNER & Thống nhất giao diện):**
    - Không còn dependency chặn: dữ liệu `data/processed/phoner_covid19/` và `src/models/bilstm_crf/predictor.py` đã đồng bộ hoàn toàn.
 

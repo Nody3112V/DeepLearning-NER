@@ -2,15 +2,19 @@
 draw_bilstm_arch.py - Vẽ sơ đồ kiến trúc BiLSTM-CharLSTM-CRF tự cài đặt từ đầu (Nhánh 1, Tuần 5).
 
 Đầu ra:
-  - outputs/figures/bilstm_crf_architecture.png (300 DPI, chuẩn nhúng vào 03_method.tex)
+  - outputs/figures/bilstm_crf_architecture.png (300 DPI)
+  - outputs/figures/bilstm_crf_architecture.pdf (nhúng vào report/acl_latex/full_report.tex)
 """
 from __future__ import annotations
 
 from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-FIGURES_DIR = Path("outputs/figures")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+FIGURES_DIR = PROJECT_ROOT / "outputs" / "figures"
 
 
 def draw_box(

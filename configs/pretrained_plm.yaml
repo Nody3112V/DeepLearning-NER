@@ -8,7 +8,6 @@ data:
   train_path: "data/processed/vlsp/word/train.jsonl"
   dev_path: "data/processed/vlsp/word/dev.jsonl"
   test_path: "data/processed/vlsp/word/test.jsonl"
-  test_indices_path: "data/splits/test_indices.json"
   max_seq_len: 256
 
 model:
@@ -26,6 +25,7 @@ model:
   # Chiến lược đóng băng tham số:
   freeze_embeddings: false
   freeze_encoder_layers: 0    # Số tầng Transformer dưới cùng bị đóng băng (0 = fine-tune toàn bộ)
+  freeze_entire_encoder: false
   classifier_dropout: 0.2
 
 train:
@@ -43,7 +43,7 @@ train:
   grad_clip: 1.0
   early_stopping_patience: 3
   
-  # Tối ưu phần cứng theo chuẩn dl-engineer.md
+  # Tối ưu phần cứng
   use_amp: true               # Mixed Precision (torch.amp.autocast + GradScaler)
   num_workers: 2
   pin_memory: true
@@ -52,6 +52,4 @@ logging:
   backends: "auto"            # "auto" (W&B nếu có, TB nếu có, local luôn luôn), "wandb", "tensorboard", "local"
   project_name: "vietnamese-ner-acl"
   checkpoint_dir: "outputs/checkpoints/pretrained"
-  figure_dir: "outputs/figures/attention"
   prediction_out: "outputs/predictions/pretrained_test.jsonl"
-  table_out: "outputs/tables/plm_stats.json"

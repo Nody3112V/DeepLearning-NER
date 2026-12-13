@@ -196,14 +196,14 @@ def analyze(gold: Dict[str, dict], preds: Dict[str, Dict[str, dict]], ids: Seque
 
     return {"models": names, "n_sentences": len(ids), "labels": labels,
             "per_model": per_model, "agreement": agreement, "pairwise": pairwise,
-            "hard_examples": hard_examples(gold, preds, outcomes, names, max_examples)}
+            "hard_examples": hard_examples(gold, outcomes, names, max_examples)}
 
 
 def _text(tokens: Sequence[str], span: Optional[Span]) -> str:
     return " ".join(tokens[span[0]:span[1]]) if span else ""
 
 
-def hard_examples(gold, preds, outcomes, names, k: int) -> List[dict]:
+def hard_examples(gold, outcomes, names, k: int) -> List[dict]:
     """Gold entities no model got right; short sentences first, at most 2 per type."""
     cands = [(sid, g) for (sid, g), res in outcomes.items()
              if all(res[n][0] != "correct" for n in names)]
@@ -261,8 +261,10 @@ def to_markdown(scope: str, res: dict) -> str:
           "| A | B | Δ (điểm %) | 95% CI | P(B không tốt hơn) |", "| :--- | :--- | ---: | :--- | ---: |"]
     for r in res["pairwise"]:
         if "delta_f1" in r:
+            ci_s = f"[{100 * r['ci95'][0]:+.2f}, {100 * r['ci95'][1]:+.2f}]" if r.get("ci95") is not None else "-"
+            p_s = f"{r['p_not_better']:.3f}" if r.get("p_not_better") is not None else "-"
             L.append(f"| {r['a']} | {r['b']} | {100 * r['delta_f1']:+.2f} | "
-                     f"[{100 * r['ci95'][0]:+.2f}, {100 * r['ci95'][1]:+.2f}] | {r['p_not_better']:.3f} |")
+                     f"{ci_s} | {p_s} |")
     L += ["", "## Cặp nhầm lẫn thường gặp nhất (vàng → dự đoán)", ""]
     for n in names:
         tops = ", ".join(f"{c['gold']}→{c['pred']} ({c['n']})" for c in res["per_model"][n]["top_confusions"][:6])
@@ -340,6 +342,7 @@ def plot_error_kinds(res: dict, path: Path) -> bool:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
+        log.warning("matplotlib not installed - skipping %s", path)
         return False
     names = res["models"]
     fig, ax = plt.subplots(figsize=(6.4, 0.55 * len(names) + 1.3))
@@ -401,7 +404,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     gold = load_jsonl(cfg["gold_path"]) if cfg.get("gold_path") else None
-    for scope in args.scope or list(cfg["scopes"]):
+    scopes = args.scope or list(cfg["scopes"])
+    unknown = [s for s in scopes if s not in cfg["scopes"]]
+    if unknown:
+        raise ValueError(f"Unknown scope(s) {unknown}; choose from {sorted(cfg['scopes'])}")
+    for scope in scopes:
         for p in run_scope(cfg, scope, gold):
             print(f"{scope}: -> {p}")
 

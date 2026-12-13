@@ -34,6 +34,10 @@ class BiLSTMCRF(nn.Module):
         self.crf = crf
         self.num_tags = num_tags
 
+        if char_encoder is not None:
+            char_out_dim = char_out_dim or getattr(char_encoder, "out_dim", 0)
+            if char_out_dim <= 0:
+                raise ValueError("char_out_dim phải > 0 khi truyền char_encoder.")
         lstm_input_dim = word_emb_dim + (char_out_dim if char_encoder is not None else 0)
         self.input_dropout = nn.Dropout(dropout)
 
@@ -82,6 +86,15 @@ class BiLSTMCRF(nn.Module):
         emissions = self.hidden2tag(lstm_out)  # (B, T, num_tags)
         return emissions
 
+    def forward(
+        self,
+        word_ids: torch.Tensor,
+        lengths: torch.Tensor,
+        char_ids: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Forward chuẩn của nn.Module trả về ma trận điểm phát xạ (B, T, num_tags)."""
+        return self.get_emissions(word_ids, lengths, char_ids=char_ids)
+
     def compute_loss(
         self,
         word_ids: torch.Tensor,
@@ -92,12 +105,16 @@ class BiLSTMCRF(nn.Module):
     ) -> torch.Tensor:
         """Tính hàm mất mát: dùng NLL của CRF nếu có, ngược lại dùng Masked CrossEntropyLoss."""
         emissions = self.get_emissions(word_ids, lengths, char_ids=char_ids)
+        mask_bool = mask.bool()
 
         if self.crf is not None:
-            return self.crf(emissions, tag_ids, mask)
+            return self.crf(emissions, tag_ids, mask_bool)
 
-        # Masked CrossEntropyLoss: gán -100 cho mọi vị trí padding (~mask) để bỏ qua khi tính loss
-        masked_tags = tag_ids.masked_fill(~mask, -100)
+        if not mask_bool.any():
+            return emissions.sum() * 0.0
+
+        # Masked CrossEntropyLoss: gán -100 cho mọi vị trí padding (~mask_bool) để bỏ qua khi tính loss
+        masked_tags = tag_ids.masked_fill(~mask_bool, -100)
         loss = F.cross_entropy(
             emissions.reshape(-1, self.num_tags),
             masked_tags.reshape(-1),
@@ -112,12 +129,13 @@ class BiLSTMCRF(nn.Module):
         mask: torch.Tensor,
         lengths: torch.Tensor,
         char_ids: Optional[torch.Tensor] = None,
+        constrain_bio: Optional[bool] = None,
     ) -> List[List[int]]:
         """Giải mã chuỗi nhãn dự đoán cho từng câu (loại bỏ phần padding)."""
         emissions = self.get_emissions(word_ids, lengths, char_ids=char_ids)
 
         if self.crf is not None:
-            return self.crf.decode(emissions, mask)
+            return self.crf.decode(emissions, mask, constrain_bio=constrain_bio)
 
         pred_ids = emissions.argmax(dim=-1)  # (B, T)
         results: List[List[int]] = []

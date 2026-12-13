@@ -31,6 +31,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 import logging
 import re
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -62,43 +63,59 @@ PRESET_CHECKPOINTS: Dict[str, str] = {
     "xlmr_phoner_syllable": "outputs/checkpoints/pretrained/exp17_xlmr_phoner_syllable/best_model.pt",
 }
 
-# Tách dấu câu đầu/cuối âm tiết cho mức syllable (bảo toàn 22/6, TP.HCM, 28-9-2004, H.)
-_PUNCT_EDGE_RE = re.compile(
-    r"""^([(\[{"'“‘«]+)?(.*?)([)\]},"';:!?…”’»]+)?$"""
-)
+# Tách dấu câu đầu/cuối âm tiết cho mức syllable (bảo toàn 22/6, TP.HCM, 28-9-2004, H., T.T.B.)
+_OPEN_PUNCT_CHARS = set("([{\"'“‘«")
+_CLOSE_PUNCT_CHARS = set(")]}\",';:!?…”’»")
+_ABBR_DOTTED_RE = re.compile(r"^(?:[A-Za-zÀ-ỹĐđ]\.)+$")
 
 
 def _tokenize_syllables(raw_text: str) -> List[str]:
     """
     Tách chuỗi văn bản thô thành danh sách âm tiết và dấu câu tách rời theo chuẩn VLSP/PhoNER.
-    Giữ nguyên các cụm có dấu nội bộ như '22/6', '28-9-2004', 'TP.HCM', '3.5', 'H.'.
+    Giữ nguyên các cụm có dấu nội bộ như '22/6', '28-9-2004', 'TP.HCM', '3.5', 'H.', 'T.T.B.'.
+    Tách sạch dấu chấm/dấu câu đóng kế tiếp nhau như '(Hà Nội).', 'TP.HCM.', 'xong...'.
     """
     tokens: List[str] = []
     for piece in raw_text.strip().split():
         if not piece:
             continue
-        # Tách riêng dấu mở đầu và dấu kết thúc (nhưng bảo toàn viết tắt kết thúc bằng 1 dấu chấm như 'H.', 'TP.')
-        m = _PUNCT_EDGE_RE.match(piece)
-        if not m:
-            tokens.append(piece)
-            continue
-        lead, core, trail = m.group(1) or "", m.group(2) or "", m.group(3) or ""
-        if lead:
-            tokens.extend(list(lead))
-        if core:
-            # Nếu core kết thúc bằng '.' (vd 'Nam.' vs 'TP.'), tách '.' nếu trước nó dài >= 2 ký tự không viết hoa toàn bộ
-            if core.endswith(".") and len(core) > 1 and not core.endswith(".."):
-                stem = core[:-1]
-                # Giữ viết tắt 1 chữ cái hoặc chữ viết hoa ngắn như 'H.', 'T.T.B.', 'TP.'
-                if len(stem) <= 2 and stem.isupper() or "." in stem:
-                    tokens.append(core)
-                else:
-                    tokens.append(stem)
-                    tokens.append(".")
+
+        lead: List[str] = []
+        idx = 0
+        while idx < len(piece) and piece[idx] in _OPEN_PUNCT_CHARS:
+            lead.append(piece[idx])
+            idx += 1
+
+        rest = piece[idx:]
+        trail_rev: List[str] = []
+        while rest:
+            if rest.endswith("..."):
+                trail_rev.append("...")
+                rest = rest[:-3]
+            elif rest.endswith(".."):
+                trail_rev.append("..")
+                rest = rest[:-2]
+            elif rest[-1] in _CLOSE_PUNCT_CHARS:
+                trail_rev.append(rest[-1])
+                rest = rest[:-1]
+            elif len(rest) >= 2 and rest[-1] == "." and rest[-2] in _CLOSE_PUNCT_CHARS:
+                trail_rev.append(".")
+                rest = rest[:-1]
             else:
-                tokens.append(core)
-        if trail:
-            tokens.extend(list(trail))
+                break
+
+        if rest.endswith(".") and len(rest) > 1:
+            stem = rest[:-1]
+            is_abbr = (len(stem) <= 2 and stem.isalpha() and stem.isupper()) or bool(_ABBR_DOTTED_RE.match(rest))
+            if not is_abbr:
+                rest = stem
+                trail_rev.append(".")
+
+        tokens.extend(lead)
+        if rest:
+            tokens.append(rest)
+        if trail_rev:
+            tokens.extend(reversed(trail_rev))
     return tokens
 
 
@@ -123,7 +140,16 @@ def _align_tokens_to_raw_text(raw_text: str, tokens: Sequence[str]) -> List[Tupl
 
         clean_chars = [ch for ch in tok if not ch.isspace() and ch != "_"]
         if not clean_chars:
-            spans.append((cursor, cursor))
+            if tok and cursor < n and raw_text[cursor : cursor + len(tok)] == tok:
+                spans.append((cursor, cursor + len(tok)))
+                cursor += len(tok)
+            else:
+                idx = raw_text.find(tok, cursor) if tok else -1
+                if idx != -1 and idx - cursor <= 4:
+                    spans.append((idx, idx + len(tok)))
+                    cursor = idx + len(tok)
+                else:
+                    spans.append((cursor, cursor))
             continue
 
         # Khớp tuần tự từng ký tự của token với raw_text kể từ cursor
@@ -590,7 +616,7 @@ class PLMPredictor:
                     pretokenized=sub_tok_res if is_last_chunk else None,
                 )
 
-                write_offset = (overlap // 2) if (start > 0 and chunk_len > overlap) else 0
+                write_offset = min(overlap // 2, max(0, chunk_len - 1)) if start > 0 else 0
                 for i in range(write_offset, chunk_len):
                     valid_tags[start + i] = chunk_preds[i]
 
@@ -755,11 +781,13 @@ def load_predictor(
 # Bộ nhớ đệm singleton theo (checkpoint_path, device) giúp hàm predict() cấp module
 # không bao giờ tải lại model/tokenizer ở mỗi lần gọi (đồng bộ API với BiLSTM-CRF của TV1).
 _PREDICTOR_CACHE: Dict[Tuple[str, str], PLMPredictor] = {}
+_PREDICTOR_CACHE_LOCK = threading.Lock()
 
 
 def clear_predictor_cache() -> None:
     """Giải phóng bộ nhớ đệm predictor cấp module (hữu ích cho unit test hoặc đổi thiết bị)."""
-    _PREDICTOR_CACHE.clear()
+    with _PREDICTOR_CACHE_LOCK:
+        _PREDICTOR_CACHE.clear()
 
 
 def predict(
@@ -780,14 +808,15 @@ def predict(
     resolved_dev = str(_resolve_device(device))
     cache_key = (resolved_path, resolved_dev)
 
-    predictor = _PREDICTOR_CACHE.get(cache_key)
-    if predictor is None:
-        predictor = create_predictor(
-            checkpoint_path=resolved_path,
-            device=resolved_dev,
-            segmenter=segmenter,
-        )
-        _PREDICTOR_CACHE[cache_key] = predictor
+    with _PREDICTOR_CACHE_LOCK:
+        predictor = _PREDICTOR_CACHE.get(cache_key)
+        if predictor is None:
+            predictor = create_predictor(
+                checkpoint_path=resolved_path,
+                device=resolved_dev,
+                segmenter=segmenter,
+            )
+            _PREDICTOR_CACHE[cache_key] = predictor
 
     return predictor.predict(sentence, strict=strict)
 

@@ -5,8 +5,8 @@
 # của Thành viên 2 (Nhánh Pretrained PLM: PhoBERT-base-v2 & XLM-RoBERTa-base).
 #
 # Yêu cầu môi trường:
-#   - Python >= 3.10 (đã kiểm thử trên Python 3.13, Windows 11 / Linux)
-#   - PyTorch >= 2.0 có CUDA (thực nghiệm gốc chạy trên NVIDIA RTX 4060 Laptop 8GB)
+#   - Python >= 3.10 (đã kiểm thử trên Python 3.11 / 3.13, Windows 11 / Linux)
+#   - PyTorch >= 2.1 có CUDA (thực nghiệm gốc chạy trên NVIDIA RTX 4060 Laptop 8GB)
 #   - Cài đặt phụ thuộc: pip install -r requirements.txt
 #   - Mô hình tiền huấn luyện (tải tự động qua HuggingFace Hub hoặc dùng cache cục bộ):
 #       * vinai/phobert-base-v2
@@ -19,11 +19,19 @@
 # ==============================================================================
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${PROJECT_ROOT}"
+
 MODE="eval"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --mode)
-      MODE="${2:-eval}"
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        echo "[ERROR] Thiếu giá trị sau --mode (hỗ trợ: --mode eval|train|all)" >&2
+        exit 1
+      fi
+      MODE="$2"
       shift 2
       ;;
     *)
@@ -33,11 +41,19 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+case "${MODE}" in
+  eval|train|all) ;;
+  *)
+    echo "[ERROR] Giá trị --mode không hợp lệ: '${MODE}' (hỗ trợ: eval | train | all)" >&2
+    exit 1
+    ;;
+esac
+
 export PYTHONPATH="."
 export PYTHONUTF8="1"
 export TF_ENABLE_ONEDNN_OPTS="0"
 
-PYTHON_BIN="${PYTHON_BIN:-python}"
+PYTHON="${PYTHON:-${PYTHON_BIN:-python}}"
 
 # Danh sách đầy đủ 12 cấu hình YAML đã thực thi thực tế của TV2
 TV2_CONFIGS=(
@@ -56,15 +72,16 @@ TV2_CONFIGS=(
 )
 
 echo "=============================================================================="
-echo "[TV2 Reproducibility] Mode: ${MODE} | Python: $(${PYTHON_BIN} --version 2>&1)"
+echo "[TV2 Reproducibility] Mode: ${MODE} | Python: $("${PYTHON}" --version 2>&1)"
 echo "=============================================================================="
 
 # ------------------------------------------------------------------------------
-# BƯỚC 1: Chuẩn hóa dữ liệu VLSP 2016 (Word & Syllable JSONL)
+# BƯỚC 1: Chuẩn hóa dữ liệu VLSP 2016 & PhoNER_COVID19 (Word & Syllable JSONL)
 # ------------------------------------------------------------------------------
 if [[ "${MODE}" == "all" ]]; then
-  echo "[1/6] Tiền xử lý dữ liệu VLSP 2016 (word & syllable JSONL)..."
-  ${PYTHON_BIN} -m src.data_prep.process_vlsp
+  echo "[1/6] Tiền xử lý dữ liệu VLSP 2016 & PhoNER_COVID19 (word & syllable JSONL)..."
+  "${PYTHON}" -m src.data_prep.process_vlsp
+  "${PYTHON}" -m src.data_prep.process_phoner
 fi
 
 # ------------------------------------------------------------------------------
@@ -76,7 +93,7 @@ if [[ "${MODE}" == "train" || "${MODE}" == "all" ]]; then
   echo "[2/6] Huấn luyện toàn bộ 12 cấu hình thí nghiệm Pretrained PLM..."
   for cfg in "${TV2_CONFIGS[@]}"; do
     echo "  -> Đang chạy cấu hình: ${cfg}"
-    ${PYTHON_BIN} -m src.models.pretrained.train --config "${cfg}"
+    "${PYTHON}" -m src.models.pretrained.train --config "${cfg}"
   done
 fi
 
@@ -90,14 +107,14 @@ fi
 # ------------------------------------------------------------------------------
 echo "[3/6] Chạy đánh giá chính thức nhánh Pretrained PLM (VLSP 2016 best: exp10)..."
 if [[ -f "outputs/checkpoints/pretrained/exp10_phobert_pooling_concat4/best_model.pt" ]]; then
-  ${PYTHON_BIN} -m src.models.pretrained.evaluate \
+  "${PYTHON}" -m src.models.pretrained.evaluate \
     --checkpoint outputs/checkpoints/pretrained/exp10_phobert_pooling_concat4/best_model.pt \
     --gold data/processed/vlsp/word/test.jsonl \
     --output_pred outputs/predictions/pretrained_test.jsonl \
     --dataset vlsp
 else
   echo "  [WARN] Không thấy checkpoint exp10; chạy kiểm định trực tiếp trên tệp dự đoán sẵn có."
-  ${PYTHON_BIN} -m src.common.metrics \
+  "${PYTHON}" -m src.common.metrics \
     --gold data/processed/vlsp/word/test.jsonl \
     --pred outputs/predictions/pretrained_test.jsonl
 fi
@@ -111,7 +128,7 @@ fi
 #     outputs/figures/cross_model_per_entity_phoner.png
 # ------------------------------------------------------------------------------
 echo "[4/6] Chạy phân tích so sánh Word vs Syllable & Paired Bootstrap (1.000 lần lặp)..."
-${PYTHON_BIN} scripts/analyze_word_vs_syllable.py
+"${PYTHON}" scripts/analyze_word_vs_syllable.py
 
 # ------------------------------------------------------------------------------
 # BƯỚC 5: Tái tạo 9 bản đồ chú ý (Attention Maps 300 DPI) và thống kê định lượng
@@ -129,7 +146,7 @@ if [[ -f "outputs/checkpoints/pretrained/exp10_phobert_pooling_concat4/best_mode
       -f "outputs/checkpoints/pretrained/exp02_xlmr_baseline/best_model.pt" && \
       -f "outputs/checkpoints/pretrained/exp15_phobert_phoner_word/best_model.pt" && \
       -f "outputs/checkpoints/pretrained/exp17_xlmr_phoner_syllable/best_model.pt" ]]; then
-  ${PYTHON_BIN} scripts/generate_attention_maps.py
+  "${PYTHON}" scripts/generate_attention_maps.py
 else
   echo "  [WARN] Thiếu một hoặc nhiều checkpoint Attention; bỏ qua bước sinh lại hình."
 fi
@@ -137,10 +154,16 @@ fi
 # ------------------------------------------------------------------------------
 # BƯỚC 6: Kiểm thử đơn vị và kiểm định tính trung thực báo cáo LaTeX TV2
 # ------------------------------------------------------------------------------
-echo "[6/6] Chạy kiểm thử đơn vị (Attention + Predictor) và xác minh báo cáo LaTeX..."
-${PYTHON_BIN} tests/tests_attention_viz.py
-${PYTHON_BIN} tests/tests_predictor.py
-${PYTHON_BIN} scripts/verify_latex_tv2.py
+echo "[6/6] Chạy kiểm thử đơn vị Nhánh 2 (7 bộ pytest) và xác minh báo cáo LaTeX..."
+"${PYTHON}" -m pytest \
+  tests/tests_pretrained_plm.py \
+  tests/tests_model.py \
+  tests/tests_subword_align.py \
+  tests/tests_trainer.py \
+  tests/tests_evaluate.py \
+  tests/tests_predictor.py \
+  tests/tests_attention_viz.py -v
+"${PYTHON}" scripts/verify_latex_tv2.py
 
 echo "=============================================================================="
 echo "[HOÀN TẤT] Quy trình tái tạo TV2 kết thúc thành công."
