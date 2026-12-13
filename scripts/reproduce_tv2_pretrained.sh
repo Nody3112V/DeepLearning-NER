@@ -145,5 +145,5 @@ ${PYTHON_BIN} scripts/verify_latex_tv2.py
 echo "=============================================================================="
 echo "[HOÀN TẤT] Quy trình tái tạo TV2 kết thúc thành công."
 echo "Biên dịch báo cáo ACL (trên Overleaf hoặc máy cài TeX Live với XeLaTeX):"
-echo "  cd report/acl_latex && xelatex main.tex && bibtex main && xelatex main.tex && xelatex main.tex"
+echo "  cd report/acl_latex && xelatex full_report.tex && bibtex full_report && xelatex full_report.tex && xelatex full_report.tex"
 echo "=============================================================================="
