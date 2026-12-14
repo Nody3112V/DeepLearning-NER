@@ -257,7 +257,110 @@ def make_all_branches_summary():
     print("Saved:", out)
 
 
+def make_models_tradeoff():
+    """2-panel Beamer-palette visual comparing 3 model families: VRAM vs Accuracy (Slide 8)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 3.85), gridspec_kw={"width_ratios": [1.0, 1.25]})
+
+    # Panel (a): Peak VRAM (GB)
+    models = ["BiLSTM-CRF\n(Nhánh 1)", "PhoBERT\n(Nhánh 2)", "XLM-R\n(Nhánh 2)", "Gemini API\n(Nhánh 3)"]
+    vram = [0.17, 5.77, 10.13, 0.0]
+    cols = [BLUE_LIGHT, BLUE, RED, GREEN]
+    bars = ax1.bar(models, vram, width=0.52, color=cols)
+    ax1.axhline(8.0, color=RED, linestyle=":", linewidth=1.3)
+    ax1.text(0.05, 8.25, "Ngưỡng 8 GB (RTX 4060)", fontsize=8.5, color=RED, fontweight="bold")
+    ax1.set_ylim(0, 12.2)
+    ax1.set_ylabel("Đỉnh bộ nhớ GPU (GB VRAM)", fontsize=10)
+    ax1.set_title("(a) Yêu cầu phần cứng GPU khi huấn luyện", fontsize=11, fontweight="bold", color=BLUE, pad=9)
+    ax1.grid(axis="y", linestyle="--", color=GRID)
+    ax1.set_axisbelow(True)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.tick_params(axis="x", labelsize=9)
+    labels_v = ["0,17 GB\n(rất nhẹ)", "5,77 GB\n(gọn 8 GB)", "10,13 GB\n(nặng VRAM)", "0 GB cục bộ\n(gọi API)"]
+    for bar, v, txt in zip(bars, vram, labels_v):
+        ax1.text(bar.get_x() + bar.get_width() / 2, max(v, 0.1) + 0.25, txt,
+                 ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111")
+
+    # Panel (b): PhoNER Micro-F1 & Macro-F1
+    models_b = ["BiLSTM-CRF\n(3.000 câu)", "PhoBERT W\n(3.000 câu)", "XLM-R Syl\n(3.000 câu)", "Gemini 10-BM25\n(100 câu*)"]
+    micro_b = [93.07, 93.81, 94.11, 92.73]
+    macro_b = [89.70, 89.05, 91.45, 90.45]
+    x = np.arange(len(models_b))
+    w = 0.35
+    b1 = ax2.bar(x - w / 2, micro_b, w, color=BLUE, label="Micro-F1 (%)")
+    b2 = ax2.bar(x + w / 2, macro_b, w, color=GREEN_LIGHT, label="Macro-F1 (%)")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(models_b, fontsize=9)
+    ax2.set_ylim(84, 98.2)
+    ax2.set_ylabel("Điểm F1 trên PhoNER_COVID19 (%)", fontsize=10)
+    ax2.set_title("(b) Đánh đổi độ chính xác giữa 3 nhóm mô hình", fontsize=11, fontweight="bold", color=BLUE, pad=9)
+    ax2.grid(axis="y", linestyle="--", color=GRID)
+    ax2.set_axisbelow(True)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    for bar, sc in zip(b1, micro_b):
+        ax2.text(bar.get_x() + bar.get_width() / 2, sc + 0.22, f"{sc:.2f}".replace(".", ","),
+                 ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111")
+    for bar, sc in zip(b2, macro_b):
+        ax2.text(bar.get_x() + bar.get_width() / 2, sc + 0.22, f"{sc:.2f}".replace(".", ","),
+                 ha="center", va="bottom", fontsize=8.2, color=GRAY)
+    ax2.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, 1.01), ncol=2)
+
+    plt.tight_layout()
+    out = OUT_DIR / "fig_models_tradeoff.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    print("Saved:", out)
+
+
+def make_lessons_impact():
+    """Horizontal impact chart quantifying key empirical lessons learned (Slide 28)."""
+    labels = [
+        "1. Thêm Char-LSTM + CRF\n(BiLSTM trên PhoNER)",
+        "2. Truy hồi BM25 thay ngẫu nhiên\n(Gemini k=10 trên 100 câu)",
+        "3. Ghép 4 tầng cuối concat_4\n(lớp hiếm MISC trên VLSP)",
+        "4. Tách từ đúng chuẩn cho PhoBERT\n(Word vs Syllable trên VLSP)",
+        "5. Chọn XLM-R âm tiết cho lớp hiếm\n(Macro-F1 PhoNER vs PhoBERT)",
+    ]
+    gains = [4.94, 3.75, 4.05, 1.55, 2.40]
+    cols = [BLUE, RED, GREEN, BLUE_LIGHT, GREEN_LIGHT]
+    y = np.arange(len(labels))[::-1]
+
+    fig, ax = plt.subplots(figsize=(11.8, 3.6))
+    bars = ax.barh(y, gains, height=0.56, color=cols)
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=9.2)
+    ax.set_xlim(0, 7.1)
+    ax.set_xlabel("Mức cải thiện thực nghiệm đo được (+ điểm F1 %)", fontsize=10)
+    ax.set_title("Định lượng mức tăng F1 từ các quyết định thiết kế then chốt trong dự án",
+                 fontsize=11.5, fontweight="bold", color=BLUE, pad=10)
+    ax.grid(axis="x", linestyle="--", color=GRID)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    notes = [
+        "+4,94% Micro-F1 (88,13 → 93,07%)",
+        "+3,75% Micro-F1 (88,98 → 92,73%)",
+        "+4,05% lớp MISC (86,57 → 90,62%)",
+        "+1,55% Micro-F1 (92,66 → 94,21%, p<0,001)",
+        "+2,40% Macro-F1 (89,05 → 91,45%)",
+    ]
+    for bar, txt in zip(bars, notes):
+        w = bar.get_width()
+        ax.text(w + 0.1, bar.get_y() + bar.get_height() / 2, txt,
+                va="center", ha="left", fontsize=9, fontweight="bold", color="#111111")
+
+    plt.tight_layout()
+    out = OUT_DIR / "fig_lessons_impact.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    print("Saved:", out)
+
+
 if __name__ == "__main__":
     make_dataset_overview()
     make_bilstm_ablation()
     make_all_branches_summary()
+    make_models_tradeoff()
+    make_lessons_impact()
