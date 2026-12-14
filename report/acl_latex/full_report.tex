@@ -656,6 +656,15 @@ Trong quá trình làm đồ án, nhóm có dùng Gemini và GitHub Copilot đ�
 \bibliography{full_report_refs}
 
 \appendix
+\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.55}
+\renewcommand{\textfraction}{0.10}
+\makeatletter
+\setlength{\@dblfptop}{0pt plus 0.3fil}
+\setlength{\@dblfpsep}{10pt plus 2pt}
+\setlength{\@dblfpbot}{0pt plus 1fil}
+\makeatother
 
 \section{Chi tiết dữ liệu và thiết lập thực nghiệm}
 \label{app:setup}
@@ -750,7 +759,7 @@ BiLSTM thuần (Softmax)                 & 86,61 & 89,71 & 88,13 & 83,00 \\
 \label{tab:bilstm-hparam}
 \end{table}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \begin{tabular}{llcccccc}
@@ -770,14 +779,14 @@ BiLSTM thuần (Softmax)                 & 86,61 & 89,71 & 88,13 & 83,00 \\
 \label{tab:bilstm-granularity}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
 \includegraphics[width=0.92\textwidth]{bilstm_word_vs_syllable_f1.png}
 \caption{Đối chiếu F1 tổng thể và theo từng lớp thực thể giữa mức từ và mức âm tiết của BiLSTM-CharLSTM-CRF.}
 \label{fig:bilstm-granularity}
 \end{figure*}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \resizebox{\textwidth}{!}{%
@@ -802,7 +811,7 @@ Bảng~\ref{tab:bilstm-ablation-pr}, Bảng~\ref{tab:bilstm-hparam}, Bảng~\ref
 \section{Bổ sung Nhánh 2: Cắt bỏ, Bootstrap và Ví dụ}
 \label{app:branch2}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
@@ -825,14 +834,14 @@ XLM-R -- Cơ sở Syl (\texttt{exp02}) & 278,05M (100\%) & 7,08 & 1.479,8 & 93,5
 \label{tab:plm-ablation}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{training_convergence.png}
+\includegraphics[width=0.88\textwidth]{training_convergence.png}
 \caption{Đường cong mất mát huấn luyện và Dev Micro-F1 qua 4 epoch của 6 cấu hình Nhánh 2 trên VLSP 2016.}
 \label{fig:plm-convergence}
 \end{figure*}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
@@ -857,28 +866,28 @@ XLM-R -- Cơ sở Syl (\texttt{exp02}) & 278,05M (100\%) & 7,08 & 1.479,8 & 93,5
 \label{tab:plm-bootstrap}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{granularity_f1_comparison.png}
+\includegraphics[width=0.88\textwidth]{granularity_f1_comparison.png}
 \caption{Đối chiếu Micro-F1 và Macro-F1 ma trận $2\times 2$ PhoBERT và XLM-R $\times$ mức từ và mức âm tiết.}
 \label{fig:plm-granularity-f1}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{granularity_sequence_length.png}
+\includegraphics[width=0.90\textwidth]{granularity_sequence_length.png}
 \caption{Phân bố độ dài chuỗi từ phụ và hệ số \textit{Subword Fertility} của PhoBERT (BPE) và XLM-R (SentencePiece).}
 \label{fig:plm-seq-len}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{granularity_runtime_memory.png}
+\includegraphics[width=0.90\textwidth]{granularity_runtime_memory.png}
 \caption{Đánh đổi thời gian huấn luyện và đỉnh VRAM giữa PhoBERT và XLM-RoBERTa theo mức biểu diễn.}
 \label{fig:plm-runtime-vram}
 \end{figure*}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
@@ -907,7 +916,7 @@ Các kết quả đầy đủ của Nhánh 2 được trình bày tại Bảng~\
 \section{Bổ sung Nhánh 3 và Phân tích lỗi chéo}
 \label{app:llm}
 
-\begin{table*}[t]
+\begin{table*}[tp]
 \centering
 \small
 \begin{tabular}{lrcrrrrr}
@@ -930,35 +939,36 @@ BM25       & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,
 \label{tab:llm-fewshot-full}
 \end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=\columnwidth]{llm_fewshot_sweep.png}
+\includegraphics[width=0.86\textwidth]{llm_fewshot_sweep.png}
 \caption{Biến thiên Micro-F1 của Gemini theo số mẫu $k$ và cách chọn mẫu (Ngẫu nhiên và BM25) trên 100 câu PhoNER\_COVID19.}
 \label{fig:llm-sweep}
-\end{figure}
+\end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{cross_branch_confusion_subset100.png}
+\includegraphics[width=0.98\textwidth]{cross_branch_confusion_subset100.png}
 \caption{Ma trận nhầm lẫn mức thực thể của 5 mô hình trên cùng 100 câu kiểm thử PhoNER\_COVID19.}
 \label{fig:cross-confusion}
 \end{figure*}
 
 Bảng~\ref{tab:llm-fewshot-full}, Hình~\ref{fig:llm-sweep} và Hình~\ref{fig:cross-confusion} cung cấp đầy đủ đường cong hiệu năng và ma trận nhầm lẫn trên tập con 100 câu. Hai thực thể mà cả 5 mô hình đều sai trên tập con (câu kiểm thử \#1138: ``\textit{khoang tàu Livitras}'' gán vàng \texttt{LOCATION}; câu kiểm thử \#413: ``\textit{69}'' trong ``\textit{bệnh\_nhân 69 tuổi}'' gán vàng \texttt{PATIENT\_ID}) đều liên quan tới quy ước gán nhãn đặc thù hoặc nhiễu nhãn vàng của tập dữ liệu.
 
+\newpage
 \section{Phương pháp và số liệu bản đồ chú ý}
 \label{app:attention}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
+\includegraphics[width=0.72\textwidth]{attention/phobert_vlsp_word_test_00627_L1_4_8_12_Hmean_word.png}
 \caption{Tiến hóa bản đồ chú ý trung bình 12 đầu (mức từ) qua các tầng $L1, L4, L8, L12$ của PhoBERT (\texttt{concat\_4}) trên câu kiểm thử \#627 của VLSP 2016.}
 \label{fig:attn-layers}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=0.92\textwidth]{attention/phobert_vlsp_word_test_00627_L12_Hheads_0_2_4_6_8_11_word.png}
+\includegraphics[width=0.80\textwidth]{attention/phobert_vlsp_word_test_00627_L12_Hheads_0_2_4_6_8_11_word.png}
 \caption{Phân hóa chức năng của 6 đầu chú ý (Đầu 0, 2, 4, 6, 8, 11) tại tầng $L12$ của PhoBERT (\texttt{concat\_4}) trên câu kiểm thử \#627 của VLSP 2016.}
 \label{fig:attn-heads}
 \end{figure*}
@@ -968,6 +978,7 @@ Bảng~\ref{tab:llm-fewshot-full}, Hình~\ref{fig:llm-sweep} và Hình~\ref{fig:
     \tilde{A}_{u,v} &= \frac{1}{|\mathcal{S}(w_u)|} \sum_{p \in \mathcal{S}(w_u)} \sum_{q \in \mathcal{S}(w_v)} A_{p,q}, \\
     \hat{A}_{u,v} &= \frac{\tilde{A}_{u,v}}{\sum_{v'=1}^{N} \tilde{A}_{u,v'}}.
 \end{align}
+\newpage
 Trên Hình~\ref{fig:attn-layers} và Hình~\ref{fig:attn-heads}, các đầu chú ý ở tầng $L12$ chia thành nhiều kiểu phân bố khác nhau như dải đường chéo, dải cột dọc và liên kết cặp danh từ \texttt{Uyên}--\texttt{Ly}. Ở câu này, PhoBERT (\texttt{concat\_4}) gán thừa \texttt{biên\_tập [B-ORG]} kèm trọng số chú ý qua lại khá cao giữa \texttt{biên\_tập} và \texttt{Tuổi\_Trẻ} ($0{,}2027$ và $0{,}2605$). Trong khi đó, XLM-R (Syllable) chỉ gắn kết tách biệt hai âm tiết \texttt{Tuổi}--\texttt{Trẻ} ($0{,}7479$ và $0{,}2466$) và dự đoán đúng toàn bộ thực thể.
 
 \end{document}
