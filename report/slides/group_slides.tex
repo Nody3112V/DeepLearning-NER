@@ -720,7 +720,7 @@
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=5.6cm] (cc) at (12.8,1.2)
         {\textbf{\textcolor{BeamerGreen}{Concat $[h_9; h_{10}; h_{11}; h_{12}] \to 3.072$ chiều}}};
       \node[b, draw=BeamerBlue, fill=CodeBg, minimum width=6.1cm] (hd) at (12.8,0.22)
-        {Dropout (0,1) $\to$ Linear $\to$ Softmax\\[-1pt]\tiny AdamW: $\eta_{\text{enc}}=2\cdot 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$ · AMP FP16};
+        {Dropout (0,2) $\to$ Linear $\to$ Softmax\\[-1pt]\tiny AdamW: $\eta_{\text{enc}}=2\cdot 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$ · bs=32 · 4/6 ep · FP16};
 
       \draw[arr] (l9.south) -- ($(cc.north)+(-1.4,0)$);
       \draw[arr] (l10.south) -- ($(cc.north)+(-0.4,0)$);
@@ -733,22 +733,22 @@
   \vspace{0.05em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.485\textwidth}
-      \begin{block}{PhoBERT-base-v2 (135,0 triệu tham số)}
+      \begin{block}{PhoBERT-base-v2 (135,01 triệu tham số)}
         \scriptsize
         \begin{itemize}
           \setlength{\itemsep}{2pt}
           \item Đơn ngữ tiếng Việt, 12 tầng / 12 heads / $H=768$.
-          \item BPE 64.000 mục, tiền huấn luyện trên 140 GB văn bản đã tách từ.
+          \item BPE 64.001 mục, tiền huấn luyện trên 140 GB văn bản đã tách từ.
         \end{itemize}
       \end{block}
     \end{column}
     \begin{column}{0.485\textwidth}
-      \begin{block}{XLM-RoBERTa-base (278,1 triệu tham số)}
+      \begin{block}{XLM-RoBERTa-base (278,05 triệu tham số)}
         \scriptsize
         \begin{itemize}
           \setlength{\itemsep}{2pt}
           \item Đa ngữ 100 ngôn ngữ, 12 tầng / 12 heads / $H=768$.
-          \item SentencePiece 250.002 mục (192 triệu bảng nhúng), học trên âm tiết thô.
+          \item SentencePiece 250.002 mục (192,4 triệu bảng nhúng), học trên âm tiết thô.
         \end{itemize}
       \end{block}
     \end{column}
@@ -811,7 +811,7 @@
     \end{column}
     \begin{column}{0.32\textwidth}
       \begin{exampleblock}{Ghép 4 tầng cuối (\texttt{concat\_4})}
-        \scriptsize Đỉnh VLSP: 94,74\% Micro / 91,14\% Macro-F1; lớp \texttt{MISC} tăng +4,05\%, chỉ thêm 77 MB VRAM.
+        \scriptsize Đỉnh VLSP: 94,74\% Micro / 91,14\% Macro-F1; lớp \texttt{MISC} tăng +4,05\%, chỉ thêm 77 MiB ($<$0,08 GiB).
       \end{exampleblock}
     \end{column}
   \end{columns}
