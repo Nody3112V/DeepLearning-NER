@@ -1112,27 +1112,27 @@
             <line x1="880" y1="154" x2="880" y2="176" stroke="#262686" stroke-width="1.5" marker-end="url(#arr-p2)"/>
 
             <rect x="695" y="180" width="370" height="44" rx="2" fill="#f5f5f5" stroke="#262686" stroke-width="1.4"/>
-            <text x="880" y="200" text-anchor="middle" font-size="13" fill="#111111">Dropout (0,1) → Linear (3.072 → |Y|) → Softmax</text>
-            <text x="880" y="217" text-anchor="middle" font-size="11.8" fill="#555555">AdamW phân biệt: η_enc = 2e-5 · η_cls = 1e-4 · AMP FP16</text>
+            <text x="880" y="200" text-anchor="middle" font-size="13" fill="#111111">Dropout (0,2) → Linear (3.072 → |Y|) → Softmax</text>
+            <text x="880" y="217" text-anchor="middle" font-size="11.5" fill="#555555">AdamW: η_enc=2e-5 · η_cls=1e-4 · bs=32 · 4/6 epoch · FP16</text>
           </svg>
         </div>
 
         <div class="grid-2">
           <div class="beamer-block">
-            <div class="beamer-block-title">PhoBERT-base-v2 (135,0M tham số)</div>
+            <div class="beamer-block-title">PhoBERT-base-v2 (135,01M tham số)</div>
             <div class="beamer-block-body compact-text">
               <ul class="beamer-list compact">
                 <li>Đơn ngữ tiếng Việt, 12 tầng / 12 heads / <span class="math">H</span> = 768.</li>
-                <li>BPE 64.000 mục, tiền huấn luyện trên 140 GB văn bản đã tách từ.</li>
+                <li>BPE 64.001 mục, tiền huấn luyện trên 140 GB văn bản đã tách từ.</li>
               </ul>
             </div>
           </div>
           <div class="beamer-block">
-            <div class="beamer-block-title">XLM-RoBERTa-base (278,1M tham số)</div>
+            <div class="beamer-block-title">XLM-RoBERTa-base (278,05M tham số)</div>
             <div class="beamer-block-body compact-text">
               <ul class="beamer-list compact">
                 <li>Đa ngữ 100 ngôn ngữ, 12 tầng / 12 heads / <span class="math">H</span> = 768.</li>
-                <li>SentencePiece 250.002 mục (192M tham số bảng nhúng), học trên âm tiết thô.</li>
+                <li>SentencePiece 250.002 mục (192,4M tham số bảng nhúng), học trên âm tiết thô.</li>
               </ul>
             </div>
           </div>
@@ -1168,7 +1168,7 @@
           <div class="beamer-exampleblock">
             <div class="beamer-block-title">Ghép 4 tầng cuối (concat_4)</div>
             <div class="beamer-block-body compact-text">
-              Đỉnh VLSP: 94,74% Micro / 91,14% Macro-F1; lớp <code>MISC</code> tăng +4,05%, chỉ thêm 77 MB VRAM.
+              Đỉnh VLSP: 94,74% Micro / 91,14% Macro-F1; lớp <code>MISC</code> tăng +4,05%, chỉ thêm 77 MiB (&lt;0,08 GiB).
             </div>
           </div>
         </div>
@@ -1247,7 +1247,7 @@
         <div class="fig-wrap">
           <img src="../../outputs/figures/tv2_draft/tv2_pareto_efficiency.png"
                alt="Biểu đồ đánh đổi Pareto giữa F1, thời gian và VRAM"
-               data-caption="Test Micro-F1 so với thời gian huấn luyện (phút) và đỉnh VRAM (GB) trên RTX 4060 Laptop (8 GB)"
+               data-caption="Test Micro-F1 so với thời gian huấn luyện (phút) và đỉnh VRAM (GiB) trên RTX 4060 Laptop (8 GiB)"
                style="max-height: 390px;" />
         </div>
 
@@ -1255,7 +1255,7 @@
           <div class="beamer-exampleblock">
             <div class="beamer-block-title">PhoBERT tối ưu tài nguyên</div>
             <div class="beamer-block-body compact-text">
-              Nhanh hơn XLM-R 3,5–4,9 lần (5–7 phút) và tiết kiệm 38–43% VRAM (4,5–5,9 GB, gọn trên 8 GB).
+              Nhanh hơn XLM-R 3,5–4,9 lần (5,5–7,0 phút; <code>concat_4</code> 10,2 phút) và tiết kiệm 38–43% VRAM (4,38–5,77 GiB, gọn trên 8 GiB).
             </div>
           </div>
           <div class="beamer-block">
@@ -1267,7 +1267,7 @@
           <div class="beamer-alertblock">
             <div class="beamer-block-title">Tránh XLM-R mức từ</div>
             <div class="beamer-block-body compact-text">
-              Dấu <code>_</code> bị băm vụn làm fertility tăng 2,04× (~60 phút, 10,3 GB VRAM, cắt cụt 2 câu).
+              Dấu <code>_</code> bị băm vụn làm fertility tăng 2,04× (59,6 phút, 10,32 GiB VRAM, cắt cụt 2 câu / 18 token).
             </div>
           </div>
         </div>
@@ -1335,7 +1335,7 @@
             <div class="beamer-block-title">Hạn chế XLM-R và điểm yếu chung Nhánh 2</div>
             <div class="beamer-block-body compact-text">
               <ul class="beamer-list compact">
-                <li>XLM-R nặng VRAM (&gt;8 GB trên PhoNER), chậm và hay cắt thiếu cụm <code>ORG</code> dài.</li>
+                <li>XLM-R nặng VRAM (&gt;8 GiB trên PhoNER), chậm và hay cắt thiếu cụm <code>ORG</code> dài.</li>
                 <li>Cả hai dùng Softmax (chưa có CRF) nên vẫn dễ lệch biên và nhầm <code>ORG ↔ LOC</code>.</li>
               </ul>
             </div>
@@ -1370,13 +1370,13 @@
           <div class="beamer-block">
             <div class="beamer-block-title">Xu hướng gom cụm qua các tầng</div>
             <div class="beamer-block-body compact-text">
-              Entropy giảm 2,42 → 1,45 nats (<em>L</em>1 → <em>L</em>8) khi gom danh từ liền kề; XLM-R <em>L</em>12 đóng khối địa danh và nối cặp ngày <code>22/6 ↔ 17/7</code>.
+              Trên <code>vlsp_00627</code>, Entropy giảm 2,42 (<em>L</em>1) → 1,45 nats (<em>L</em>8) và đường chéo tăng 0,20 → 0,39; trên <code>#277</code>, XLM-R <em>L</em>12 đóng khối địa danh và nối <code>22/6 ↔ 17/7</code>.
             </div>
           </div>
           <div class="beamer-alertblock">
             <div class="beamer-block-title">Hiện tượng “hố chú ý” (Delimiter Sink)</div>
             <div class="beamer-block-body compact-text">
-              Dù đúng 5/5, PhoBERT <em>L</em>12 đổ 43% trọng số vào <code>&lt;s&gt;/&lt;/s&gt;</code> và 56–74% phần còn lại vào dấu chấm cuối (Clark et al., 2019) → không coi Attention là bằng chứng nhân quả.
+              Dù đúng 5/5, PhoBERT <em>L</em>12 đổ 43,0% chú ý thô vào <code>&lt;s&gt;/&lt;/s&gt;</code> và 4/5 thực thể dồn 56,1–73,7% phần sau chuẩn hóa vào dấu chấm cuối (Clark et al., 2019) → không coi Attention là bằng chứng nhân quả.
             </div>
           </div>
         </div>
