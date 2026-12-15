@@ -1,5 +1,5 @@
 """
-tests_process_phoner.py - Bộ unit test & kiểm định chất lượng tiền xử lý PhoNER_COVID19 (Thành viên 1).
+test_process_phoner.py - Bộ unit test & kiểm định chất lượng tiền xử lý PhoNER_COVID19 (Thành viên 1).
 
 Kiểm tra:
   1. sanitize_bio_sequence: sửa nhãn I- mồ côi đầu câu, sau O, sai loại liền trước, nhãn lạ.

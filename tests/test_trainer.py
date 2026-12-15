@@ -1,5 +1,5 @@
 """
-tests_trainer.py - Bộ unit test kiểm định toàn diện cho PLMTrainer (PhoBERT & XLM-R).
+test_trainer.py - Bộ unit test kiểm định toàn diện cho PLMTrainer (PhoBERT & XLM-R).
 
 Kiểm tra:
   1. Khởi tạo Trainer với mô hình & DataLoader.

@@ -1,5 +1,5 @@
 """
-tests_bilstm.py - Bộ unit test cho nhánh 1 (BiLSTM-Char-CRF - Thành viên 1).
+test_bilstm.py - Bộ unit test cho nhánh 1 (BiLSTM-Char-CRF - Thành viên 1).
 
 Kiểm tra:
   1. Vocabulary: xây từ điển word/char/tag từ JSONL, giữ nguyên viết hoa, <PAD>/<UNK>, save/load.

@@ -1,5 +1,5 @@
 """
-tests_pretrained_plm.py - Kiểm thử Sanity Check cho nhánh Pretrained PLM.
+test_pretrained_plm.py - Kiểm thử Sanity Check cho nhánh Pretrained PLM.
 
 Kiểm tra:
   1. Căn chỉnh subword & nhãn (subword_align.py).

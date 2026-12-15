@@ -1,5 +1,5 @@
 """
-tests_attention_viz.py - Bộ kiểm thử đơn vị toàn diện cho module src/models/pretrained/attention_viz.py.
+test_attention_viz.py - Bộ kiểm thử đơn vị toàn diện cho module src/models/pretrained/attention_viz.py.
 
 Kiểm chứng toàn bộ các yêu cầu kiểm định:
   1. Kiểm tra kiến trúc (ModelAttentionSpec) với mô hình bất đối xứng (num_layers=3, num_heads=4).

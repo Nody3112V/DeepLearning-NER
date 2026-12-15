@@ -1,5 +1,5 @@
 """
-tests_subword_align.py - Bộ kiểm định toàn diện cho module subword_align.py.
+test_subword_align.py - Bộ kiểm định toàn diện cho module subword_align.py.
 
 Bao gồm 10 bài kiểm thử kỹ thuật:
   1. Một từ tương ứng đúng một subword.

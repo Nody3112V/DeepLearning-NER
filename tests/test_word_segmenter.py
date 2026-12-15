@@ -1,5 +1,5 @@
 """Kiểm thử word_segmenter.py: phần chiếu nhãn (không cần Java) + phần VnCoreNLP thật (nếu có Java).
-    python -m pytest tests/tests_word_segmenter.py   (hoặc: python -m unittest tests.tests_word_segmenter)
+    python -m pytest tests/test_word_segmenter.py   (hoặc: python -m unittest tests.test_word_segmenter)
 """
 import os
 import shutil

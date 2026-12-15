@@ -1,6 +1,6 @@
 # DeepLearning-NER — Nhận dạng Thực thể có Tên (NER) Tiếng Việt
 
-Bài tập lớn môn **Học sâu (Deep Learning)** — Đề tài 07: Nhận dạng thực thể có tên tiếng Việt theo chuẩn báo cáo hội nghị ACL.
+Bài tập lớn môn **Học sâu (Deep Learning)** — **Nhóm 16**, Đề tài 07: Nhận dạng thực thể có tên tiếng Việt theo chuẩn báo cáo hội nghị ACL.
 
 ## 1. Tổng quan đề tài
 Dự án so sánh 3 hướng tiếp cận gán nhãn chuỗi (định dạng BIO) trên 2 bộ dữ liệu tiếng Việt (**PhoNER_COVID19** và **VLSP 2016**) ở cả mức từ (*word-level*) và mức âm tiết (*syllable-level*):
@@ -33,6 +33,9 @@ DeepLearning-NER/
 │   ├── models/             # 3 nhánh mô hình độc lập: bilstm_crf/, pretrained/, llm_ner/
 │   └── analysis/           # Phân tích lỗi chéo và trực quan hóa
 ├── tests/                  # Bộ kiểm thử đơn vị (unit tests) cho cả 3 nhánh và hạ tầng chung
+├── LICENSE                 # Giấy phép MIT
+├── Makefile                # Lệnh tắt: install/download/prep/test/reproduce/demo
+├── pytest.ini              # Cấu hình thu thập kiểm thử (test_*.py)
 ├── requirements.txt        # Danh sách thư viện Python
 └── README.md
 ```
@@ -69,7 +72,7 @@ PYTHONUTF8=1 python -m src.data_prep.process_vlsp
 ## 6. Kiểm thử hạ tầng (Unit Tests)
 ```bash
 # Chạy toàn bộ 21 tệp kiểm thử của cả 3 nhánh và hạ tầng chung bằng một lệnh
-# (pytest.ini thu thập cả test_*.py lẫn tests_*.py; tương đương: make test)
+# (pytest.ini thu thập mọi tệp test_*.py; tương đương: make test)
 PYTHONUTF8=1 python -m pytest tests/ -v
 ```
 
@@ -204,7 +207,7 @@ PYTHONUTF8=1 python -m src.analysis.cross_branch --config configs/cross_branch.y
 ```bash
 PYTHONUTF8=1 python demo/app.py            # http://127.0.0.1:7860  (hoặc: make demo)
 ```
-- **Báo cáo LaTeX (ACL):** `report/acl_latex/full_report.tex` là bản báo cáo cuối kỳ 1 tệp tự chứa (nhúng sẵn 21 khóa BibTeX qua `filecontents*`, dùng `acl.sty` và `acl_natbib.bst` đặt cạnh trong `report/acl_latex/`). Biên dịch bằng XeLaTeX + BibTeX: `cd report/acl_latex && xelatex full_report.tex && bibtex full_report && xelatex full_report.tex && xelatex full_report.tex`.
+- **Báo cáo LaTeX (ACL):** `report/acl_latex/full_report.tex` là bản báo cáo cuối kỳ 1 tệp tự chứa (nhúng sẵn 21 khóa BibTeX qua `filecontents*`, dùng `acl.sty` và `acl_natbib.bst` đặt cạnh trong `report/acl_latex/`). Biên dịch bằng XeLaTeX + BibTeX ra tệp nộp `Nhom16_DeTai07.pdf` (PDF nộp riêng, không lưu trên Git vì `.gitignore` chặn `report/acl_latex/*.pdf`): `cd report/acl_latex && xelatex -jobname=Nhom16_DeTai07 full_report.tex && bibtex Nhom16_DeTai07 && xelatex -jobname=Nhom16_DeTai07 full_report.tex && xelatex -jobname=Nhom16_DeTai07 full_report.tex`.
 - **Slide thuyết trình:** `report/slides/group_slides.tex` là slide Beamer tự chứa hoàn chỉnh của cả 3 thành viên (biên dịch bằng `pdflatex group_slides.tex` trong `report/slides/`), kèm bản trình diễn HTML (`group_presentation.html`, `presentation_script.html`).
 - **Tái tạo bảng kết quả chính bằng một lệnh** (không huấn luyện lại; cần dữ liệu đã xử lý ở Mục 5):
 ```bash
@@ -212,3 +215,6 @@ bash scripts/reproduce_main_table.sh                 # suy luận lại từ che
 bash scripts/reproduce_main_table.sh --no-inference  # chỉ chấm lại các tệp dự đoán đã lưu (vài giây, không cần GPU)
 ```
   Kịch bản nạp checkpoint BiLSTM-CRF và PhoBERT/XLM-R (nếu có trong `outputs/checkpoints/`), dựng lại dự đoán của Gemini từ bộ đệm phản hồi `outputs/llm_cache/` (không gọi API, không cần khóa), chấm mọi tệp bằng `src/common/metrics.py` và đối chiếu từng dòng với số trong báo cáo. Dòng nào thiếu checkpoint thì dùng tệp dự đoán đã lưu trong `outputs/predictions/`; cột "Nguồn" ghi rõ số đến từ đâu. Dự đoán sinh lại nằm trong `outputs/reproduce/`.
+
+## 8. Giấy phép
+Dự án phát hành theo giấy phép MIT — xem chi tiết tại [LICENSE](LICENSE).

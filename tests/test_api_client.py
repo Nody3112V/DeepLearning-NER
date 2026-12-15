@@ -1,6 +1,6 @@
 """Kiểm thử api_client.py bằng client Gemini GIẢ (không gọi mạng, không cần khóa API).
 Dùng các lớp lỗi và cấu hình THẬT của thư viện google-genai để kiểm tra việc ánh xạ.
-    python -m pytest tests/tests_api_client.py    (hoặc: python -m unittest tests.tests_api_client)
+    python -m pytest tests/test_api_client.py    (hoặc: python -m unittest tests.test_api_client)
 """
 import os
 import shutil

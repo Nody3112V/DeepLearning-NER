@@ -1,5 +1,5 @@
 """
-tests_process_vlsp.py - Bộ kiểm định chất lượng tiền xử lý tập dữ liệu VLSP 2016.
+test_process_vlsp.py - Bộ kiểm định chất lượng tiền xử lý tập dữ liệu VLSP 2016.
 
 Kiểm tra:
   1. sanitize_bio_sequence: sửa I- mồ côi đầu câu, sau O, sai loại, tiền tố lạ.

@@ -1,5 +1,5 @@
 """Kiểm thử schema.py.
-    python -m pytest tests/tests_schema.py        (hoặc: python -m unittest tests.tests_schema)
+    python -m pytest tests/test_schema.py        (hoặc: python -m unittest tests.test_schema)
 """
 import json
 import os
