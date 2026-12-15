@@ -1,5 +1,5 @@
 """
-tests_model.py - Bộ unit test toàn diện cho kiến trúc PretrainedNERModel (PhoBERT & XLM-R).
+test_model.py - Bộ unit test toàn diện cho kiến trúc PretrainedNERModel (PhoBERT & XLM-R).
 
 Kiểm tra:
   1. Khởi tạo mô hình & tương thích PhoBERT / XLM-R.

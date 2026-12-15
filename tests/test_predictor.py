@@ -1,5 +1,5 @@
 """
-tests_predictor.py - Bộ kiểm thử toàn diện cho src/models/pretrained/predictor.py.
+test_predictor.py - Bộ kiểm thử toàn diện cho src/models/pretrained/predictor.py.
 
 Kiểm chứng đầy đủ 9 nhóm kịch bản yêu cầu:
   1. Câu không có thực thể.

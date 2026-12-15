@@ -156,13 +156,13 @@ fi
 # ------------------------------------------------------------------------------
 echo "[6/6] Chạy kiểm thử đơn vị Nhánh 2 (7 bộ pytest) và xác minh báo cáo LaTeX..."
 "${PYTHON}" -m pytest \
-  tests/tests_pretrained_plm.py \
-  tests/tests_model.py \
-  tests/tests_subword_align.py \
-  tests/tests_trainer.py \
-  tests/tests_evaluate.py \
-  tests/tests_predictor.py \
-  tests/tests_attention_viz.py -v
+  tests/test_pretrained_plm.py \
+  tests/test_model.py \
+  tests/test_subword_align.py \
+  tests/test_trainer.py \
+  tests/test_evaluate.py \
+  tests/test_predictor.py \
+  tests/test_attention_viz.py -v
 "${PYTHON}" scripts/verify_latex_tv2.py
 
 echo "=============================================================================="

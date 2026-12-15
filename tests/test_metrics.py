@@ -1,5 +1,5 @@
 """Kiểm thử metrics.py bằng dữ liệu giả + đối chiếu seqeval (nếu có cài).
-    python -m pytest tests/tests_metrics.py       (hoặc: python -m unittest tests.tests_metrics)
+    python -m pytest tests/test_metrics.py       (hoặc: python -m unittest tests.test_metrics)
 """
 import random
 import unittest

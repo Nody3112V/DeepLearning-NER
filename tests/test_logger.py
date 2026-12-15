@@ -1,5 +1,5 @@
 """Kiểm thử logger.py (phần W&B/TensorBoard chỉ chạy khi đã cài thư viện).
-    python -m pytest tests/tests_logger.py        (hoặc: python -m unittest tests.tests_logger)
+    python -m pytest tests/test_logger.py        (hoặc: python -m unittest tests.test_logger)
 """
 import json
 import os

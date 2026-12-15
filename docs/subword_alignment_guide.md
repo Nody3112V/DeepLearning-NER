@@ -107,9 +107,9 @@ Idx Subword           Input ID  Word ID   Label ID  Label Tag
 
 ---
 
-### 6. Kết quả Kiểm thử Toàn diện (`tests_subword_align.py`)
+### 6. Kết quả Kiểm thử Toàn diện (`test_subword_align.py`)
 
-Tất cả 13 ca kiểm thử đơn vị độc lập đều **ĐẠT 100%** (`test_01`--`test_13`, xem `tests/tests_subword_align.py`):
+Tất cả 13 ca kiểm thử đơn vị độc lập đều **ĐẠT 100%** (`test_01`--`test_13`, xem `tests/test_subword_align.py`):
 1. `test_01_single_word_single_subword`: ĐẠT
 2. `test_02_single_word_multiple_subwords`: ĐẠT
 3. `test_03_special_tokens_receive_ignore_index`: ĐẠT

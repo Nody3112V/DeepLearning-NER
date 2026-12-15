@@ -1,5 +1,5 @@
 """
-tests_evaluate.py - Bộ unit test kiểm định quy trình đánh giá chính thức (src/models/pretrained/evaluate.py).
+test_evaluate.py - Bộ unit test kiểm định quy trình đánh giá chính thức (src/models/pretrained/evaluate.py).
 
 Kiểm tra:
   1. Kiểm định Evaluation Protocol: tệp test hợp lệ, số lượng mẫu, bộ nhãn, không trùng ID.

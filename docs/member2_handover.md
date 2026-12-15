@@ -58,14 +58,14 @@ scripts/
 └── verify_latex_tv2.py                         # Kiểm định cú pháp LaTeX & đối chiếu 144 số liệu JSON
 
 tests/
-├── tests_process_vlsp.py                       # Kiểm định tiền xử lý & phân chia VLSP 2016
-├── tests_subword_align.py                      # 11 unit tests căn chỉnh từ phụ
-├── tests_model.py                              # 10 unit tests kiến trúc, pooling & freezing
-├── tests_trainer.py                            # 10 unit tests trainer, LR, checkpoint
-├── tests_pretrained_plm.py                     # Integration test forward/backward/overfit
-├── tests_evaluate.py                           # 8 tests quy trình đánh giá & error handling
-├── tests_attention_viz.py                      # 8 tests trích xuất, tổng hợp & vẽ Attention
-└── tests_predictor.py                          # 12 tests PLMPredictor & predict() (CPU/GPU)
+├── test_process_vlsp.py                        # Kiểm định tiền xử lý & phân chia VLSP 2016
+├── test_subword_align.py                       # 11 unit tests căn chỉnh từ phụ
+├── test_model.py                               # 10 unit tests kiến trúc, pooling & freezing
+├── test_trainer.py                             # 10 unit tests trainer, LR, checkpoint
+├── test_pretrained_plm.py                      # Integration test forward/backward/overfit
+├── test_evaluate.py                            # 8 tests quy trình đánh giá & error handling
+├── test_attention_viz.py                       # 8 tests trích xuất, tổng hợp & vẽ Attention
+└── test_predictor.py                           # 12 tests PLMPredictor & predict() (CPU/GPU)
 
 examples/
 └── examples_predictor_demo.py                  # Ví dụ tích hợp nhanh PLMPredictor cho demo/app.py
@@ -104,7 +104,7 @@ python data/download_vlsp.py
 
 # Bước 2: Chuẩn hóa sang JSONL Word & Syllable + kiểm định toàn vẹn:
 python -m src.data_prep.process_vlsp
-python tests/tests_process_vlsp.py
+python tests/test_process_vlsp.py
 ```
 
 Đầu ra chuẩn hóa nằm tại:
