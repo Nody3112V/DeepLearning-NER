@@ -1,9 +1,9 @@
 \documentclass[aspectratio=169,10pt]{beamer}
 
 % ============================================================================
-% Phong cách LaTeX Beamer mặc định (không dùng \usetheme{...} khác)
-% Biên dịch trực tiếp bằng pdfLaTeX trên Overleaf — không cần ảnh ngoài
-% Đồng bộ 1-1 với 29 slide trong report/slides/group_presentation.html
+% Phong cách LaTeX Beamer tối giản chuẩn học thuật
+% Biên dịch trực tiếp bằng pdfLaTeX trên Overleaf (kèm thư mục figures/)
+% Đồng bộ thứ tự 29 slide nội dung + Slide 30 Kết thúc & Q&A
 % ============================================================================
 \usepackage[utf8]{inputenc}
 \usepackage[T5]{fontenc}
@@ -11,44 +11,115 @@
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{figures/}{../acl_latex/figures/}{./}}
 \usepackage{tikz}
 \usetikzlibrary{babel, arrows.meta, positioning, calc}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 
-% Giữ nguyên theme mặc định, bỏ thanh điều hướng rườm rà, hiện phần + số trang gọn
+% Bảng màu học thuật nhất quán
+\definecolor{BeamerBlue}{HTML}{1E3A7A}
+\definecolor{BeamerBlueLight}{HTML}{5C76B8}
+\definecolor{BeamerBluePale}{HTML}{EEF2FA}
+\definecolor{BeamerGreen}{HTML}{166534}
+\definecolor{BeamerGreenLight}{HTML}{4D9A6A}
+\definecolor{BeamerGreenPale}{HTML}{EDF7F0}
+\definecolor{BeamerRed}{HTML}{991B1B}
+\definecolor{BeamerRedLight}{HTML}{D46A6A}
+\definecolor{BeamerRedPale}{HTML}{FDF0F0}
+\definecolor{CodeBg}{HTML}{F4F5F7}
+\definecolor{InkDark}{HTML}{1F2937}
+\definecolor{InkGray}{HTML}{525C68}
+\definecolor{RuleGray}{HTML}{D8DEE9}
+
+% Giao diện Beamer tối giản chuẩn học thuật
 \setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=BeamerBlue}
+\setbeamercolor{normal text}{fg=InkDark, bg=white}
+
+% Tiêu đề frame sắc nét kèm đường kẻ nhấn mảnh
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamercolor{frametitle}{fg=BeamerBlue}
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.55em}%
+  \insertframetitle\par
+  \vspace*{0.22em}%
+  {\color{RuleGray}\hrule height 0.7pt}%
+  \vspace*{0.1em}%
+}
+
+% Chân trang gọn + thanh tiến độ mảnh phía trên footer (có khoảng thở 2pt)
+\setbeamerfont{footline}{size=\scriptsize}
 \setbeamertemplate{footline}{%
-  \hspace*{1.6em}\usebeamerfont{page number in head/foot}\textcolor{InkGray}{\insertsectionhead}%
-  \hfill\usebeamerfont{page number in head/foot}\usebeamercolor[fg]{page number in head/foot}%
-  \insertframenumber\,/\,\inserttotalframenumber\hspace*{1.4em}\vspace*{0.55em}%
+  \noindent\begin{tikzpicture}
+    \fill[RuleGray] (0,0) rectangle (\paperwidth,0.9pt);
+    \ifnum\inserttotalframenumber>0
+      \pgfmathsetmacro{\prog}{\insertframenumber/\inserttotalframenumber}
+      \fill[BeamerBlue] (0,0) rectangle ({\prog*\paperwidth},0.9pt);
+    \fi
+  \end{tikzpicture}\par\vspace{1.5pt}%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.75\paperwidth,ht=2.0ex,dp=0.9ex,leftskip=1.6em]{footline}%
+      \textcolor{InkGray}{\insertsectionhead}%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.0ex,dp=0.9ex,right,rightskip=1.4em]{footline}%
+      \textcolor{InkGray}{\insertframenumber\,/\,\inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
 }
 
-% Bảng màu đồng nhất với Beamer mặc định cho biểu đồ TikZ/PGFPlots
-\definecolor{BeamerBlue}{HTML}{262686}
-\definecolor{BeamerBlueLight}{HTML}{6A6AB8}
-\definecolor{BeamerBluePale}{HTML}{EEEEF8}
-\definecolor{BeamerGreen}{HTML}{006000}
-\definecolor{BeamerGreenLight}{HTML}{4D9A4D}
-\definecolor{BeamerGreenPale}{HTML}{EAF4EA}
-\definecolor{BeamerRed}{HTML}{B30000}
-\definecolor{BeamerRedLight}{HTML}{D96666}
-\definecolor{BeamerRedPale}{HTML}{F9EAEA}
-\definecolor{CodeBg}{HTML}{F5F5F5}
-\definecolor{InkGray}{HTML}{555555}
+% Hệ thống Block chuẩn Beamer: nền nhẹ, không bóng đổ, tiêu đề cân đối
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{block title}{size=\footnotesize, series=\bfseries}
+\setbeamerfont{block title example}{size=\footnotesize, series=\bfseries}
+\setbeamerfont{block title alerted}{size=\footnotesize, series=\bfseries}
+\setbeamercolor{block title}{fg=BeamerBlue, bg=BeamerBluePale}
+\setbeamercolor{block body}{fg=InkDark, bg=BeamerBluePale!45}
+\setbeamercolor{block title example}{fg=BeamerGreen, bg=BeamerGreenPale}
+\setbeamercolor{block body example}{fg=InkDark, bg=BeamerGreenPale!45}
+\setbeamercolor{block title alerted}{fg=BeamerRed, bg=BeamerRedPale}
+\setbeamercolor{block body alerted}{fg=InkDark, bg=BeamerRedPale!45}
 
+% Bullet gọn, sạch
+\setbeamertemplate{itemize item}{\scriptsize$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\tiny$\bullet$}
+
+% Khung mã lệnh với viền mảnh
 \newcommand{\codebox}[1]{%
-  \vspace{0.25em}\noindent\colorbox{CodeBg}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\ttfamily\scriptsize #1}%
-  }\vspace{0.15em}%
+  \vspace{0.22em}\noindent\fcolorbox{RuleGray}{CodeBg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\ttfamily\scriptsize #1}%
+  }\vspace{0.12em}%
 }
-\newcommand{\lbl}[1]{\textcolor{BeamerBlue}{#1}}
+\newcommand{\lbl}[1]{\textbf{\textcolor{BeamerBlue}{#1}}}
+
+% Macro slide chuyển phần thống nhất
+\newcommand{\sectionslide}[5]{%
+  \begin{frame}
+    \vfill
+    {\normalsize\bfseries\textcolor{BeamerBlueLight}{#1}}\\[0.35em]
+    {\LARGE\bfseries\textcolor{BeamerBlue}{#2}}\\[0.5em]
+    {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.8em]
+    {\normalsize\bfseries\textcolor{BeamerGreen}{#3}}\\[0.55em]
+    {\normalsize #4}\\[0.85em]
+    \begin{beamercolorbox}[sep=6pt,rounded=true,wd=\linewidth]{block body}
+      \footnotesize\textcolor{InkGray}{#5}
+    \end{beamercolorbox}
+    \vfill
+  \end{frame}
+}
 
 % Thông tin trang bìa (Slide 1)
-\title[NER Tiếng Việt]{Nhận dạng Thực thể có Tên Tiếng Việt}
+\title[NER Tiếng Việt]{\textbf{Nhận dạng Thực thể có Tên Tiếng Việt}}
 \subtitle{Đề tài 07 · Học sâu · Đối chiếu BiLSTM-CRF, Mô hình Tiền huấn luyện và LLM}
 \author[Nhóm Đề tài 07]{%
-  TV1: Nguyễn Quang Vinh (24022490) \and TV2: Tạ Duy Khánh (24022364) \and TV3: Nguyễn Thế Hiển (24022323)%
+  \scriptsize
+  \begin{tabular}{@{}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{}}
+    TV1: Nguyễn Quang Vinh (24022490) &
+    TV2: Tạ Duy Khánh (24022364) &
+    TV3: Nguyễn Thế Hiển (24022323)
+  \end{tabular}%
 }
 \institute[UET--VNU]{Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội}
 \date{Học kỳ 1, Năm học 2026--2027}
@@ -60,25 +131,25 @@
 % ============================================================================
 \begin{frame}[plain]
   \titlepage
-  \vspace{-0.8em}
+  \vspace{-0.6em}
   \begin{center}
     \begin{tikzpicture}[
       scale=0.86, transform shape,
-      box/.style={rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=4pt},
+      box/.style={rounded corners=2pt, align=center, font=\scriptsize, inner sep=4.5pt},
       arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.85pt}
     ]
-      \node[box, draw=black!50, fill=CodeBg, minimum width=2.9cm, minimum height=1.3cm] (ds) at (0,0)
-        {\textcolor{BeamerBlue}{2 Bộ dữ liệu chuẩn}\\[-1pt]\tiny PhoNER\_COVID19 (10 lớp)\\[-1pt]\tiny VLSP 2016 (4 lớp)};
+      \node[box, draw=RuleGray, fill=CodeBg, minimum width=3.1cm, minimum height=1.35cm] (ds) at (0,0)
+        {\textbf{\textcolor{BeamerBlue}{2 Bộ dữ liệu chuẩn}}\\[-1pt]\tiny PhoNER\_COVID19 (10 lớp)\\[-1pt]\tiny VLSP 2016 (4 lớp)};
 
-      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=5.3cm, minimum height=0.48cm] (b1) at (5.05,0.68)
-        {\textcolor{BeamerBlue}{Nhánh 1 (TV1): BiLSTM-CharLSTM-CRF · $<$170 MB VRAM}};
-      \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=5.3cm, minimum height=0.48cm] (b2) at (5.05,0)
-        {\textcolor{BeamerGreen}{Nhánh 2 (TV2): PhoBERT-base-v2 \& XLM-RoBERTa-base}};
-      \node[box, draw=BeamerRed, fill=BeamerRedPale, minimum width=5.3cm, minimum height=0.48cm] (b3) at (5.05,-0.68)
-        {\textcolor{BeamerRed}{Nhánh 3 (TV3): Gemini 3.1 Flash-Lite · Few-shot BM25}};
+      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=5.4cm, minimum height=0.48cm] (b1) at (5.35,0.72)
+        {\textbf{\textcolor{BeamerBlue}{Nhánh 1 (TV1):}} BiLSTM-CharLSTM-CRF · $<$170 MB VRAM};
+      \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=5.4cm, minimum height=0.48cm] (b2) at (5.35,0)
+        {\textbf{\textcolor{BeamerGreen}{Nhánh 2 (TV2):}} PhoBERT-base-v2 \& XLM-RoBERTa-base};
+      \node[box, draw=BeamerRed, fill=BeamerRedPale, minimum width=5.4cm, minimum height=0.48cm] (b3) at (5.35,-0.72)
+        {\textbf{\textcolor{BeamerRed}{Nhánh 3 (TV3):}} Gemini 3.1 Flash-Lite · Few-shot BM25};
 
-      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=3.2cm, minimum height=1.35cm] (ev) at (10.35,0)
-        {\textcolor{BeamerBlue}{Đánh giá \& Tích hợp}\\[-1pt]\tiny Exact F1 · Paired Bootstrap\\[-1pt]\tiny Oracle 99,44\% · Web Demo};
+      \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=3.2cm, minimum height=1.35cm] (ev) at (10.75,0)
+        {\textbf{\textcolor{BeamerBlue}{Đánh giá \& Tích hợp}}\\[-1pt]\tiny Exact F1 · Paired Bootstrap\\[-1pt]\tiny Oracle 99,44\% · Web Demo};
 
       \draw[arr] (ds.east) -- (b1.west);
       \draw[arr] (ds.east) -- (b2.west);
@@ -97,12 +168,12 @@
   \begin{center}
     \begin{tikzpicture}[
       scale=0.92, transform shape,
-      pbox/.style={rounded corners=1.5pt, minimum width=4.3cm, minimum height=0.95cm, align=center, text=white, font=\scriptsize},
+      pbox/.style={rounded corners=2pt, minimum width=4.4cm, minimum height=0.95cm, align=center, text=white, font=\scriptsize},
       arr/.style={-{Stealth[length=6pt]}, draw=BeamerBlue, line width=1pt}
     ]
-      \node[pbox, fill=BeamerBlue]  (p1) at (0,0)    {Phần 1 · Tổng quan \& BiLSTM-CRF\\[-1pt]\tiny Slide 3--11 · TV1 Nguyễn Quang Vinh};
-      \node[pbox, fill=BeamerGreen] (p2) at (5.05,0) {Phần 2 · PhoBERT \& XLM-RoBERTa\\[-1pt]\tiny Slide 12--19 · TV2 Tạ Duy Khánh};
-      \node[pbox, fill=BeamerRed]   (p3) at (10.1,0) {Phần 3 · LLM, Lỗi chéo \& Tổng kết\\[-1pt]\tiny Slide 20--29 · TV3 Nguyễn Thế Hiển};
+      \node[pbox, fill=BeamerBlue]  (p1) at (0,0)    {\textbf{Phần 1 · Tổng quan \& BiLSTM-CRF}\\[-1pt]\tiny Slide 3--11 · TV1 Nguyễn Quang Vinh};
+      \node[pbox, fill=BeamerGreen] (p2) at (5.15,0) {\textbf{Phần 2 · PhoBERT \& XLM-RoBERTa}\\[-1pt]\tiny Slide 12--19 · TV2 Tạ Duy Khánh};
+      \node[pbox, fill=BeamerRed]   (p3) at (10.3,0) {\textbf{Phần 3 · LLM, Lỗi chéo \& Tổng kết}\\[-1pt]\tiny Slide 20--30 · TV3 Nguyễn Thế Hiển};
       \draw[arr] (p1.east) -- (p2.west);
       \draw[arr] (p2.east) -- (p3.west);
     \end{tikzpicture}
@@ -110,7 +181,7 @@
 
   \vspace{0.15em}
   \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.312\textwidth}
       \begin{block}{TV1: Nguyễn Quang Vinh (24022490)}
         \scriptsize
         \begin{itemize}
@@ -122,7 +193,7 @@
         \end{itemize}
       \end{block}
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.312\textwidth}
       \begin{exampleblock}{TV2: Tạ Duy Khánh (24022364)}
         \scriptsize
         \begin{itemize}
@@ -134,7 +205,7 @@
         \end{itemize}
       \end{exampleblock}
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.312\textwidth}
       \begin{alertblock}{TV3: Nguyễn Thế Hiển (24022323)}
         \scriptsize
         \begin{itemize}
@@ -148,7 +219,7 @@
     \end{column}
   \end{columns}
 
-  \vspace{0.2em}
+  \vspace{0.18em}
   \begin{block}{Giao thức thực nghiệm thống nhất toàn nhóm}
     \scriptsize Cùng tập kiểm thử · Cùng sơ đồ BIO · Cùng hàm chấm \texttt{src/common/metrics.py} · Cùng Paired Bootstrap (1.000 lần, \texttt{seed=42}) · Cùng giao diện \texttt{predict()}.
   \end{block}
@@ -158,16 +229,11 @@
 % SLIDE 3: CHUYỂN PHẦN 1
 % ============================================================================
 \section{Phần 1 · TV1 Nguyễn Quang Vinh}
-\begin{frame}
-  \vfill
-  {\large\textcolor{BeamerBlue}{Phần 1}}\\[0.3em]
-  {\LARGE\textcolor{BeamerBlue}{Tổng quan dự án, Dữ liệu và BiLSTM-CharLSTM-CRF}}\\[0.45em]
-  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.7em]
-  {\normalsize\textcolor{BeamerGreen}{Phụ trách: TV1 --- Nguyễn Quang Vinh (24022490)}}\\[0.6em]
-  {\normalsize Bài toán NER tiếng Việt, 4 câu hỏi nghiên cứu, đặc thù ngôn ngữ, độ đo đánh giá, hai bộ dữ liệu chuẩn và kết quả nhánh BiLSTM-CharLSTM-CRF.}\\[0.75em]
-  {\footnotesize\textcolor{InkGray}{Bài toán \& RQ (4) · Thách thức (5) · Độ đo (6) · Dữ liệu (7) · 3 nhóm mô hình (8) · Kiến trúc \& Kết quả BiLSTM-CRF (9--11)}}
-  \vfill
-\end{frame}
+\sectionslide{Phần 1}
+  {Tổng quan dự án, Dữ liệu và BiLSTM-CharLSTM-CRF}
+  {Phụ trách: TV1 --- Nguyễn Quang Vinh (24022490)}
+  {Bài toán NER tiếng Việt, 4 câu hỏi nghiên cứu, đặc thù ngôn ngữ, độ đo đánh giá, hai bộ dữ liệu chuẩn và kết quả nhánh BiLSTM-CharLSTM-CRF.}
+  {Bài toán \& RQ (4) · Thách thức (5) · Độ đo (6) · Dữ liệu (7) · 3 nhóm mô hình (8) · Kiến trúc \& Kết quả BiLSTM-CRF (9--11)}
 
 % ============================================================================
 % SLIDE 4: BÀI TOÁN NER, BIO & 4 CÂU HỎI NGHIÊN CỨU
@@ -177,7 +243,7 @@
     \begin{center}
       \begin{tikzpicture}[
         scale=0.92, transform shape,
-        tok/.style={draw=black!30, fill=white, rounded corners=1pt, minimum height=0.72cm, inner xsep=4pt, align=center, font=\scriptsize},
+        tok/.style={draw=RuleGray, fill=white, rounded corners=1.5pt, minimum height=0.72cm, inner xsep=4pt, align=center, font=\scriptsize},
         entb/.style={tok, draw=BeamerBlue, fill=BeamerBluePale},
         entg/.style={tok, draw=BeamerGreen, fill=BeamerGreenPale},
         entr/.style={tok, draw=BeamerRed, fill=BeamerRedPale}
@@ -212,21 +278,21 @@
       \centering
       \begin{tikzpicture}[
         scale=0.82, transform shape,
-        b/.style={rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=3.5pt},
+        b/.style={rounded corners=2pt, align=center, font=\scriptsize, inner sep=3.5pt},
         arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.8pt}
       ]
-        \node[font=\scriptsize, BeamerBlue] at (0,3.25) {Thiết kế thực nghiệm 3 nhánh song song};
+        \node[font=\scriptsize\bfseries, BeamerBlue] at (0,3.25) {Thiết kế thực nghiệm 3 nhánh song song};
         \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=2.25cm, minimum height=0.95cm] (n1) at (-2.5,2.35)
-          {\textcolor{BeamerBlue}{Nhánh 1 (TV1)}\\[-1pt]\tiny BiLSTM-Char-CRF};
+          {\textbf{\textcolor{BeamerBlue}{Nhánh 1 (TV1)}}\\[-1pt]\tiny BiLSTM-Char-CRF};
         \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.25cm, minimum height=0.95cm] (n2) at (0,2.35)
-          {\textcolor{BeamerGreen}{Nhánh 2 (TV2)}\\[-1pt]\tiny PhoBERT \& XLM-R};
+          {\textbf{\textcolor{BeamerGreen}{Nhánh 2 (TV2)}}\\[-1pt]\tiny PhoBERT \& XLM-R};
         \node[b, draw=BeamerRed, fill=BeamerRedPale, minimum width=2.25cm, minimum height=0.95cm] (n3) at (2.5,2.35)
-          {\textcolor{BeamerRed}{Nhánh 3 (TV3)}\\[-1pt]\tiny Gemini Few-shot};
+          {\textbf{\textcolor{BeamerRed}{Nhánh 3 (TV3)}}\\[-1pt]\tiny Gemini Few-shot};
 
         \node[b, draw=BeamerBlue, fill=CodeBg, minimum width=6.6cm, minimum height=0.8cm] (ev) at (0,1.0)
-          {\textcolor{BeamerBlue}{Chuẩn đánh giá chung (\texttt{metrics.py} · Bootstrap)}\\[-1pt]\tiny Cùng Test IDs · Cùng Exact Entity-level Match};
+          {\textbf{\textcolor{BeamerBlue}{Chuẩn đánh giá chung (\texttt{metrics.py} · Bootstrap)}}\\[-1pt]\tiny Cùng Test IDs · Cùng Exact Entity-level Match};
         \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=5.6cm, minimum height=0.62cm] (dm) at (0,-0.15)
-          {\textcolor{BeamerGreen}{Phân tích lỗi chéo · Oracle · Web Demo}};
+          {\textbf{\textcolor{BeamerGreen}{Phân tích lỗi chéo · Oracle · Web Demo}}};
 
         \draw[arr] (n1.south) -- ($(ev.north)+(-1.4,0)$);
         \draw[arr] (n2.south) -- (ev.north);
@@ -246,27 +312,27 @@
       \begin{alertblock}{1. Ranh giới từ không trùng khoảng trắng}
         \centering
         \begin{tikzpicture}[scale=0.82, transform shape, font=\tiny]
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, inner sep=3pt] (a) at (0,0.68) {chi hội bảo trợ};
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, inner sep=3pt, right=0.12cm of a] (b) {bệnh nhân nghèo};
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, inner sep=3pt, right=0.12cm of b] (c) {Thiện Nhân};
-          \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, inner sep=3pt, minimum width=6.1cm] at (2.15,0)
-            {\textcolor{BeamerGreen}{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân [ORG]}};
-        \end{tikzpicture}\\[2pt]
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, inner sep=3pt] (a) at (0,0.68) {chi hội bảo trợ};
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, inner sep=3pt, right=0.12cm of a] (b) {bệnh nhân nghèo};
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, inner sep=3pt, right=0.12cm of b] (c) {Thiện Nhân};
+          \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, inner sep=3pt, minimum width=6.1cm] at (2.15,0)
+            {\textbf{\textcolor{BeamerGreen}{chi\_hội bảo\_trợ bệnh\_nhân nghèo Thiện\_Nhân [ORG]}}};
+        \end{tikzpicture}\\[3pt]
         \raggedright\scriptsize Khoảng trắng ngăn âm tiết, không ngăn từ ghép; tách sai dễ lệch biên thực thể.
       \end{alertblock}
-      \vspace{0.15em}
+      \vspace{0.18em}
       \begin{block}{3. Nhập nhằng ngữ cảnh (\texttt{ORG} $\leftrightarrow$ \texttt{LOC})}
         \centering
         \begin{tikzpicture}[scale=0.82, transform shape, font=\tiny, arr/.style={-{Stealth[length=4pt]}, line width=0.7pt}]
-          \node[draw=BeamerBlue, fill=white, rounded corners=1pt, align=center, inner sep=3pt] (h) at (0,0)
+          \node[draw=BeamerBlue, fill=white, rounded corners=1.5pt, align=center, inner sep=3pt] (h) at (0,0)
             {\textcolor{BeamerBlue}{Bệnh\_viện}\\[-1pt]\textcolor{BeamerBlue}{Bệnh nhiệt\_đới}};
-          \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, inner sep=3pt] (l) at (3.6,0.34)
+          \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, inner sep=3pt] (l) at (3.6,0.34)
             {\textcolor{BeamerGreen}{``điều trị tại...'' $\to$ LOC (193 lần)}};
-          \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1pt, inner sep=3pt] (o) at (3.6,-0.34)
+          \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1.5pt, inner sep=3pt] (o) at (3.6,-0.34)
             {\textcolor{BeamerRed}{``...thông báo'' $\to$ ORG (41 lần)}};
           \draw[arr, BeamerGreen] (h.east) -- (l.west);
           \draw[arr, BeamerRed]   (h.east) -- (o.west);
-        \end{tikzpicture}\\[2pt]
+        \end{tikzpicture}\\[3pt]
         \raggedright\scriptsize Cùng cụm bề mặt đổi nhãn theo động từ ngữ cảnh đi kèm.
       \end{block}
     \end{column}
@@ -274,16 +340,16 @@
       \begin{alertblock}{2. Thực thể ngoài từ điển (OOV) dày đặc}
         \centering
         \begin{tikzpicture}[scale=0.82, transform shape, font=\tiny]
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, align=center, minimum width=2.0cm, inner sep=3pt] (o1) at (0,0)
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, align=center, minimum width=2.0cm, inner sep=3pt] (o1) at (0,0)
             {Kim Ju Deok\\[-1pt]\textcolor{BeamerRed}{Tên ngoại (NAME)}};
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, align=center, minimum width=2.1cm, inner sep=3pt, right=0.14cm of o1] (o2)
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, align=center, minimum width=2.1cm, inner sep=3pt, right=0.14cm of o1] (o2)
             {47B - 023.15\\[-1pt]\textcolor{BeamerRed}{Biển số (TRN)}};
-          \node[draw=BeamerRed, fill=white, rounded corners=1pt, align=center, minimum width=2.0cm, inner sep=3pt, right=0.14cm of o2] (o3)
+          \node[draw=BeamerRed, fill=white, rounded corners=1.5pt, align=center, minimum width=2.0cm, inner sep=3pt, right=0.14cm of o2] (o3)
             {BN448 · VN0054\\[-1pt]\textcolor{BeamerRed}{Mã BN / chuyến bay}};
         \end{tikzpicture}\\[3pt]
         \raggedright\scriptsize Từ vựng cố định không bao phủ hết mã số, biển số và tên riêng mới phát sinh.
       \end{alertblock}
-      \vspace{0.15em}
+      \vspace{0.18em}
       \begin{block}{4. Lệch nhãn \texttt{O} nặng và lớp hiếm}
         \centering
         \begin{tikzpicture}[scale=0.85, transform shape, font=\tiny]
@@ -296,7 +362,7 @@
           \fill[BeamerRed]     (4.35,-0.25) rectangle (5.8,0.09);
           \node at (2.22,-0.08) {O: 74,17\%};
           \node[white] at (5.08,-0.08) {25,8\%};
-        \end{tikzpicture}\\[2pt]
+        \end{tikzpicture}\\[3pt]
         \raggedright\scriptsize Lệch nhãn mạnh khiến Accuracy từng token vô nghĩa; lớp \texttt{JOB}, \texttt{MISC} rất ít mẫu.
       \end{block}
     \end{column}
@@ -311,14 +377,14 @@
     \begin{center}
       \begin{tikzpicture}[scale=0.86, transform shape, font=\scriptsize]
         \node[anchor=east, BeamerBlue] at (-0.1,0.65) {Đáp án vàng:};
-        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, minimum width=3.2cm, minimum height=0.52cm] at (1.7,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
-        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, minimum width=3.2cm, minimum height=0.52cm] at (5.6,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
-        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, minimum width=3.2cm, minimum height=0.52cm] at (9.5,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
+        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, minimum width=3.2cm, minimum height=0.52cm] at (1.7,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
+        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, minimum width=3.2cm, minimum height=0.52cm] at (5.6,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
+        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, minimum width=3.2cm, minimum height=0.52cm] at (9.5,0.65) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
 
         \node[anchor=east, InkGray] at (-0.1,0) {Dự đoán:};
-        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1pt, minimum width=3.2cm, minimum height=0.52cm] at (1.7,0) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
-        \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1pt, minimum width=2.2cm, minimum height=0.52cm] at (6.1,0) {\textcolor{BeamerRed}{[Đà\_Nẵng] LOC}};
-        \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1pt, minimum width=3.2cm, minimum height=0.52cm] at (9.5,0) {\textcolor{BeamerRed}{[Bệnh\_viện Đà\_Nẵng] ORG}};
+        \node[draw=BeamerGreen, fill=BeamerGreenPale, rounded corners=1.5pt, minimum width=3.2cm, minimum height=0.52cm] at (1.7,0) {\textcolor{BeamerGreen}{[Bệnh\_viện Đà\_Nẵng] LOC}};
+        \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1.5pt, minimum width=2.2cm, minimum height=0.52cm] at (6.1,0) {\textcolor{BeamerRed}{[Đà\_Nẵng] LOC}};
+        \node[draw=BeamerRed, fill=BeamerRedPale, rounded corners=1.5pt, minimum width=3.2cm, minimum height=0.52cm] at (9.5,0) {\textcolor{BeamerRed}{[Bệnh\_viện Đà\_Nẵng] ORG}};
 
         \node[BeamerGreen, font=\tiny] at (1.7,-0.48) {Khớp biên + nhãn $\to$ +1 TP};
         \node[BeamerRed, font=\tiny]   at (5.6,-0.48) {Lệch biên 1 từ $\to$ 1 FP + 1 FN};
@@ -372,56 +438,67 @@
 % ============================================================================
 \begin{frame}{Dữ liệu và quy trình tiền xử lý thống nhất}
   \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.35\textwidth}
+    \begin{column}{0.36\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=2pt, bar width=7pt, width=\linewidth, height=3.25cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) Quy mô số câu}},
+          ybar=2.5pt, bar width=6.5pt, width=\linewidth, height=3.35cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(a) Quy mô số câu}},
           title style={yshift=-4pt},
-          symbolic x coords={Train,Dev,Test}, xtick=data,
-          ymin=0, ymax=16000, ytick={0,5000,10000,15000}, yticklabels={0,5k,10k,15k},
+          symbolic x coords={Train,Dev,Test}, xtick=data, enlarge x limits=0.28,
+          ymin=0, ymax=17500, scaled y ticks=false,
+          ytick={0,5000,10000,15000}, yticklabels={0,5k,10k,15k},
           tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny},
-          legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+          nodes near coords, point meta=explicit symbolic,
+          every node near coord/.append style={font=\tiny, yshift=1pt},
+          legend style={at={(0.5,-0.26)}, anchor=north, legend columns=2, draw=none, font=\tiny}
         ]
-          \addplot[fill=BeamerBlue, draw=none] coordinates {(Train,13486) (Dev,1500) (Test,1872)};
-          \addplot[fill=BeamerGreen, draw=none] coordinates {(Train,5027) (Dev,2000) (Test,3000)};
+          \addplot[fill=BeamerBlue, draw=none] coordinates {
+            (Train,13486) [13.5k] (Dev,1500) [1.5k] (Test,1872) [1.9k]
+          };
+          \addplot[fill=BeamerGreen, draw=none] coordinates {
+            (Train,5027) [5.0k] (Dev,2000) [2.0k] (Test,3000) [3.0k]
+          };
           \legend{VLSP 2016, PhoNER}
         \end{axis}
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.31\textwidth}
+    \begin{column}{0.30\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar, bar width=18pt, width=\linewidth, height=3.25cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) Thực thể tập Test}},
+          ybar, bar width=18pt, width=\linewidth, height=3.35cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) Thực thể tập Test}},
           title style={yshift=-4pt},
-          symbolic x coords={VLSP,PhoNER}, xtick=data, enlarge x limits=0.45,
-          ymin=0, ymax=14500, ytick={0,5000,10000}, yticklabels={0,5k,10k},
+          symbolic x coords={VLSP,PhoNER}, xtick={VLSP,PhoNER}, enlarge x limits=0.5,
+          ymin=0, ymax=14800, scaled y ticks=false,
+          ytick={0,5000,10000}, yticklabels={0,5k,10k},
           tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny}
+          nodes near coords, point meta=explicit symbolic,
+          every node near coord/.append style={font=\tiny, yshift=1pt}
         ]
-          \addplot[fill=BeamerBlue, draw=none] coordinates {(VLSP,1804)};
-          \addplot[fill=BeamerGreen, draw=none] coordinates {(PhoNER,11735)};
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(VLSP,1804) [1,804]};
+          \addplot[fill=BeamerGreen, draw=none, bar shift=0pt] coordinates {(PhoNER,11735) [11,735]};
         \end{axis}
-        \node[font=\tiny, InkGray] at (1.55,-0.55) {0,96 vs. 3,91 thực thể/câu};
+        \node[font=\tiny, InkGray] at (1.55,-0.58) {0,96 vs. 3,91 thực thể/câu};
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.32\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          xbar stacked, bar width=11pt, width=\linewidth, height=3.25cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(c) Tỷ lệ nhãn O (\%)}},
+          xbar stacked, bar width=11pt, width=\linewidth, height=3.35cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(c) Tỷ lệ nhãn O (\%)}},
           title style={yshift=-4pt},
           symbolic y coords={PhoNER,VLSP}, ytick=data, enlarge y limits=0.45,
           xmin=0, xmax=100, xtick={0,50,100}, tick label style={font=\tiny},
           axis lines*=left,
-          legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+          legend style={at={(0.5,-0.26)}, anchor=north, legend columns=2, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlue!25, draw=none] coordinates {(93.33,VLSP) (74.17,PhoNER)};
           \addplot[fill=BeamerRed, draw=none] coordinates {(6.67,VLSP) (25.83,PhoNER)};
+          \node[font=\tiny, InkDark] at (axis cs:46,VLSP) {93.3\%};
+          \node[font=\tiny, InkDark] at (axis cs:37,PhoNER) {74.2\%};
+          \node[font=\tiny, white]   at (axis cs:87,PhoNER) {25.8\%};
           \legend{Nhãn O, Thực thể B/I}
         \end{axis}
       \end{tikzpicture}
@@ -461,32 +538,35 @@
     \begin{column}{0.46\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar, bar width=15pt, width=\linewidth, height=3.45cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) Đỉnh bộ nhớ GPU khi huấn luyện (GB)}},
-          title style={yshift=-4pt},
-          symbolic x coords={BiLSTM,PhoBERT,XLM-R,Gemini}, xtick=data, enlarge x limits=0.2,
-          ymin=0, ymax=12.4, ylabel={\scriptsize GB VRAM},
+          ybar, bar width=15pt, width=\linewidth, height=3.25cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(a) Đỉnh bộ nhớ GPU khi huấn luyện (GiB)}},
+          title style={yshift=-2pt},
+          symbolic x coords={BiLSTM,PhoBERT,XLM-R,Gemini}, xtick=data, enlarge x limits=0.22,
+          ymin=0, ymax=12.6, ylabel={\scriptsize GiB VRAM},
           tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny}
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2}
         ]
           \draw[dashed, BeamerRed, line width=0.8pt] (axis cs:BiLSTM,8.0) -- (axis cs:Gemini,8.0);
-          \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,0.17) (PhoBERT,5.77) (XLM-R,10.13) (Gemini,0.0)};
+          \node[anchor=south west, font=\tiny, BeamerRed] at (axis cs:BiLSTM,8.2) {Ngưỡng 8 GiB};
+          \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,0.17) (PhoBERT,5.77) (XLM-R,10.13) (Gemini,0.00)};
         \end{axis}
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.52\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=1.5pt, bar width=8pt, width=\linewidth, height=3.45cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) Độ chính xác trên PhoNER\_COVID19 (\%)}},
-          title style={yshift=-4pt},
-          symbolic x coords={BiLSTM,PhoBERT,XLM-R,Gemini*}, xtick=data, enlarge x limits=0.2,
-          ymin=84, ymax=98.2, ylabel={\scriptsize F1 (\%)},
+          ybar=2.5pt, bar width=8pt, width=\linewidth, height=3.25cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) Độ chính xác trên PhoNER\_COVID19 (\%)}},
+          title style={yshift=10pt},
+          symbolic x coords={BiLSTM,PhoBERT,XLM-R,Gemini*}, xtick=data, enlarge x limits=0.22,
+          ymin=84, ymax=98.5, ylabel={\scriptsize F1 (\%)},
           tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny},
-          legend style={at={(0.5,0.99)}, anchor=north, legend columns=2, draw=none, font=\tiny}
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
+          legend style={at={(0.5,1.01)}, anchor=south, legend columns=2, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,93.07) (PhoBERT,93.81) (XLM-R,94.11) (Gemini*,92.73)};
           \addplot[fill=BeamerGreenLight, draw=none] coordinates {(BiLSTM,89.70) (PhoBERT,89.05) (XLM-R,91.45) (Gemini*,90.45)};
@@ -496,19 +576,21 @@
     \end{column}
   \end{columns}
 
-  \vspace{-0.1em}
+  \vspace{-0.15em}
   \scriptsize
-  \renewcommand{\arraystretch}{1.15}
+  \renewcommand{\arraystretch}{1.12}
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}p{0.20\textwidth}p{0.37\textwidth}p{0.38\textwidth}@{}}
+  \begin{tabular}{@{}p{0.21\textwidth}p{0.365\textwidth}p{0.375\textwidth}@{}}
     \toprule
     \textbf{\textcolor{BeamerBlue}{Nhóm mô hình}} & \textbf{\textcolor{BeamerBlue}{Ưu điểm nổi bật}} & \textbf{\textcolor{BeamerBlue}{Hạn chế chính}} \\
     \midrule
     BiLSTM-Char-CRF (TV1) & Cực nhẹ ($<$170 MB VRAM), chạy nhanh, Viterbi ràng buộc BIO 0 lỗi chuyển tiếp. & Thiếu tri thức tiền huấn luyện nên dễ bỏ sót thực thể dài, lớp \texttt{JOB} và tên OOV. \\
-    PhoBERT \& XLM-R (TV2) & Độ chính xác cao nhất 2 tập dữ liệu, hiểu ngữ cảnh sâu và tên riêng phức tạp. & Tốn VRAM (4,5--10,3 GB), cần căn chỉnh từ phụ; lớp Softmax chưa có CRF. \\
+    PhoBERT \& XLM-R (TV2) & Độ chính xác cao nhất 2 tập dữ liệu, hiểu ngữ cảnh sâu và tên riêng phức tạp. & Tốn VRAM (4,0--10,3 GiB), cần căn chỉnh từ phụ; lớp Softmax chưa có CRF. \\
     Gemini Few-shot (TV3) & Không cần GPU và tập huấn luyện lớn; linh hoạt đổi nhãn ngay trong câu lệnh. & Trễ 1,7--2,5 giây/câu, phụ thuộc API và dễ gán thừa hoặc lệch biên quy ước. \\
     \bottomrule
   \end{tabular}
+  \vspace{0.15em}
+  {\tiny\textcolor{InkGray}{*Gemini: đánh giá trên tập con 100 câu PhoNER\_COVID19 (cấu hình 10-shot BM25); các mô hình còn lại đo trên toàn bộ 3.000 câu kiểm thử.}}
 \end{frame}
 
 % ============================================================================
@@ -520,21 +602,21 @@
       \centering
       \begin{tikzpicture}[
         scale=0.82, transform shape,
-        box/.style={draw=BeamerBlue, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=4pt},
+        box/.style={draw=BeamerBlue, rounded corners=2pt, align=center, font=\scriptsize, inner sep=4pt},
         arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.8pt}
       ]
         \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=3.8cm, minimum height=0.92cm] (we) at (-2.1,0)
-          {\textcolor{BeamerGreen}{Word Embedding (100d)}\\[-1pt]\tiny Giữ phân biệt hoa/thường};
+          {\textbf{\textcolor{BeamerGreen}{Word Embedding (100d)}}\\[-1pt]\tiny Giữ phân biệt hoa/thường};
         \node[box, fill=BeamerBluePale, minimum width=3.8cm, minimum height=0.92cm] (ce) at (2.1,0)
-          {\textcolor{BeamerBlue}{Char-BiLSTM ($d_c=100$)}\\[-1pt]\tiny Hình thái ký tự, chữ số OOV};
+          {\textbf{\textcolor{BeamerBlue}{Char-BiLSTM ($d_c=100$)}}\\[-1pt]\tiny Hình thái ký tự, chữ số OOV};
 
-        \node[box, draw=black!50, fill=white, minimum width=6.4cm, minimum height=0.56cm] (cat) at (0,1.18)
+        \node[box, draw=RuleGray, fill=white, minimum width=6.4cm, minimum height=0.56cm] (cat) at (0,1.18)
           {Ghép $[e_{\text{word}}; e_{\text{char}}]$ (200d) $\to$ Dropout ($0{,}5$)};
         \draw[arr] (we.north) -- ($(cat.south)+(-1.1,0)$);
         \draw[arr] (ce.north) -- ($(cat.south)+(1.1,0)$);
 
         \node[box, fill=BeamerBluePale, line width=0.9pt, minimum width=8.0cm, minimum height=0.92cm] (bilstm) at (0,2.4)
-          {\textcolor{BeamerBlue}{BiLSTM hai chiều (256 chiều ẩn = 128 xuôi + 128 ngược)}\\[-1pt]\tiny Mã hóa ngữ cảnh hai phía với \texttt{pack\_padded\_sequence}};
+          {\textbf{\textcolor{BeamerBlue}{BiLSTM hai chiều (256 chiều ẩn = 128 xuôi + 128 ngược)}}\\[-1pt]\tiny Mã hóa ngữ cảnh hai phía với \texttt{pack\_padded\_sequence}};
         \draw[arr] (cat.north) -- (bilstm.south);
 
         \node[box, fill=CodeBg, minimum width=7.2cm, minimum height=0.58cm] (lin) at (0,3.52)
@@ -542,12 +624,12 @@
         \draw[arr] (bilstm.north) -- (lin.south);
 
         \node[box, draw=BeamerRed, fill=BeamerRedPale, line width=0.9pt, minimum width=8.0cm, minimum height=0.92cm] (crf) at (0,4.68)
-          {\textcolor{BeamerRed}{Tầng giải mã Linear-chain CRF (\texttt{crf.py})}\\[-1pt]\tiny Ma trận chuyển tiếp $A$ · Forward Log-Sum-Exp · Viterbi ràng buộc BIO};
+          {\textbf{\textcolor{BeamerRed}{Tầng giải mã Linear-chain CRF (\texttt{crf.py})}}\\[-1pt]\tiny Ma trận chuyển tiếp $A$ · Forward Log-Sum-Exp · Viterbi ràng buộc BIO};
         \draw[arr] (lin.north) -- (crf.south);
 
-        \node[box, draw=black!45, fill=CodeBg, minimum width=1.65cm, minimum height=0.52cm] (o1) at (-3.15,5.82) {\texttt{O}};
+        \node[box, draw=RuleGray, fill=CodeBg, minimum width=1.65cm, minimum height=0.52cm] (o1) at (-3.15,5.82) {\texttt{O}};
         \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.05cm, minimum height=0.52cm] (o2) at (-1.05,5.82) {\textcolor{BeamerGreen}{\texttt{B-PATIENT\_ID}}};
-        \node[box, draw=black!45, fill=CodeBg, minimum width=1.5cm, minimum height=0.52cm] (o3) at (0.98,5.82) {\texttt{O}};
+        \node[box, draw=RuleGray, fill=CodeBg, minimum width=1.5cm, minimum height=0.52cm] (o3) at (0.98,5.82) {\texttt{O}};
         \node[box, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.0cm, minimum height=0.52cm] (o4) at (3.0,5.82) {\textcolor{BeamerGreen}{\texttt{B-LOCATION}}};
         \foreach \x in {o1,o2,o3,o4} {\draw[arr] (\x.south |- crf.north) -- (\x.south);}
 
@@ -579,8 +661,8 @@
   \begin{center}
     \begin{tikzpicture}
       \begin{axis}[
-        xbar=1.5pt, bar width=5pt, width=0.66\textwidth, height=4.0cm,
-        xmin=78, xmax=96.8,
+        xbar=1.2pt, bar width=4.2pt, width=0.68\textwidth, height=4.35cm,
+        xmin=78, xmax=97.5, enlarge y limits=0.10,
         xlabel={\scriptsize Điểm F1 trên tập kiểm thử PhoNER\_COVID19 mức từ (\%, \texttt{seed=42})},
         symbolic y coords={
           {BiLSTM thuần},
@@ -593,8 +675,9 @@
         },
         ytick=data, tick label style={font=\scriptsize},
         xmajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-        nodes near coords, every node near coord/.append style={font=\tiny},
-        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
+        nodes near coords,
+        every node near coord/.append style={font=\tiny, anchor=west, xshift=1pt, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
+        legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
       ]
         \addplot[fill=BeamerBlue, draw=none] coordinates {
           (88.13,{BiLSTM thuần}) (90.59,{BiLSTM + CRF}) (90.68,{BiLSTM + Char-CNN (50d)})
@@ -610,7 +693,7 @@
       \end{axis}
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.15em}
+  \vspace{-0.2em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.32\textwidth}
       \begin{block}{Char-LSTM \& CRF bổ trợ}
@@ -642,7 +725,8 @@
         symbolic x coords={VLSP 2016 (tách vàng), PhoNER\_COVID19 (tách tự động)},
         xtick=data, enlarge x limits=0.38, tick label style={font=\scriptsize},
         ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-        nodes near coords, every node near coord/.append style={font=\scriptsize},
+        nodes near coords,
+        every node near coord/.append style={font=\scriptsize, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
         legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
       ]
         \addplot[fill=BeamerBlue, draw=none] coordinates {(VLSP 2016 (tách vàng),91.82) (PhoNER\_COVID19 (tách tự động),93.01)};
@@ -680,16 +764,11 @@
 % SLIDE 12: CHUYỂN PHẦN 2
 % ============================================================================
 \section{Phần 2 · TV2 Tạ Duy Khánh}
-\begin{frame}
-  \vfill
-  {\large\textcolor{BeamerBlue}{Phần 2}}\\[0.3em]
-  {\LARGE\textcolor{BeamerBlue}{Mô hình Ngôn ngữ Tiền huấn luyện: PhoBERT và XLM-RoBERTa}}\\[0.45em]
-  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.7em]
-  {\normalsize\textcolor{BeamerGreen}{Phụ trách: TV2 --- Tạ Duy Khánh (24022364)}}\\[0.6em]
-  {\normalsize Tinh chỉnh Transformer tiền huấn luyện để khắc phục tình trạng bỏ sót thực thể hiếm, đối chứng $2\times 2$ mức từ--âm tiết bằng Paired Bootstrap, phân tích lỗi và bản đồ chú ý.}\\[0.75em]
-  {\footnotesize\textcolor{InkGray}{Kiến trúc \& -100 (13) · Cắt bỏ VLSP (14) · Bootstrap 2×2 (15) · 14 lớp thực thể (16) · Pareto GPU (17) · Lỗi thực tế (18) · Attention Map (19)}}
-  \vfill
-\end{frame}
+\sectionslide{Phần 2}
+  {Mô hình Ngôn ngữ Tiền huấn luyện: PhoBERT và XLM-RoBERTa}
+  {Phụ trách: TV2 --- Tạ Duy Khánh (24022364)}
+  {Tinh chỉnh Transformer tiền huấn luyện để khắc phục tình trạng bỏ sót thực thể hiếm, đối chứng $2\times 2$ mức từ--âm tiết bằng Paired Bootstrap, phân tích lỗi và bản đồ chú ý.}
+  {Kiến trúc \& -100 (13) · Cắt bỏ VLSP (14) · Bootstrap 2×2 (15) · 14 lớp thực thể (16) · Pareto GPU (17) · Lỗi thực tế (18) · Attention Map (19)}
 
 % ============================================================================
 % SLIDE 13: KIẾN TRÚC NHÁNH 2, CĂN CHỈNH TỪ PHỤ -100 & CONCAT_4
@@ -698,39 +777,39 @@
   \begin{center}
     \begin{tikzpicture}[
       scale=0.77, transform shape,
-      b/.style={rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=3pt},
+      b/.style={rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt},
       arr/.style={-{Stealth[length=4.5pt]}, draw=BeamerBlue, line width=0.8pt}
     ]
       % Panel (a): Subword alignment
-      \draw[black!25, rounded corners=2pt] (-0.2,-0.3) rectangle (8.7,3.35);
-      \node[font=\scriptsize, BeamerBlue] at (4.25,3.05) {(a) Căn chỉnh từ phụ với nhãn bỏ qua \texttt{-100}};
+      \draw[RuleGray, rounded corners=2pt] (-0.2,-0.3) rectangle (8.7,3.35);
+      \node[font=\scriptsize\bfseries, BeamerBlue] at (4.25,3.05) {(a) Căn chỉnh từ phụ với nhãn bỏ qua \texttt{-100}};
 
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=1.9cm] (w1) at (2.2,2.3) {\textcolor{BeamerGreen}{Bệnh\_viện}};
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.5cm] (w2) at (4.65,2.3) {\textcolor{BeamerGreen}{Đà\_Nẵng}};
-      \node[b, draw=black!45, fill=CodeBg, minimum width=1.65cm] (w3) at (7.0,2.3) {tiếp\_nhận};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=1.65cm] (w3) at (7.0,2.3) {tiếp\_nhận};
 
-      \node[b, draw=black!35, fill=CodeBg, minimum width=0.65cm] (s0) at (0.65,1.2) {\tiny\texttt{<s>}};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=0.65cm] (s0) at (0.65,1.2) {\tiny\texttt{<s>}};
       \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=1.9cm] (s1) at (2.2,1.2) {\textcolor{BeamerBlue}{\tiny\texttt{Bệnh\_viện}}};
       \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=1.2cm] (s2) at (4.0,1.2) {\textcolor{BeamerBlue}{\tiny\texttt{Đà\_@@}}};
       \node[b, draw=BeamerRed, fill=BeamerRedPale, minimum width=1.2cm] (s3) at (5.35,1.2) {\textcolor{BeamerRed}{\tiny\texttt{Nẵng}}};
       \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=1.65cm] (s4) at (7.0,1.2) {\textcolor{BeamerBlue}{\tiny\texttt{tiếp\_nhận}}};
-      \node[b, draw=black!35, fill=CodeBg, minimum width=0.65cm] (s5) at (8.22,1.2) {\tiny\texttt{</s>}};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=0.65cm] (s5) at (8.22,1.2) {\tiny\texttt{</s>}};
 
       \draw[arr] (w1.south) -- (s1.north);
       \draw[arr] ($(w2.south)+(-0.4,0)$) -- (s2.north);
       \draw[arr, BeamerRed, dashed] ($(w2.south)+(0.4,0)$) -- (s3.north);
       \draw[arr] (w3.south) -- (s4.north);
 
-      \node[b, draw=black!25, fill=CodeBg, minimum width=0.65cm] at (0.65,0.3) {\tiny\texttt{-100}};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=0.65cm] at (0.65,0.3) {\tiny\texttt{-100}};
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=1.9cm] at (2.2,0.3) {\textcolor{BeamerGreen}{\tiny\texttt{B-LOC}}};
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=1.2cm] at (4.0,0.3) {\textcolor{BeamerGreen}{\tiny\texttt{I-LOC}}};
       \node[b, draw=BeamerRed, fill=BeamerRedPale, minimum width=1.2cm] at (5.35,0.3) {\textcolor{BeamerRed}{\tiny\texttt{-100}}};
-      \node[b, draw=black!40, fill=CodeBg, minimum width=1.65cm] at (7.0,0.3) {\tiny\texttt{O}};
-      \node[b, draw=black!25, fill=CodeBg, minimum width=0.65cm] at (8.22,0.3) {\tiny\texttt{-100}};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=1.65cm] at (7.0,0.3) {\tiny\texttt{O}};
+      \node[b, draw=RuleGray, fill=CodeBg, minimum width=0.65cm] at (8.22,0.3) {\tiny\texttt{-100}};
 
       % Panel (b): concat_4
-      \draw[black!25, rounded corners=2pt] (9.1,-0.3) rectangle (16.5,3.35);
-      \node[font=\scriptsize, BeamerBlue] at (12.8,3.05) {(b) Gộp 4 tầng cuối (\texttt{concat\_4} · 3.072d)};
+      \draw[RuleGray, rounded corners=2pt] (9.1,-0.3) rectangle (16.5,3.35);
+      \node[font=\scriptsize\bfseries, BeamerBlue] at (12.8,3.05) {(b) Gộp 4 tầng cuối (\texttt{concat\_4} · 3.072d)};
 
       \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=1.4cm] (l9)  at (10.1,2.3) {\tiny L9 (768)};
       \node[b, draw=BeamerBlue, fill=BeamerBluePale, minimum width=1.4cm] (l10) at (11.9,2.3) {\tiny L10 (768)};
@@ -738,7 +817,7 @@
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=1.4cm] (l12) at (15.5,2.3) {\textcolor{BeamerGreen}{\tiny L12 (768)}};
 
       \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=5.6cm] (cc) at (12.8,1.2)
-        {\textcolor{BeamerGreen}{Concat $[h_9; h_{10}; h_{11}; h_{12}] \to 3.072$ chiều}};
+        {\textbf{\textcolor{BeamerGreen}{Concat $[h_9; h_{10}; h_{11}; h_{12}] \to 3.072$ chiều}}};
       \node[b, draw=BeamerBlue, fill=CodeBg, minimum width=6.1cm] (hd) at (12.8,0.22)
         {Dropout (0,1) $\to$ Linear $\to$ Softmax\\[-1pt]\tiny AdamW: $\eta_{\text{enc}}=2\cdot 10^{-5}$, $\eta_{\text{cls}}=10^{-4}$ · AMP FP16};
 
@@ -773,7 +852,7 @@
       \end{block}
     \end{column}
   \end{columns}
-  \vspace{0.1em}
+  \vspace{0.12em}
   \begin{exampleblock}{Suy luận an toàn cho câu dài (\texttt{predictor.py})}
     \scriptsize Tự động chia cửa sổ trượt chồng lấn 16 token (\texttt{overlap=16}) khi câu vượt $L_{\max}=256$ từ phụ và gán dự phòng \texttt{O} cho \texttt{\textbackslash u200b}.
   \end{exampleblock}
@@ -786,16 +865,24 @@
   \begin{center}
     \begin{tikzpicture}
       \begin{axis}[
-        ybar=2.5pt, bar width=9.5pt, width=0.88\textwidth, height=4.1cm,
-        ymin=0, ymax=108, ylabel={\scriptsize Entity-level F1 (\%)},
+        ybar=3pt, bar width=9.5pt, width=0.90\textwidth, height=4.05cm,
+        ymin=0, ymax=112, enlarge x limits=0.12,
+        ylabel={\scriptsize Entity-level F1 (\%)},
         symbolic x coords={
           {Đóng băng thân (exp03)}, {XLM-R Syl (exp02)}, {Đóng băng Emb (exp05)},
           {Lịch Cosine (exp08)}, {PhoBERT last (exp01)}, {PhoBERT concat\_4 (exp10)}
         },
-        xtick=data, tick label style={font=\tiny, align=center, text width=1.7cm},
+        xticklabels={
+          {Đóng băng\\thân (exp03)}, {XLM-R Syl\\(exp02)}, {Đóng băng\\Emb (exp05)},
+          {Lịch Cosine\\(exp08)}, {PhoBERT\\last (exp01)}, {PhoBERT\\\texttt{concat\_4} (exp10)}
+        },
+        xtick=data,
+        x tick label style={font=\tiny, align=center, text width=2.0cm},
+        y tick label style={font=\tiny},
         ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-        nodes near coords, every node near coord/.append style={font=\tiny},
-        legend style={at={(0.02,0.96)}, anchor=north west, draw=none, font=\scriptsize}
+        nodes near coords,
+        every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
+        legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
       ]
         \addplot[fill=BeamerBlue, draw=none] coordinates {
           ({Đóng băng thân (exp03)},19.69) ({XLM-R Syl (exp02)},93.47) ({Đóng băng Emb (exp05)},93.96)
@@ -809,7 +896,7 @@
       \end{axis}
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.15em}
+  \vspace{-0.2em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.32\textwidth}
       \begin{alertblock}{Đóng băng encoder (\texttt{exp03})}
@@ -836,8 +923,8 @@
   \begin{center}
     \begin{tikzpicture}
       \begin{axis}[
-        width=0.64\textwidth, height=4.1cm,
-        xmin=-1.1, xmax=3.85, ymin=0.4, ymax=6.6,
+        width=0.64\textwidth, height=4.0cm,
+        xmin=-1.1, xmax=3.95, ymin=0.4, ymax=6.6,
         xlabel={\scriptsize Chênh lệch $\Delta$ Micro-F1 (\%) kèm CI 95\% (Paired Bootstrap 1.000 lần, \texttt{seed=42})},
         ytick={1,2,3,4,5,6},
         yticklabels={
@@ -846,22 +933,26 @@
           {PhoNER: PhoBERT (W) $-$ PhoBERT (S)}, {VLSP: PhoBERT (W) $-$ PhoBERT (S)}
         },
         tick label style={font=\scriptsize},
-        xmajorgrids=true, grid style={dashed, black!15}, axis lines*=left
+        xmajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
+        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
       ]
         \draw[dashed, black!70, line width=0.8pt] (axis cs:0,0.4) -- (axis cs:0,6.6);
-        \addplot+[only marks, mark=*, mark size=2.4pt, color=BeamerGreen,
+        \addplot[only marks, mark=*, mark size=2.4pt, color=BeamerGreen,
+          mark options={fill=BeamerGreen, draw=BeamerGreen},
           error bars/.cd, x dir=both, x explicit, error bar style={line width=1.4pt, color=BeamerGreen}]
         coordinates {(1.55,6) +- (0.87,0.88) (1.05,5) +- (0.41,0.43)};
-        \addplot+[only marks, mark=square*, mark size=2.3pt, color=BeamerBlueLight,
+        \addplot[only marks, mark=square*, mark size=2.3pt, color=BeamerBlueLight,
+          mark options={fill=BeamerBlueLight, draw=BeamerBlueLight},
           error bars/.cd, x dir=both, x explicit, error bar style={line width=1.2pt, color=BeamerBlueLight}]
         coordinates {(0.52,4) +- (0.87,0.85) (0.24,3) +- (0.32,0.37) (0.74,2) +- (1.05,1.04) (-0.30,1) +- (0.39,0.37)};
+        \legend{Khác biệt có ý nghĩa ($p < 0{,}05$), Không có ý nghĩa thống kê ($p \ge 0{,}05$)}
 
-        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:2.48,6) {$+1{,}55\%$ ($p<0{,}001$)};
-        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:1.54,5) {$+1{,}05\%$ ($p<0{,}001$)};
-        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:1.43,4) {$+0{,}52\%$ ($p=0{,}234$)};
-        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:0.68,3) {$+0{,}24\%$ ($p=0{,}150$)};
-        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:1.84,2) {$+0{,}74\%$ ($p=0{,}140$)};
-        \node[anchor=west, font=\tiny, color=InkGray] at (axis cs:0.14,1) {$-0{,}30\%$ ($p=0{,}116$)};
+        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:2.50,6) {$+1{,}55\%$ ($p<0{,}001$)};
+        \node[anchor=west, font=\tiny, color=BeamerGreen] at (axis cs:1.56,5) {$+1{,}05\%$ ($p<0{,}001$)};
+        \node[anchor=west, font=\tiny, color=InkGray]     at (axis cs:1.45,4) {$+0{,}52\%$ ($p=0{,}234$)};
+        \node[anchor=west, font=\tiny, color=InkGray]     at (axis cs:0.68,3) {$+0{,}24\%$ ($p=0{,}150$)};
+        \node[anchor=west, font=\tiny, color=InkGray]     at (axis cs:1.86,2) {$+0{,}74\%$ ($p=0{,}140$)};
+        \node[anchor=west, font=\tiny, color=InkGray]     at (axis cs:0.14,1) {$-0{,}30\%$ ($p=0{,}116$)};
       \end{axis}
     \end{tikzpicture}
   \end{center}
@@ -893,11 +984,13 @@
     \begin{column}{0.38\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=2pt, bar width=6.5pt, width=\linewidth, height=4.1cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) VLSP 2016 (4 lớp)}}, title style={yshift=-4pt},
-          symbolic x coords={PER,LOC,MISC,ORG}, xtick=data, ymin=72, ymax=102, ylabel={\scriptsize F1 (\%)},
-          tick label style={font=\tiny}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          legend style={at={(0.5,-0.22)}, anchor=north, legend columns=1, draw=none, font=\tiny}
+          ybar=2pt, bar width=6.5pt, width=\linewidth, height=4.05cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(a) VLSP 2016 (4 lớp)}}, title style={yshift=-4pt},
+          symbolic x coords={PER,LOC,MISC,ORG}, xtick=data, enlarge x limits=0.18,
+          ymin=72, ymax=102, ylabel={\scriptsize F1 (\%)},
+          x tick label style={font=\tiny}, y tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
+          legend style={at={(0.5,-0.20)}, anchor=north, legend columns=1, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerGreen, draw=none] coordinates {(PER,97.88) (LOC,94.22) (MISC,90.62) (ORG,81.82)};
           \addplot[fill=BeamerBlue, draw=none] coordinates {(PER,97.65) (LOC,93.47) (MISC,86.57) (ORG,81.35)};
@@ -909,10 +1002,13 @@
     \begin{column}{0.60\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=1.5pt, bar width=5.5pt, width=\linewidth, height=4.1cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) PhoNER\_COVID19 (10 lớp)}}, title style={yshift=-4pt},
-          symbolic x coords={DATE,PID,GEN,AGE,LOC,TRN,NAME,SYM,ORG,JOB}, xtick=data, ymin=45, ymax=103,
-          tick label style={font=\tiny, rotate=25, anchor=east}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
+          ybar=1.5pt, bar width=5.5pt, width=\linewidth, height=4.05cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) PhoNER\_COVID19 (10 lớp)}}, title style={yshift=-4pt},
+          symbolic x coords={DATE,PID,GEN,AGE,LOC,TRN,NAME,SYM,ORG,JOB}, xtick=data,
+          enlarge x limits=0.08, ymin=45, ymax=103,
+          x tick label style={font=\tiny, rotate=30, anchor=east},
+          y tick label style={font=\tiny},
+          ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
           legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlue, draw=none] coordinates {
@@ -950,42 +1046,55 @@
     \begin{column}{0.485\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          width=\linewidth, height=4.2cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) Micro-F1 vs. Thời gian huấn luyện (phút)}}, title style={yshift=-4pt},
+          width=\linewidth, height=4.15cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(a) Micro-F1 vs. Thời gian huấn luyện (phút)}}, title style={yshift=10pt},
           xlabel={\scriptsize Thời gian (phút)}, ylabel={\scriptsize Test Micro-F1 (\%)},
-          xmin=0, xmax=65, ymin=92.2, ymax=95.1, tick label style={font=\tiny},
-          grid=both, grid style={dashed, black!15}, axis lines*=left
+          xmin=0, xmax=65, ymin=92.2, ymax=95.2, tick label style={font=\tiny},
+          grid=both, grid style={dashed, black!15}, axis lines*=left,
+          legend style={at={(0.5,1.01)}, anchor=south, legend columns=3, draw=none, font=\tiny}
         ]
-          \addplot[only marks, mark=*, mark size=2.6pt, color=BeamerBlue] coordinates {(7.0,94.21) (7.4,92.66) (5.5,93.81) (4.8,92.76)};
-          \addplot[only marks, mark=diamond*, mark size=3.3pt, color=BeamerGreen] coordinates {(7.2,94.74) (26.6,94.11)};
-          \addplot[only marks, mark=triangle*, mark size=2.8pt, color=BeamerRed] coordinates {(24.7,93.47) (44.4,92.95) (59.6,93.86)};
-          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:8.2,94.78) {PhoBERT concat\_4 (VLSP)};
-          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:8.2,94.22) {PhoBERT W (VLSP)};
-          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:6.8,93.75) {PhoBERT W (PhoNER)};
-          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:27.8,94.16) {XLM-R S (PhoNER)};
-          \node[anchor=west, font=\tiny, BeamerRed]   at (axis cs:25.8,93.45) {XLM-R S (VLSP)};
-          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:58.5,93.65) {XLM-R W (60p)};
+          \addplot[only marks, mark=*, mark size=2.4pt, color=BeamerBlue, mark options={fill=BeamerBlue, draw=BeamerBlue}]
+            coordinates {(7.0,94.21) (7.4,92.66) (5.5,93.81) (4.8,92.76)};
+          \addplot[only marks, mark=diamond*, mark size=3.1pt, color=BeamerGreen, mark options={fill=BeamerGreen, draw=BeamerGreen}]
+            coordinates {(10.2,94.74) (26.6,94.11)};
+          \addplot[only marks, mark=triangle*, mark size=2.6pt, color=BeamerRed, mark options={fill=BeamerRed, draw=BeamerRed}]
+            coordinates {(24.7,93.47) (44.4,92.95) (59.6,93.86)};
+          \legend{PhoBERT (last), Đỉnh mỗi tập, XLM-R (khác)}
+
+          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:11.6,94.80) {PhoBERT \texttt{concat\_4} (10,2p)};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:8.4,94.24)  {PhoBERT W (VLSP)};
+          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:6.8,93.75)  {PhoBERT W (PhoNER)};
+          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:28.0,94.16) {XLM-R S (PhoNER)};
+          \node[anchor=west, font=\tiny, BeamerRed]   at (axis cs:26.0,93.45) {XLM-R S (VLSP)};
+          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:58.2,93.64) {XLM-R W (59,6p)};
         \end{axis}
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.485\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          width=\linewidth, height=4.2cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) Micro-F1 vs. Đỉnh VRAM (GB, RTX 4060)}}, title style={yshift=-4pt},
-          xlabel={\scriptsize Đỉnh VRAM (GB)}, xmin=3.8, xmax=11.2, ymin=92.2, ymax=95.1, tick label style={font=\tiny},
-          grid=both, grid style={dashed, black!15}, axis lines*=left
+          width=\linewidth, height=4.15cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) Micro-F1 vs. Đỉnh VRAM (GiB, RTX 4060)}}, title style={yshift=10pt},
+          xlabel={\scriptsize Đỉnh VRAM (GiB)}, xmin=3.8, xmax=11.3, ymin=92.2, ymax=95.2, tick label style={font=\tiny},
+          grid=both, grid style={dashed, black!15}, axis lines*=left,
+          legend style={at={(0.5,1.01)}, anchor=south, legend columns=3, draw=none, font=\tiny}
         ]
-          \draw[dashed, BeamerRed, line width=0.9pt] (axis cs:8.0,92.2) -- (axis cs:8.0,95.1);
-          \node[anchor=west, font=\tiny, BeamerRed] at (axis cs:8.08,92.45) {Ngưỡng 8 GB};
-          \addplot[only marks, mark=*, mark size=2.6pt, color=BeamerBlue] coordinates {(4.38,94.21) (4.76,92.66) (5.77,93.81) (6.61,92.76)};
-          \addplot[only marks, mark=diamond*, mark size=3.3pt, color=BeamerGreen] coordinates {(4.46,94.74) (10.13,94.11)};
-          \addplot[only marks, mark=triangle*, mark size=2.8pt, color=BeamerRed] coordinates {(7.08,93.47) (9.16,92.95) (10.32,93.86)};
-          \node[anchor=west, font=\tiny, BeamerGreen] at (axis cs:4.65,94.78) {PhoBERT concat\_4};
-          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:4.60,94.20) {PhoBERT (VLSP)};
-          \node[anchor=west, font=\tiny, BeamerBlue]  at (axis cs:5.95,93.80) {PhoBERT (PhoNER)};
-          \node[anchor=east, font=\tiny, BeamerGreen] at (axis cs:9.95,94.25) {XLM-R S (10,1 GB)};
-          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:10.15,93.65) {XLM-R W (10,3 GB)};
+          \draw[dashed, BeamerRed, line width=0.9pt] (axis cs:8.0,92.2) -- (axis cs:8.0,95.2);
+          \node[anchor=west, font=\tiny, BeamerRed] at (axis cs:8.08,92.42) {Ngưỡng 8 GiB};
+          \addplot[only marks, mark=*, mark size=2.4pt, color=BeamerBlue, mark options={fill=BeamerBlue, draw=BeamerBlue}]
+            coordinates {(4.38,94.21) (4.76,92.66) (5.77,93.81) (6.61,92.76)};
+          \addplot[only marks, mark=diamond*, mark size=3.1pt, color=BeamerGreen, mark options={fill=BeamerGreen, draw=BeamerGreen}]
+            coordinates {(4.45,94.74) (10.13,94.11)};
+          \addplot[only marks, mark=triangle*, mark size=2.6pt, color=BeamerRed, mark options={fill=BeamerRed, draw=BeamerRed}]
+            coordinates {(7.08,93.47) (9.16,92.95) (10.32,93.86)};
+          \legend{PhoBERT (last), Đỉnh mỗi tập, XLM-R (khác)}
+
+          \node[anchor=west, font=\tiny, BeamerGreen]  at (axis cs:4.65,94.80) {PhoBERT \texttt{concat\_4} (4,45 GiB)};
+          \node[anchor=west, font=\tiny, BeamerBlue]   at (axis cs:4.58,94.24) {PhoBERT (VLSP)};
+          \node[anchor=west, font=\tiny, BeamerBlue]   at (axis cs:5.95,93.81) {PhoBERT (PhoNER)};
+          \node[anchor=north, font=\tiny, BeamerRed]   at (axis cs:7.08,93.32) {XLM-R S (VLSP)};
+          \node[anchor=east, font=\tiny, BeamerGreen] at (axis cs:9.95,94.28) {XLM-R S (10,13 GiB)};
+          \node[anchor=east, font=\tiny, BeamerRed]   at (axis cs:10.15,93.62) {XLM-R W (10,32 GiB)};
         \end{axis}
       \end{tikzpicture}
     \end{column}
@@ -995,7 +1104,7 @@
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.32\textwidth}
       \begin{exampleblock}{PhoBERT tối ưu tài nguyên}
-        \scriptsize Nhanh hơn XLM-R 3,5--4,9 lần (5--7 phút) và tiết kiệm 38--43\% VRAM (4,5--5,9 GB, gọn trên 8 GB).
+        \scriptsize Nhanh hơn XLM-R 3,5--4,9 lần (5--10 phút) và tiết kiệm 38--43\% VRAM (4,4--5,8 GiB, gọn trên 8 GiB).
       \end{exampleblock}
     \end{column}
     \begin{column}{0.32\textwidth}
@@ -1005,7 +1114,7 @@
     \end{column}
     \begin{column}{0.32\textwidth}
       \begin{alertblock}{Tránh XLM-R mức từ}
-        \scriptsize Dấu \texttt{\_} bị băm vụn làm fertility tăng $2{,}04\times$ ($\sim$60 phút, 10,3 GB VRAM, cắt cụt 2 câu).
+        \scriptsize Dấu \texttt{\_} bị băm vụn làm fertility tăng $2{,}04\times$ (59,6 phút, 10,32 GiB VRAM, cắt cụt 2 câu).
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -1046,7 +1155,7 @@
         \footnotesize
         \begin{itemize}
           \setlength{\itemsep}{2pt}
-          \item XLM-R nặng VRAM ($>$8 GB trên PhoNER), chậm và hay cắt thiếu cụm \texttt{ORG} dài.
+          \item XLM-R nặng VRAM ($>$8 GiB trên PhoNER), chậm và hay cắt thiếu cụm \texttt{ORG} dài.
           \item Cả hai dùng Softmax (chưa có CRF) nên vẫn dễ lệch biên và nhầm \texttt{ORG $\leftrightarrow$ LOC}.
         \end{itemize}
       \end{alertblock}
@@ -1058,49 +1167,20 @@
 % SLIDE 19: NHÁNH 2 — BẢN ĐỒ CHÚ Ý & HỐ CHÚ Ý
 % ============================================================================
 \begin{frame}{Nhánh 2: Trực quan hóa bản đồ chú ý và ranh giới diễn giải}
-  \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.485\textwidth}
-      \begin{tikzpicture}
-        \begin{axis}[
-          width=\linewidth, height=4.0cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) Tiến hóa Entropy chú ý (PhoBERT, \texttt{vlsp\_00627})}}, title style={yshift=-4pt},
-          xlabel={\scriptsize Tầng Transformer}, ylabel={\scriptsize Entropy (nats)},
-          symbolic x coords={L1,L4,L8,L12}, xtick=data, ymin=1.0, ymax=2.8,
-          tick label style={font=\scriptsize}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny}
-        ]
-          \addplot[color=BeamerBlue, line width=1.4pt, mark=*, mark size=2.4pt] coordinates {(L1,2.42) (L4,1.98) (L8,1.45) (L12,1.61)};
-        \end{axis}
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.485\textwidth}
-      \begin{tikzpicture}
-        \begin{axis}[
-          ybar, bar width=18pt, width=\linewidth, height=4.0cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) Phân bổ trọng số L12 trên \texttt{phoner\_00277} (\%)}}, title style={yshift=-4pt},
-          symbolic x coords={Token đặc biệt, Dấu câu cuối, Từ nội dung}, xtick=data, enlarge x limits=0.28,
-          ymin=0, ymax=80, ylabel={\scriptsize Tỷ trọng (\%)},
-          tick label style={font=\tiny}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny}
-        ]
-          \addplot[fill=BeamerRedLight, draw=none] coordinates {(Token đặc biệt,43)};
-          \addplot[fill=BeamerRed, draw=none]      coordinates {(Dấu câu cuối,65)};
-          \addplot[fill=BeamerBlue, draw=none]     coordinates {(Từ nội dung,26)};
-        \end{axis}
-      \end{tikzpicture}
-    \end{column}
-  \end{columns}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth, height=4.45cm, keepaspectratio]{phobert_vs_xlmr_phoner_test_00277_L12_Hmean_word.png}
+  \end{center}
 
-  \vspace{-0.1em}
+  \vspace{-0.15em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.485\textwidth}
       \begin{block}{Xu hướng gom cụm qua các tầng}
-        \scriptsize Entropy giảm 2,42 $\to$ 1,45 nats ($L1 \to L8$) khi gom danh từ liền kề; XLM-R $L12$ đóng khối địa danh và nối cặp ngày \texttt{22/6 $\leftrightarrow$ 17/7}.
+        \scriptsize Trên \texttt{vlsp\_00627}, Entropy giảm từ 2,42 ($L1$) $\to$ 1,45 nats ($L8$) và đường chéo tăng 0,20 $\to$ 0,39; trên câu \texttt{\#277}, XLM-R $L12$ đóng khối địa danh và nối cặp ngày \texttt{22/6 $\leftrightarrow$ 17/7}.
       \end{block}
     \end{column}
     \begin{column}{0.485\textwidth}
       \begin{alertblock}{Hiện tượng ``hố chú ý'' (Delimiter Sink)}
-        \scriptsize Dù đúng 5/5, PhoBERT $L12$ đổ 43\% trọng số vào \texttt{<s>/</s>} và 56--74\% phần còn lại vào dấu chấm cuối (Clark et al., 2019) $\to$ không coi Attention là bằng chứng nhân quả.
+        \scriptsize Dù đúng 5/5 thực thể, PhoBERT $L12$ đổ 43,0\% chú ý thô vào \texttt{<s>/</s>} và 4/5 thực thể dồn 56,1--73,7\% phần sau chuẩn hóa vào dấu chấm cuối (Clark et al., 2019) $\to$ không coi Attention là bằng chứng nhân quả.
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -1110,16 +1190,11 @@
 % SLIDE 20: CHUYỂN PHẦN 3
 % ============================================================================
 \section{Phần 3 · TV3 Nguyễn Thế Hiển}
-\begin{frame}
-  \vfill
-  {\large\textcolor{BeamerBlue}{Phần 3}}\\[0.3em]
-  {\LARGE\textcolor{BeamerBlue}{LLM Few-shot, Phân tích Lỗi chéo, Ứng dụng và Tổng kết}}\\[0.45em]
-  {\color{BeamerBlue}\rule{\linewidth}{1.2pt}}\\[0.7em]
-  {\normalsize\textcolor{BeamerGreen}{Phụ trách: TV3 --- Nguyễn Thế Hiển (24022323)}}\\[0.6em]
-  {\normalsize Học trong ngữ cảnh với Gemini, so sánh tổng thể 3 nhánh và phân tích lỗi chéo, ứng dụng thực tế, trình diễn demo, kết luận chung, kinh nghiệm rút ra và hướng phát triển.}\\[0.75em]
-  {\footnotesize\textcolor{InkGray}{Gemini \& BM25 (21--22) · So sánh 3 nhánh \& Lỗi (23--24) · Ứng dụng \& Demo (25--26) · Kết luận (27) · Kinh nghiệm (28) · Hướng phát triển (29)}}
-  \vfill
-\end{frame}
+\sectionslide{Phần 3}
+  {LLM Few-shot, Phân tích Lỗi chéo, Ứng dụng và Tổng kết}
+  {Phụ trách: TV3 --- Nguyễn Thế Hiển (24022323)}
+  {Học trong ngữ cảnh với Gemini, so sánh tổng thể 3 nhánh và phân tích lỗi chéo, ứng dụng thực tế, trình diễn demo, kết luận chung, kinh nghiệm rút ra và hướng phát triển.}
+  {Gemini \& BM25 (21--22) · So sánh 3 nhánh \& Lỗi (23--24) · Ứng dụng \& Demo (25--26) · Kết luận (27) · Kinh nghiệm (28) · Hướng phát triển (29) · Q\&A (30)}
 
 % ============================================================================
 % SLIDE 21: NHÁNH 3 — QUY TRÌNH GEMINI
@@ -1127,25 +1202,25 @@
 \begin{frame}{Nhánh 3: Quy trình học trong ngữ cảnh với Gemini}
   \begin{center}
     \begin{tikzpicture}[
-      stepbox/.style={rounded corners=1.5pt, text width=3.75cm, minimum height=2.25cm, inner sep=5pt, align=left, font=\scriptsize},
+      stepbox/.style={rounded corners=2pt, text width=3.75cm, minimum height=2.25cm, inner sep=5pt, align=left, font=\scriptsize},
       arr/.style={-{Stealth[length=6pt]}, draw=BeamerBlue, line width=1.1pt}
     ]
       \node[stepbox, draw=BeamerBlue, fill=BeamerBluePale] (s1) at (0,0) {
-        \textcolor{BeamerBlue}{1. Câu lệnh (Prompt)}\\[4pt]
+        \textbf{\textcolor{BeamerBlue}{1. Câu lệnh (Prompt)}}\\[4pt]
         $\triangleright$ Mô tả gọn 10 loại nhãn PhoNER.\\[2pt]
         $\triangleright$ Trích nguyên văn, không lồng nhau.\\[2pt]
         $\triangleright$ Ép định dạng đầu ra JSON.\\[2pt]
         \textcolor{InkGray}{\tiny Không cập nhật trọng số mô hình}
       };
       \node[stepbox, draw=BeamerGreen, fill=BeamerGreenPale] (s2) at (4.55,0) {
-        \textcolor{BeamerGreen}{2. Chọn $k$ mẫu ngữ cảnh}\\[4pt]
+        \textbf{\textcolor{BeamerGreen}{2. Chọn $k$ mẫu ngữ cảnh}}\\[4pt]
         $\triangleright$ 0-shot vs Few-shot ($k=1,3,5,10$).\\[2pt]
         $\triangleright$ Đối chiếu Ngẫu nhiên vs. BM25.\\[2pt]
         $\triangleright$ BM25 xếp hạng trùng từ khóa.\\[2pt]
         \textcolor{InkGray}{\tiny Đặt mẫu giống nhất sát câu truy vấn}
       };
       \node[stepbox, draw=BeamerBlue, fill=BeamerBluePale] (s3) at (9.1,0) {
-        \textcolor{BeamerBlue}{3. Hậu xử lý về chuỗi BIO}\\[4pt]
+        \textbf{\textcolor{BeamerBlue}{3. Hậu xử lý về chuỗi BIO}}\\[4pt]
         $\triangleright$ Đọc JSON theo 3 mức dự phòng.\\[2pt]
         $\triangleright$ Chỉ nhận cụm khớp biên token.\\[2pt]
         $\triangleright$ Luôn tạo đúng $n$ nhãn BIO hợp lệ.\\[2pt]
@@ -1188,20 +1263,20 @@
   \begin{center}
     \begin{tikzpicture}
       \begin{axis}[
-        width=0.92\textwidth, height=4.05cm,
+        width=0.92\textwidth, height=3.95cm,
         xlabel={\scriptsize Số câu mẫu ngữ cảnh ($k$)}, ylabel={\scriptsize Micro-F1 (\%)},
-        xtick={0,1,3,5,10}, xmin=-0.5, xmax=10.7, ymin=86.5, ymax=94.0,
+        xtick={0,1,3,5,10}, xmin=-0.6, xmax=10.8, ymin=86.4, ymax=94.2,
         tick label style={font=\scriptsize}, grid=both, grid style={dashed, black!15}, axis lines*=left,
-        legend style={at={(0.98,0.08)}, anchor=south east, draw=none, font=\scriptsize}
+        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize}
       ]
         \addplot[color=BeamerGreen, line width=1.5pt, mark=*, mark size=2.4pt,
-          nodes near coords, every node near coord/.append style={font=\tiny, above=1pt}] coordinates {
-          (0,87.50) (1,89.96) (3,92.54) (5,92.16) (10,92.73)
-        };
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, above=1.5pt, /pgf/number format/.cd, fixed, fixed zerofill, precision=2}]
+          coordinates {(0,87.50) (1,89.96) (3,92.54) (5,92.16) (10,92.73)};
         \addplot[color=BeamerRed, dashed, line width=1.3pt, mark=square*, mark size=2.2pt,
-          nodes near coords, every node near coord/.append style={font=\tiny, below=2pt}] coordinates {
-          (0,87.50) (1,88.02) (3,89.54) (5,88.05) (10,88.98)
-        };
+          nodes near coords, point meta=explicit symbolic,
+          every node near coord/.append style={font=\tiny, below=2pt}]
+          coordinates {(0,87.50) [] (1,88.02) [88.02] (3,89.54) [89.54] (5,88.05) [88.05] (10,88.98) [88.98]};
         \legend{Truy hồi BM25, Chọn ngẫu nhiên (Random)}
       \end{axis}
     \end{tikzpicture}
@@ -1239,12 +1314,13 @@
     \begin{column}{0.38\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar, bar width=9pt, width=\linewidth, height=3.95cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) PhoNER 100 câu (3 nhánh)}}, title style={yshift=-4pt},
-          symbolic x coords={LLM0,LLM10,BiLSTM,XLMR,PhoB}, xtick=data,
-          ymin=84, ymax=99, ylabel={\scriptsize Micro-F1 (\%)}, tick label style={font=\tiny},
+          ybar, bar width=9.5pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(a) PhoNER 100 câu (3 nhánh)}}, title style={yshift=-4pt},
+          symbolic x coords={LLM0,LLM10,BiLSTM,XLMR,PhoB}, xtick=data, enlarge x limits=0.16,
+          ymin=84, ymax=99.2, ylabel={\scriptsize Micro-F1 (\%)}, tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny}
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2}
         ]
           \addplot[fill=BeamerBlue, draw=none] coordinates {(LLM0,87.50) (LLM10,92.73) (BiLSTM,94.81) (XLMR,95.59) (PhoB,96.55)};
         \end{axis}
@@ -1253,11 +1329,12 @@
     \begin{column}{0.30\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=1.5pt, bar width=7pt, width=\linewidth, height=3.95cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) PhoNER 3.000 câu}}, title style={yshift=-4pt},
-          symbolic x coords={BiLSTM,PhoB,XLMR}, xtick=data, enlarge x limits=0.25, ymin=85, ymax=97.5,
+          ybar=2.5pt, bar width=7pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) PhoNER 3.000 câu}}, title style={yshift=-4pt},
+          symbolic x coords={BiLSTM,PhoB,XLMR}, xtick=data, enlarge x limits=0.30, ymin=85, ymax=98.5,
           tick label style={font=\tiny}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny},
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
           legend style={at={(0.5,-0.22)}, anchor=north, legend columns=2, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,93.07) (PhoB,93.81) (XLMR,94.11)};
@@ -1269,11 +1346,12 @@
     \begin{column}{0.30\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=1.5pt, bar width=7pt, width=\linewidth, height=3.95cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(c) VLSP 1.872 câu}}, title style={yshift=-4pt},
-          symbolic x coords={BiLSTM,XLMR,PhoB4}, xtick=data, enlarge x limits=0.25, ymin=85, ymax=97.5,
+          ybar=2.5pt, bar width=7pt, width=\linewidth, height=3.85cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(c) VLSP 1.872 câu}}, title style={yshift=-4pt},
+          symbolic x coords={BiLSTM,XLMR,PhoB4}, xtick=data, enlarge x limits=0.30, ymin=85, ymax=98.5,
           tick label style={font=\tiny}, ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          nodes near coords, every node near coord/.append style={font=\tiny},
+          nodes near coords,
+          every node near coord/.append style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
           legend style={at={(0.5,-0.22)}, anchor=north, legend columns=2, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlue, draw=none] coordinates {(BiLSTM,91.82) (XLMR,93.47) (PhoB4,94.74)};
@@ -1314,16 +1392,23 @@
 % SLIDE 24: PHÂN TÍCH LỖI CHÉO & MA TRẬN NHẦM LẪN
 % ============================================================================
 \begin{frame}{Phân tích sâu đặc trưng lỗi và ma trận nhầm lẫn}
+  \begin{center}
+    \includegraphics[width=0.98\textwidth, height=2.10cm, keepaspectratio]{cross_branch_confusion_subset100.png}\\[-2pt]
+    {\tiny\bfseries\textcolor{BeamerBlue}{(a) Ma trận nhầm lẫn mức thực thể của 5 mô hình trên tập con 100 câu PhoNER\_COVID19 (360 thực thể vàng)}}
+  \end{center}
+
+  \vspace{-0.1em}
   \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.485\textwidth}
+    \begin{column}{0.49\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-          ybar=1.5pt, bar width=7pt, width=\linewidth, height=4.0cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(a) 5 nhóm lỗi toàn tập PhoNER (3.000 câu)}}, title style={yshift=-4pt},
-          symbolic x coords={Sai biên,Nhầm loại,Cả hai,Bỏ sót,Thừa}, xtick=data,
+          ybar=1.5pt, bar width=6.5pt, width=\linewidth, height=2.75cm,
+          title={\scriptsize\bfseries\textcolor{BeamerBlue}{(b) 5 nhóm lỗi toàn tập PhoNER (3.000 câu)}},
+          title style={yshift=9pt},
+          symbolic x coords={Sai biên,Nhầm loại,Cả hai,Bỏ sót,Thừa}, xtick=data, enlarge x limits=0.14,
           ymin=0, ymax=580, ylabel={\scriptsize Số lỗi}, tick label style={font=\tiny},
           ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          legend style={at={(0.98,0.98)}, anchor=north east, draw=none, font=\tiny}
+          legend style={at={(0.5,1.01)}, anchor=south, legend columns=3, draw=none, font=\tiny}
         ]
           \addplot[fill=BeamerBlueLight, draw=none] coordinates {(Sai biên,333) (Nhầm loại,129) (Cả hai,41) (Bỏ sót,417) (Thừa,246)};
           \addplot[fill=BeamerBlue, draw=none]      coordinates {(Sai biên,510) (Nhầm loại,78)  (Cả hai,24) (Bỏ sót,164) (Thừa,259)};
@@ -1332,41 +1417,18 @@
         \end{axis}
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.485\textwidth}
-      \begin{tikzpicture}
-        \begin{axis}[
-          ybar=1.2pt, bar width=6pt, width=\linewidth, height=4.0cm,
-          title={\scriptsize\textcolor{BeamerBlue}{(b) 5 nhóm lỗi tập con 100 câu (gồm LLM)}}, title style={yshift=-4pt},
-          symbolic x coords={Sai biên,Nhầm loại,Cả hai,Bỏ sót,Thừa}, xtick=data,
-          ymin=0, ymax=38, ylabel={\scriptsize Số lỗi}, tick label style={font=\tiny},
-          ymajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-          legend style={at={(0.5,0.98)}, anchor=north, legend columns=2, draw=none, font=\tiny}
-        ]
-          \addplot[fill=BeamerBlue, draw=none]      coordinates {(Sai biên,8)  (Nhầm loại,0) (Cả hai,1) (Bỏ sót,4)  (Thừa,6)};
-          \addplot[fill=BeamerBlueLight, draw=none] coordinates {(Sai biên,9)  (Nhầm loại,1) (Cả hai,1) (Bỏ sót,12) (Thừa,4)};
-          \addplot[fill=BeamerRedLight, draw=none]  coordinates {(Sai biên,26) (Nhầm loại,3) (Cả hai,2) (Bỏ sót,4)  (Thừa,32)};
-          \addplot[fill=BeamerRed, draw=none]       coordinates {(Sai biên,12) (Nhầm loại,3) (Cả hai,2) (Bỏ sót,8)  (Thừa,14)};
-          \legend{PhoBERT, BiLSTM, LLM-0s, LLM-10BM25}
-        \end{axis}
-      \end{tikzpicture}
-    \end{column}
-  \end{columns}
-
-  \vspace{-0.15em}
-  \begin{columns}[T,totalwidth=\textwidth]
-    \begin{column}{0.32\textwidth}
-      \begin{block}{BiLSTM-CRF: Hay bỏ sót}
-        \scriptsize Bỏ sót 417 ca trên PhoNER (cao nhất), tập trung ở cụm mô tả dài \texttt{SYMPTOM} và \texttt{JOB}.
+    \begin{column}{0.49\textwidth}
+      \begin{block}{BiLSTM-CRF \& PLM (3.000 câu)}
+        \scriptsize
+        \begin{itemize}
+          \setlength{\itemsep}{1.5pt}
+          \item \lbl{BiLSTM-CRF:} Bỏ sót cao nhất (417 ca ở \texttt{SYMPTOM}, \texttt{JOB}, OOV); ít lỗi biên hơn PLM nhờ CRF.
+          \item \lbl{PLM:} Giảm mạnh bỏ sót (164/190) nhưng dùng Softmax dễ lệch biên (510/446) và nhầm \texttt{ORG $\to$ LOC}.
+        \end{itemize}
       \end{block}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-      \begin{alertblock}{PLM: Lệch biên \& ORG$\to$LOC}
-        \scriptsize Giảm bỏ sót (164 / 190) nhưng nhiều lỗi biên (510 / 446); \texttt{ORG $\to$ LOC} nhầm nhiều nhất do nhãn bệnh viện.
-      \end{alertblock}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-      \begin{alertblock}{LLM \& Nhiễu nhãn vàng}
-        \scriptsize LLM hay gán thừa và thiếu tiền tố; 2 ca mọi nhánh cùng sai đều có nhãn vàng tranh cãi (\emph{``69 tuổi''}).
+      \vspace{0.15em}
+      \begin{alertblock}{LLM \& Nhiễu nhãn vàng (100 câu)}
+        \scriptsize LLM hay gán thừa ngoài quy ước (32 $\to$ 14 ca ở 10-BM25); 2/360 ca mọi nhánh sai đều do nhãn vàng tranh cãi (\emph{``69 tuổi''}).
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -1380,7 +1442,7 @@
     \begin{column}{0.485\textwidth}
       \begin{block}{1. Y tế số và giám sát dịch tễ}
         \centering
-        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1pt, minimum height=0.6cm, align=center, inner sep=3pt}]
+        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1.5pt, minimum height=0.6cm, align=center, inner sep=3pt}]
           \node[b, draw=BeamerBlue, fill=white, minimum width=1.85cm] (a) at (0,0) {Bệnh án / Bản tin};
           \node[b, fill=BeamerBlue, text=white, minimum width=1.8cm]  (m) at (2.4,0) {XLM-R / PhoBERT};
           \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.0cm] (o) at (4.9,0) {\textcolor{BeamerGreen}{Mã BN · Triệu chứng}\\[-1pt]\textcolor{BeamerGreen}{Ổ dịch · Lịch trình}};
@@ -1392,7 +1454,7 @@
       \vspace{0.2em}
       \begin{exampleblock}{3. Đồ thị tri thức \& hỏi đáp doanh nghiệp}
         \centering
-        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1pt, minimum height=0.6cm, align=center, inner sep=3pt}]
+        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1.5pt, minimum height=0.6cm, align=center, inner sep=3pt}]
           \node[b, draw=BeamerGreen, fill=white, minimum width=1.85cm] (a) at (0,0) {Công văn · Hợp đồng};
           \node[b, fill=BeamerGreen, text=white, minimum width=1.8cm]  (m) at (2.4,0) {PLM / LLM NER};
           \node[b, draw=BeamerGreen, fill=white, minimum width=2.0cm]  (o) at (4.9,0) {\textcolor{BeamerGreen}{Knowledge Graph}\\[-1pt]\textcolor{BeamerGreen}{Tìm kiếm \& RAG}};
@@ -1405,7 +1467,7 @@
     \begin{column}{0.485\textwidth}
       \begin{block}{2. Báo chí và phân tích tài chính}
         \centering
-        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1pt, minimum height=0.6cm, align=center, inner sep=3pt}]
+        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1.5pt, minimum height=0.6cm, align=center, inner sep=3pt}]
           \node[b, draw=BeamerBlue, fill=white, minimum width=1.85cm] (a) at (0,0) {Tin tức mỗi ngày};
           \node[b, fill=BeamerBlue, text=white, minimum width=1.8cm]  (m) at (2.4,0) {PhoBERT concat\_4};
           \node[b, draw=BeamerGreen, fill=BeamerGreenPale, minimum width=2.0cm] (o) at (4.9,0) {\textcolor{BeamerGreen}{PER · ORG · LOC}\\[-1pt]\textcolor{BeamerGreen}{Sự kiện \& Cảnh báo}};
@@ -1417,7 +1479,7 @@
       \vspace{0.2em}
       \begin{exampleblock}{4. Ẩn danh hóa dữ liệu cá nhân (PII)}
         \centering
-        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1pt, minimum height=0.6cm, align=center, inner sep=3pt}]
+        \begin{tikzpicture}[scale=0.8, transform shape, font=\tiny, b/.style={rounded corners=1.5pt, minimum height=0.6cm, align=center, inner sep=3pt}]
           \node[b, draw=BeamerGreen, fill=white, minimum width=1.85cm] (a) at (0,0) {Hồ sơ khách hàng};
           \node[b, fill=BeamerGreen, text=white, minimum width=1.8cm]  (m) at (2.4,0) {BiLSTM / PhoBERT};
           \node[b, draw=BeamerRed, fill=BeamerRedPale, minimum width=2.0cm] (o) at (4.9,0) {\textcolor{BeamerRed}{[NAME] · [AGE]}\\[-1pt]\textcolor{BeamerRed}{Che mờ an toàn}};
@@ -1437,13 +1499,13 @@
   \begin{center}
     \begin{tikzpicture}[
       scale=0.86, transform shape,
-      box/.style={rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=4pt},
+      box/.style={rounded corners=2pt, align=center, font=\scriptsize, inner sep=4pt},
       arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.9pt}
     ]
-      \node[box, draw=black!50, fill=CodeBg, minimum width=2.6cm, minimum height=1.1cm] (in) at (0,0)
+      \node[box, draw=RuleGray, fill=CodeBg, minimum width=2.6cm, minimum height=1.1cm] (in) at (0,0)
         {Câu tiếng Việt thô\\[-1pt]\tiny Nhập trực tiếp trên web};
       \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=2.9cm, minimum height=1.1cm] (pre) at (3.55,0)
-        {\textcolor{BeamerBlue}{Tiền xử lý chung}\\[-1pt]\tiny VnCoreNLP + cửa sổ trượt};
+        {\textbf{\textcolor{BeamerBlue}{Tiền xử lý chung}}\\[-1pt]\tiny VnCoreNLP + cửa sổ trượt};
 
       \node[box, draw=BeamerBlue, fill=BeamerBluePale, minimum width=3.55cm, minimum height=0.52cm] (m1) at (7.75,0.75)
         {\textcolor{BeamerBlue}{TV1: BiLSTM-CRF.predict()}};
@@ -1453,7 +1515,7 @@
         {\textcolor{BeamerRed}{TV3: Gemini 10-BM25.predict()}};
 
       \node[box, draw=BeamerGreen, fill=BeamerGreenPale, line width=0.9pt, minimum width=3.2cm, minimum height=1.35cm] (ui) at (12.0,0)
-        {\textcolor{BeamerGreen}{Web Demo (\texttt{demo/app.py})}\\[-1pt]\tiny Tô màu theo \texttt{schema.py}\\[-1pt]\tiny Đối chiếu 3 nhánh};
+        {\textbf{\textcolor{BeamerGreen}{Web Demo (\texttt{demo/app.py})}}\\[-1pt]\tiny Tô màu theo \texttt{schema.py}\\[-1pt]\tiny Đối chiếu 3 nhánh};
 
       \draw[arr] (in.east) -- (pre.west);
       \draw[arr] (pre.east) -- (m1.west);
@@ -1475,7 +1537,7 @@
           \item 2 chế độ: nhập câu trực tiếp và xem 100 câu kiểm thử ngoại tuyến.
           \item Tự xử lý câu rỗng và câu dài quá 256 từ phụ.
         \end{itemize}
-        \codebox{python demo/app.py --preload\\\# Mở trình duyệt tại http://127.0.0.1:7860}
+        \codebox{python demo/app.py -{-}preload\\\# Mở trình duyệt tại http://127.0.0.1:7860}
       \end{exampleblock}
     \end{column}
     \begin{column}{0.485\textwidth}
@@ -1524,10 +1586,10 @@
     \toprule
     \textbf{\textcolor{BeamerBlue}{Bối cảnh triển khai thực tế}} & \textbf{\textcolor{BeamerBlue}{Mô hình khuyến nghị}} & \textbf{\textcolor{BeamerBlue}{Lý do lựa chọn dựa trên thực nghiệm}} \\
     \midrule
-    Thiết bị yếu, không có GPU lớn & \textcolor{BeamerBlue}{BiLSTM-CharLSTM-CRF} & Chỉ tốn $<$170 MB VRAM, 0 lỗi BIO, F1 đạt 91,82\%--93,07\%. \\
-    Báo chí tổng quát, GPU 8 GB & \textcolor{BeamerGreen}{PhoBERT concat\_4 (Word)} & Đỉnh VLSP (94,74\%), nhanh hơn XLM-R 3,5--4,9 lần, chỉ 4,5 GB VRAM. \\
-    Y tế / lớp hiếm, văn bản thô & \textcolor{BeamerGreen}{XLM-R (Syllable)} & Đỉnh PhoNER (94,11\% Micro / 91,45\% Macro), không cần bộ tách từ. \\
-    Thử nghiệm nhanh, ít dữ liệu & \textcolor{BeamerRed}{Gemini Few-shot BM25} & Chỉ cần $k=3$--$10$ mẫu tương đồng đã đạt 92,5--92,7\%, không huấn luyện. \\
+    Thiết bị yếu, không có GPU lớn & \textbf{\textcolor{BeamerBlue}{BiLSTM-CharLSTM-CRF}} & Chỉ tốn $<$170 MB VRAM, 0 lỗi BIO, F1 đạt 91,82\%--93,07\%. \\
+    Báo chí tổng quát, GPU 8 GiB & \textbf{\textcolor{BeamerGreen}{PhoBERT concat\_4 (Word)}} & Đỉnh VLSP (94,74\%), nhanh hơn XLM-R 3,5--4,9 lần, chỉ 4,45 GiB VRAM. \\
+    Y tế / lớp hiếm, văn bản thô & \textbf{\textcolor{BeamerGreen}{XLM-R (Syllable)}} & Đỉnh PhoNER (94,11\% Micro / 91,45\% Macro), không cần bộ tách từ. \\
+    Thử nghiệm nhanh, ít dữ liệu & \textbf{\textcolor{BeamerRed}{Gemini Few-shot BM25}} & Chỉ cần $k=3$--$10$ mẫu tương đồng đã đạt 92,5--92,7\%, không huấn luyện. \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -1539,32 +1601,33 @@
   \begin{center}
     \begin{tikzpicture}
       \begin{axis}[
-        xbar, bar width=10pt, width=0.62\textwidth, height=3.65cm,
-        xmin=0, xmax=6.2,
-        xlabel={\scriptsize Mức cải thiện thực nghiệm đo được (+ điểm F1 \%)},
+        xbar, bar width=9.5pt, width=0.58\textwidth, height=3.65cm,
+        xmin=0, xmax=6.0, enlarge y limits=0.14,
+        xlabel={\scriptsize Mức tăng F1 riêng từng đối chứng (+ điểm \%, khác thước đo/tập)},
         symbolic y coords={
-          {5. XLM-R âm tiết (Macro PhoNER)},
-          {4. Tách từ cho PhoBERT (VLSP)},
-          {3. Ghép 4 tầng concat\_4 (MISC)},
-          {2. BM25 thay ngẫu nhiên (k=10)},
-          {1. Thêm Char-LSTM + CRF}
+          {5. Tách từ cho PhoBERT (Micro, VLSP)},
+          {4. XLM-R âm tiết (Macro, PhoNER)},
+          {3. BM25 vs. Random k=10 (Micro, 100 câu)},
+          {2. concat\_4 thay last (lớp MISC, VLSP)},
+          {1. Thêm Char-LSTM + CRF (Micro, PhoNER)}
         },
         ytick=data, tick label style={font=\scriptsize},
         xmajorgrids=true, grid style={dashed, black!15}, axis lines*=left,
-        nodes near coords, every node near coord/.append style={font=\tiny}
+        nodes near coords,
+        every node near coord/.append style={font=\tiny, anchor=west, xshift=1pt, /pgf/number format/.cd, fixed, fixed zerofill, precision=2}
       ]
         \addplot[fill=BeamerBlue, draw=none] coordinates {
-          (4.94,{1. Thêm Char-LSTM + CRF})
-          (3.75,{2. BM25 thay ngẫu nhiên (k=10)})
-          (4.05,{3. Ghép 4 tầng concat\_4 (MISC)})
-          (1.55,{4. Tách từ cho PhoBERT (VLSP)})
-          (2.40,{5. XLM-R âm tiết (Macro PhoNER)})
+          (4.94,{1. Thêm Char-LSTM + CRF (Micro, PhoNER)})
+          (4.05,{2. concat\_4 thay last (lớp MISC, VLSP)})
+          (3.75,{3. BM25 vs. Random k=10 (Micro, 100 câu)})
+          (2.40,{4. XLM-R âm tiết (Macro, PhoNER)})
+          (1.55,{5. Tách từ cho PhoBERT (Micro, VLSP)})
         };
       \end{axis}
     \end{tikzpicture}
   \end{center}
 
-  \vspace{-0.1em}
+  \vspace{-0.15em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.32\textwidth}
       \begin{block}{1--2. Dữ liệu \& Tiền xử lý}
@@ -1600,51 +1663,91 @@
 \end{frame}
 
 % ============================================================================
-% SLIDE 29: HƯỚNG PHÁT TRIỂN TIẾP THEO & CẢM ƠN
+% SLIDE 29: HƯỚNG PHÁT TRIỂN TIẾP THEO
 % ============================================================================
 \begin{frame}{Hướng phát triển tiếp theo}
   \begin{center}
     \begin{tikzpicture}[
       scale=0.88, transform shape,
-      rbox/.style={rounded corners=1.5pt, minimum width=3.15cm, minimum height=0.9cm, align=center, font=\scriptsize, inner sep=3pt},
+      rbox/.style={rounded corners=2pt, minimum width=3.15cm, minimum height=0.95cm, align=center, font=\scriptsize, inner sep=3.5pt},
       arr/.style={-{Stealth[length=5pt]}, draw=BeamerBlue, line width=0.9pt}
     ]
-      \node[rbox, draw=BeamerBlue, fill=BeamerBluePale] (r1) at (0,0)    {\textcolor{BeamerBlue}{Bước 1 · Kiến trúc}\\[-1pt]\tiny PLM concat\_4 + CRF};
-      \node[rbox, draw=BeamerGreen, fill=BeamerGreenPale] (r2) at (3.75,0) {\textcolor{BeamerGreen}{Bước 2 · Kết hợp}\\[-1pt]\tiny Ensemble \& Chưng cất};
-      \node[rbox, draw=BeamerRed, fill=BeamerRedPale] (r3) at (7.5,0)    {\textcolor{BeamerRed}{Bước 3 · Mở rộng LLM}\\[-1pt]\tiny Toàn tập \& Local LLM};
-      \node[rbox, draw=BeamerBlue, fill=BeamerBluePale] (r4) at (11.25,0) {\textcolor{BeamerBlue}{Bước 4 · Triển khai}\\[-1pt]\tiny Đa seed \& INT8/ONNX};
+      \node[rbox, draw=BeamerBlue, fill=BeamerBluePale] (r1) at (0,0)    {\textbf{\textcolor{BeamerBlue}{Bước 1 · Kiến trúc}}\\[-1pt]\tiny PLM \texttt{concat\_4} + CRF};
+      \node[rbox, draw=BeamerGreen, fill=BeamerGreenPale] (r2) at (3.75,0) {\textbf{\textcolor{BeamerGreen}{Bước 2 · Kết hợp}}\\[-1pt]\tiny Ensemble \& Chưng cất};
+      \node[rbox, draw=BeamerRed, fill=BeamerRedPale] (r3) at (7.5,0)    {\textbf{\textcolor{BeamerRed}{Bước 3 · Mở rộng LLM}}\\[-1pt]\tiny Toàn tập \& Local LLM};
+      \node[rbox, draw=BeamerBlue, fill=BeamerBluePale] (r4) at (11.25,0) {\textbf{\textcolor{BeamerBlue}{Bước 4 · Triển khai}}\\[-1pt]\tiny Đa seed \& INT8/ONNX};
       \draw[arr] (r1.east) -- (r2.west);
       \draw[arr] (r2.east) -- (r3.west);
       \draw[arr] (r3.east) -- (r4.west);
     \end{tikzpicture}
   \end{center}
 
-  \vspace{0.15em}
+  \vspace{0.25em}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.485\textwidth}
       \begin{block}{1. Bổ sung CRF cho PhoBERT \& XLM-R}
-        \scriptsize Giảm mạnh lỗi lệch biên (510 và 446 ca trên PhoNER) bằng giải mã chuỗi BIO trên đặc trưng \texttt{concat\_4}.
+        \footnotesize Giảm mạnh lỗi lệch biên (510 và 446 ca trên PhoNER) bằng giải mã chuỗi BIO trên đặc trưng \texttt{concat\_4}.
       \end{block}
-      \vspace{0.15em}
+      \vspace{0.25em}
       \begin{block}{3. Mở rộng LLM và luật biên tường minh}
-        \scriptsize Đánh giá toàn bộ 3.000 câu PhoNER, thử LLM mã nguồn mở chạy nội bộ và thêm quy tắc giữ tiền tố địa danh vào câu lệnh.
+        \footnotesize Đánh giá toàn bộ 3.000 câu PhoNER, thử LLM mã nguồn mở chạy nội bộ và thêm quy tắc giữ tiền tố địa danh vào câu lệnh.
       \end{block}
     \end{column}
     \begin{column}{0.485\textwidth}
       \begin{exampleblock}{2. Ensemble \& Chưng cất tri thức}
-        \scriptsize Khai thác trần Oracle 99,44\%: kết hợp PhoBERT + XLM-R hoặc chưng cất XLM-R sang PhoBERT để vừa nhẹ vừa mạnh lớp hiếm.
+        \footnotesize Khai thác trần Oracle 99,44\%: kết hợp PhoBERT + XLM-R hoặc chưng cất XLM-R sang PhoBERT để vừa nhẹ vừa mạnh lớp hiếm.
       \end{exampleblock}
-      \vspace{0.15em}
+      \vspace{0.25em}
       \begin{exampleblock}{4. Đa hạt giống \& Lượng tử hóa (INT8 / ONNX)}
-        \scriptsize Báo cáo độ lệch chuẩn trên 3--5 hạt giống và nén INT8/ONNX để tăng tốc suy luận CPU khi triển khai thực tế.
+        \footnotesize Báo cáo độ lệch chuẩn trên 3--5 hạt giống và nén INT8/ONNX để tăng tốc suy luận CPU khi triển khai thực tế.
       \end{exampleblock}
     \end{column}
   \end{columns}
+\end{frame}
 
-  \vspace{0.35em}
+% ============================================================================
+% SLIDE 30: KẾT THÚC & HỎI ĐÁP (Q&A)
+% ============================================================================
+\begin{frame}[plain]
+  \vfill
   \begin{center}
-    {\normalsize\textcolor{BeamerBlue}{Cảm ơn thầy và các bạn đã lắng nghe!}}
+    {\LARGE\bfseries\textcolor{BeamerBlue}{Cảm ơn thầy và các bạn đã lắng nghe!}}\\[0.45em]
+    {\large\textcolor{BeamerBlueLight}{Thảo luận \& Hỏi đáp (Q\&A)}}\\[0.7em]
+    {\color{BeamerBlue}\rule{0.72\linewidth}{1.2pt}}
   \end{center}
+
+  \vspace{0.6em}
+  \begin{columns}[T,totalwidth=0.94\textwidth]
+    \begin{column}{0.312\textwidth}
+      \begin{block}{Nhánh 1 · BiLSTM-Char-CRF}
+        \centering\scriptsize
+        \textbf{93,07\%} PhoNER · \textbf{91,82\%} VLSP\\
+        $<$170 MB VRAM · 0 lỗi BIO
+      \end{block}
+    \end{column}
+    \begin{column}{0.312\textwidth}
+      \begin{exampleblock}{Nhánh 2 · PhoBERT \& XLM-R}
+        \centering\scriptsize
+        \textbf{94,74\%} VLSP · \textbf{94,11\%} PhoNER\\
+        Đối chứng $2\times 2$ · Paired Bootstrap
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.312\textwidth}
+      \begin{alertblock}{Nhánh 3 · Gemini \& Tích hợp}
+        \centering\scriptsize
+        \textbf{92,73\%} (10-BM25) · \textbf{99,44\%} Oracle\\
+        Web Demo song song 3 nhánh
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.7em}
+  \begin{center}
+    {\footnotesize\bfseries Nhóm Đề tài 07 · Trường Đại học Công nghệ, ĐHQGHN}\\[0.2em]
+    {\scriptsize TV1: Nguyễn Quang Vinh (24022490) · TV2: Tạ Duy Khánh (24022364) · TV3: Nguyễn Thế Hiển (24022323)}\\[0.55em]
+    \fcolorbox{RuleGray}{CodeBg}{\ttfamily\scriptsize python demo/app.py -{-}preload \quad|\quad python -m pytest tests/ (21 tệp)}
+  \end{center}
+  \vfill
 \end{frame}
 
 \end{document}
