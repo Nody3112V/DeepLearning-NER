@@ -32,5 +32,5 @@ logging:
   project_name: vietnamese-ner-acl
   checkpoint_dir: outputs/checkpoints/pretrained
   prediction_out: outputs/predictions/exp04_phobert_partial_freeze_test.jsonl
-  table_out: outputs/tables/exp04_phobert_partial_freeze_metrics.json
+  table_out: outputs/tables/exp04_phobert_partial_freeze_test_metrics.json
 experiment_name: exp04_phobert_partial_freeze

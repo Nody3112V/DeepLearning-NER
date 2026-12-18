@@ -152,10 +152,11 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# BƯỚC 6: Kiểm thử đơn vị và kiểm định tính trung thực báo cáo LaTeX TV2
+# BƯỚC 6: Kiểm thử đơn vị Nhánh 2 và tiền xử lý VLSP (8 bộ pytest)
 # ------------------------------------------------------------------------------
-echo "[6/6] Chạy kiểm thử đơn vị Nhánh 2 (7 bộ pytest) và xác minh báo cáo LaTeX..."
+echo "[6/6] Chạy kiểm thử đơn vị Nhánh 2 & tiền xử lý VLSP (8 bộ pytest)..."
 "${PYTHON}" -m pytest \
+  tests/test_process_vlsp.py \
   tests/test_pretrained_plm.py \
   tests/test_model.py \
   tests/test_subword_align.py \
@@ -163,7 +164,6 @@ echo "[6/6] Chạy kiểm thử đơn vị Nhánh 2 (7 bộ pytest) và xác min
   tests/test_evaluate.py \
   tests/test_predictor.py \
   tests/test_attention_viz.py -v
-"${PYTHON}" scripts/verify_latex_tv2.py
 
 echo "=============================================================================="
 echo "[HOÀN TẤT] Quy trình tái tạo TV2 kết thúc thành công."

@@ -189,10 +189,11 @@ def align_tokens_and_labels(
     )
 
     # Đảm bảo invariant về độ dài
-    assert len(input_ids) == len(attention_mask) == len(labels) == len(word_ids), (
-        f"Lỗi bất biến: len(input_ids)={len(input_ids)}, len(mask)={len(attention_mask)}, "
-        f"len(labels)={len(labels)}, len(word_ids)={len(word_ids)}"
-    )
+    if not (len(input_ids) == len(attention_mask) == len(labels) == len(word_ids)):
+        raise RuntimeError(
+            f"Lỗi bất biến: len(input_ids)={len(input_ids)}, len(mask)={len(attention_mask)}, "
+            f"len(labels)={len(labels)}, len(word_ids)={len(word_ids)}"
+        )
 
     return {
         "input_ids": input_ids,

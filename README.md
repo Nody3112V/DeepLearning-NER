@@ -25,10 +25,10 @@ DeepLearning-NER/
 ├── outputs/                # Thống kê, bảng biểu, hình vẽ, dự đoán (checkpoints được loại trừ bởi .gitignore)
 ├── demo/                   # Ứng dụng trình diễn 3 nhánh (demo/app.py)
 ├── report/acl_latex/       # Báo cáo LaTeX chuẩn ACL (full_report.tex tự chứa + acl.sty + acl_natbib.bst)
-├── report/slides/          # Slide thuyết trình nhóm (group_slides.tex, group_presentation.html, presentation_script.html)
+├── report/slides/          # Slide thuyết trình nhóm (slides.pdf)
 ├── scripts/                # Kịch bản tái tạo bảng kết quả chính
 ├── src/
-│   ├── common/             # Schema JSONL, Entity-level F1 (seqeval), bộ tách từ, logger
+│   ├── common/             # Schema JSONL, Entity-level F1 (chuẩn seqeval), bộ tách từ, logger
 │   ├── data_prep/          # Tiền xử lý PhoNER_COVID19 và VLSP về chuẩn JSONL chung
 │   ├── models/             # 3 nhánh mô hình độc lập: bilstm_crf/, pretrained/, llm_ner/
 │   └── analysis/           # Phân tích lỗi chéo và trực quan hóa
@@ -133,7 +133,7 @@ PYTHONUTF8=1 python -m src.common.metrics \
 
 > **Trọng số mô hình (Checkpoints Nhánh 1):** Do giới hạn dung lượng GitHub, trọng số `best_model.pt`, `vocab.json` và `config.json` của cả 4 cấu hình tối ưu (`ablation_bilstm_char_lstm_crf`, `w5_bilstm_char_lstm_crf_phoner_syllable`, `w5_bilstm_char_lstm_crf_vlsp_word`, `w5_bilstm_char_lstm_crf_vlsp_syllable`) được lưu trên [Google Drive](https://drive.google.com/file/d/14SjzLzeWf7dUpZw1iUqPr3boauHLPQW8/view?usp=sharing) (tải tự động qua `bash data/download_data.sh` hoặc giải nén trực tiếp vào `outputs/checkpoints/bilstm_crf/`). Cả 4 tệp dự đoán tập kiểm thử chính thức của Nhánh 1 (`bilstm_crf_test.jsonl`, `bilstm_crf_phoner_syllable_test.jsonl`, `bilstm_crf_vlsp_test.jsonl`, `bilstm_crf_vlsp_syllable_test.jsonl`) cũng đã được lưu sẵn trên Git trong `outputs/predictions/` để `bash scripts/reproduce_main_table.sh --no-inference` chấm lại ngoại tuyến.
 
-- **Nhánh 2 — Pretrained Language Models: PhoBERT-base-v2 & XLM-RoBERTa-base (Tuần 2–6):** hỗ trợ đầy đủ 4 chiến lược gộp tầng ẩn (`last`, `concat_4`, `mean_4`, `weighted`), 4 chế độ đóng băng, căn chỉnh từ phụ (`Fast`/`Slow` tokenizer), đối chứng $2\times 2$ Word vs. Syllable, trực quan hóa Attention Map và đóng gói `PLMPredictor` cho `demo/app.py` (chi tiết bàn giao xem tại [docs/member2_handover.md](docs/member2_handover.md)).
+- **Nhánh 2 — Pretrained Language Models: PhoBERT-base-v2 & XLM-RoBERTa-base (Tuần 2–6):** hỗ trợ đầy đủ 4 chiến lược gộp tầng ẩn (`last`, `concat_4`, `mean_4`, `weighted`), 4 chế độ đóng băng, căn chỉnh từ phụ (`Fast`/`Slow` tokenizer), đối chứng 2×2 Word vs. Syllable, trực quan hóa Attention Map và đóng gói `PLMPredictor` cho `demo/app.py` (chi tiết bàn giao xem tại [docs/member2_handover.md](docs/member2_handover.md)).
 ```bash
 # 1. Huấn luyện mô hình đỉnh VLSP 2016 (PhoBERT Word + concat_4) và PhoNER_COVID19 (XLM-R Syllable)
 PYTHONUTF8=1 python -m src.models.pretrained.train --config configs/experiments/exp10_phobert_pooling_concat4.yaml
@@ -145,7 +145,7 @@ PYTHONUTF8=1 python -m src.models.pretrained.evaluate \
   --gold data/processed/vlsp/word/test.jsonl \
   --output_pred outputs/predictions/pretrained_test.jsonl --dataset vlsp
 
-# 3. Tái tạo toàn bộ bảng so sánh Word vs. Syllable (Paired Bootstrap), 9 bản đồ Attention & kiểm định LaTeX
+# 3. Tái tạo toàn bộ bảng so sánh Word vs. Syllable (Paired Bootstrap), 9 bản đồ Attention & chạy 8 bộ kiểm thử Nhánh 2
 bash scripts/reproduce_tv2_pretrained.sh --mode eval
 # (Dùng --mode train để huấn luyện lại toàn bộ 12 cấu hình YAML chính thức trong TV2_CONFIGS của Nhánh 2)
 
@@ -208,7 +208,7 @@ PYTHONUTF8=1 python -m src.analysis.cross_branch --config configs/cross_branch.y
 PYTHONUTF8=1 python demo/app.py            # http://127.0.0.1:7860  (hoặc: make demo)
 ```
 - **Báo cáo LaTeX (ACL):** `report/acl_latex/full_report.tex` là bản báo cáo cuối kỳ 1 tệp tự chứa (nhúng sẵn 21 khóa BibTeX qua `filecontents*`, dùng `acl.sty` và `acl_natbib.bst` đặt cạnh trong `report/acl_latex/`). Biên dịch bằng XeLaTeX + BibTeX ra tệp nộp `Nhom16_DeTai07.pdf` (PDF nộp riêng, không lưu trên Git vì `.gitignore` chặn `report/acl_latex/*.pdf`): `cd report/acl_latex && xelatex -jobname=Nhom16_DeTai07 full_report.tex && bibtex Nhom16_DeTai07 && xelatex -jobname=Nhom16_DeTai07 full_report.tex && xelatex -jobname=Nhom16_DeTai07 full_report.tex`.
-- **Slide thuyết trình:** `report/slides/group_slides.tex` là slide Beamer tự chứa hoàn chỉnh của cả 3 thành viên (biên dịch bằng `pdflatex group_slides.tex` trong `report/slides/`), kèm bản trình diễn HTML (`group_presentation.html`, `presentation_script.html`).
+- **Slide thuyết trình:** `report/slides/slides.pdf` là bản slide thuyết trình tổng hợp hoàn chỉnh của cả 3 thành viên.
 - **Tái tạo bảng kết quả chính bằng một lệnh** (không huấn luyện lại; cần dữ liệu đã xử lý ở Mục 5):
 ```bash
 bash scripts/reproduce_main_table.sh                 # suy luận lại từ checkpoint / bộ đệm LLM rồi chấm điểm (hoặc: make reproduce)

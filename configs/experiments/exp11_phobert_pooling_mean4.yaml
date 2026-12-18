@@ -32,5 +32,5 @@ logging:
   project_name: vietnamese-ner-acl
   checkpoint_dir: outputs/checkpoints/pretrained
   prediction_out: outputs/predictions/exp11_phobert_pooling_mean4_test.jsonl
-  table_out: outputs/tables/exp11_phobert_pooling_mean4_metrics.json
+  table_out: outputs/tables/exp11_phobert_pooling_mean4_test_metrics.json
 experiment_name: exp11_phobert_pooling_mean4

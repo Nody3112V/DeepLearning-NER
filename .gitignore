@@ -50,7 +50,7 @@ runs/
 *.vrb
 report/acl_latex/*.pdf
 report/slides/*.pdf
-!report/slides/group_slides.pdf
+!report/slides/slides.pdf
 
 # Tài nguyên mô hình tách từ (VnCoreNLP jar + models)
 resources/
