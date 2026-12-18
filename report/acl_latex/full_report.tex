@@ -251,7 +251,7 @@
 \maketitle
 
 \begin{abstract}
-Bài toán nhận dạng thực thể có tên (NER) tiếng Việt gặp nhiều khó khăn do đặc trưng ngôn ngữ đơn lập và sự khác biệt giữa các miền văn bản. Trong nghiên cứu này, nhóm so sánh trực tiếp ba thế hệ mô hình NER theo lược đồ nhãn BIO trên hai tập dữ liệu PhoNER\_COVID19 và VLSP 2016. Ba nhánh gồm họ kiến trúc BiLSTM-Char-CRF tự cài đặt từ đầu bằng PyTorch, các mô hình tiền huấn luyện PhoBERT và XLM-RoBERTa (XLM-R) tinh chỉnh ở cấp độ từ và âm tiết, cùng hướng học trong ngữ cảnh với Gemini. Tất cả mô hình đều được đánh giá trên cùng định dạng dữ liệu và thước đo mức thực thể chính xác (Entity-level F1). Kết quả cho thấy biến thể tốt nhất BiLSTM-CharLSTM-CRF đạt 93,07\% Micro-F1 trên PhoNER\_COVID19 và 91,82\% trên VLSP 2016, trong khi chỉ tiêu thụ 0,12--0,16\,GiB VRAM. Mức điểm này khá sát với hai mô hình tiền huấn luyện dẫn đầu là XLM-R mức âm tiết trên PhoNER\_COVID19 (94,11\% Micro-F1; 91,45\% Macro-F1) và PhoBERT ghép 4 tầng cuối mức từ trên VLSP 2016 (94,74\% Micro-F1; 91,14\% Macro-F1). Kiểm định Paired Bootstrap cho thấy PhoBERT phụ thuộc chặt vào tách từ ($p < 0{,}001$), trong khi XLM-R ổn định giữa hai cấp độ nhưng tốn nhiều thời gian và bộ nhớ hơn ở mức từ. Trên tập con 100 câu PhoNER\_COVID19, truy xuất ví dụ bằng BM25 giúp nâng F1 của Gemini từ 87,50\% lên 92,73\%; phân tích lỗi chéo cũng cho thấy sai số giữa các nhánh ít trùng lặp, với độ phủ oracle đạt 99,44\%.
+Nhận dạng thực thể có tên (NER) tiếng Việt gặp khó khăn do đặc trưng ngôn ngữ đơn lập và khác biệt giữa các miền văn bản. Nhóm so sánh trực tiếp ba thế hệ mô hình NER theo lược đồ nhãn BIO trên PhoNER\_COVID19 và VLSP 2016: họ BiLSTM-Char-CRF tự cài đặt từ đầu bằng PyTorch, PhoBERT và XLM-RoBERTa (XLM-R) tinh chỉnh ở mức từ và âm tiết, cùng học trong ngữ cảnh với Gemini. Mọi mô hình dùng chung định dạng dữ liệu và thước đo F1 mức thực thể. BiLSTM-CharLSTM-CRF đạt 93,07\% Micro-F1 trên PhoNER\_COVID19 và 91,82\% trên VLSP 2016 với chỉ 0,12--0,16\,GiB VRAM, khá sát hai mô hình tiền huấn luyện dẫn đầu: XLM-R mức âm tiết trên PhoNER\_COVID19 (94,11\% Micro-F1; 91,45\% Macro-F1) và PhoBERT ghép 4 tầng cuối mức từ trên VLSP 2016 (94,74\%; 91,14\%). Kiểm định Paired Bootstrap cho thấy PhoBERT phụ thuộc chặt vào tách từ ($p < 0{,}001$), còn XLM-R ổn định giữa hai cấp độ nhưng tốn thời gian và bộ nhớ hơn ở mức từ. Trên tập con 100 câu PhoNER\_COVID19, truy xuất ví dụ bằng BM25 nâng F1 của Gemini từ 87,50\% lên 92,73\%; phân tích lỗi chéo cho thấy các nhánh thường sai trên cùng những thực thể khó, dù độ phủ oracle đạt 99,44\%.
 \end{abstract}
 
 \section{Giới thiệu}
@@ -618,9 +618,11 @@ XLM-R            & 92,95 & 62 & 25 & 10 & 24 & 50 \\
 \label{tab:cross-examples}
 \end{table*}
 
-Bảng~\ref{tab:cross-errors} và Bảng~\ref{tab:cross-examples} đối chiếu trực tiếp lỗi mức thực thể của các mô hình mức từ trên cùng tập câu. Trên tập con 100 câu (360 thực thể), PhoBERT ($96{,}55\%$) và XLM-R ($95{,}59\%$) cao hơn LLM 10 mẫu BM25 ($92{,}73\%$) có ý nghĩa thống kê ($-3{,}82$ và $-2{,}86$ điểm; $p < 0{,}05$), còn chênh lệch giữa LLM và BiLSTM-CRF ($94{,}81\%$) chưa đạt ý nghĩa ($-2{,}08$, CI $[-4{,}80; +0{,}61]$). Ở chế độ không mẫu, LLM mắc nhiều lỗi thừa (32/67) và sai biên (26/67) do tự gán thêm triệu chứng, tuổi hoặc bỏ từ chỉ loại địa điểm như \textit{Tỉnh}, \textit{huyện}; khi thêm BM25, hai nhóm lỗi này giảm gần một nửa xuống còn 14 và 12. Cả 5 mô hình cùng đúng 308/360 thực thể và chỉ sai đồng loạt 2/360 thực thể, tương ứng độ phủ oracle 99,44\%.
+Bảng~\ref{tab:cross-errors} và Bảng~\ref{tab:cross-examples} đối chiếu trực tiếp lỗi mức thực thể của các mô hình mức từ trên cùng tập câu. Trên tập con 100 câu (360 thực thể), PhoBERT ($96{,}55\%$) và XLM-R ($95{,}59\%$) cao hơn LLM 10 mẫu BM25 ($92{,}73\%$) có ý nghĩa thống kê ($-3{,}82$ và $-2{,}86$ điểm; $p < 0{,}05$), còn chênh lệch giữa LLM và BiLSTM-CRF ($94{,}81\%$) chưa đạt ý nghĩa ($-2{,}08$, CI $[-4{,}80; +0{,}61]$). Ở chế độ không mẫu, LLM mắc nhiều lỗi thừa (32/67) và sai biên (26/67) do tự gán thêm triệu chứng, tuổi hoặc bỏ từ chỉ loại địa điểm như \textit{Tỉnh}, \textit{huyện}; khi thêm BM25, hai nhóm lỗi này giảm gần một nửa xuống còn 14 và 12. Cả 5 mô hình cùng đúng 308/360 thực thể và chỉ sai đồng loạt 2/360 thực thể (độ phủ oracle 99,44\%).
 
-Trên toàn tập PhoNER (3.000 câu) và VLSP (1.872 câu), hai PLM cao hơn BiLSTM-CRF từ $+0{,}74$ đến $+0{,}79$ điểm trên PhoNER và $+1{,}13$ đến $+2{,}39$ điểm trên VLSP, với oracle ba nhánh đạt 96,95\% và 96,84\%. Nhánh 1 có xu hướng bỏ sót nhiều hơn (\texttt{SYMPTOM\_AND\_DISEASE}$\to$\texttt{O}: 156 ca; \texttt{JOB}$\to$\texttt{O}: 71 ca). Ngược lại, PhoBERT và XLM-R giảm mạnh số ca bỏ sót xuống còn 164 và 190 nhưng tăng lỗi sai biên ở \texttt{LOCATION} (191 và 198 ca) vì không có tầng ràng buộc chuyển tiếp chuỗi nhãn. Cặp nhầm phổ biến nhất ở cả ba nhánh trên hai tập đều là \texttt{ORGANIZATION} $\leftrightarrow$ \texttt{LOCATION} (riêng \texttt{ORG}$\to$\texttt{LOC} trên PhoNER có 88 ca ở BiLSTM-CRF và 48 ca ở PhoBERT), chủ yếu do tên bệnh viện và cơ quan mang vai trò ngữ cảnh kép.
+Trên toàn tập PhoNER (3.000 câu) và VLSP (1.872 câu), hai PLM cao hơn BiLSTM-CRF từ $+0{,}74$ đến $+0{,}79$ điểm trên PhoNER và $+1{,}13$ đến $+2{,}39$ điểm trên VLSP, với oracle ba nhánh đạt 96,95\% và 96,84\%. Nhánh 1 có xu hướng bỏ sót nhiều hơn (\texttt{SYMPTOM\_AND\_DISEASE}$\to$\texttt{O}: 156 ca; \texttt{JOB}$\to$\texttt{O}: 71 ca). Ngược lại, PhoBERT và XLM-R giảm mạnh số ca bỏ sót xuống còn 164 và 190 nhưng tăng lỗi sai biên ở \texttt{LOCATION} (191 và 198 ca). Cặp nhầm phổ biến nhất ở cả ba nhánh trên hai tập đều là \texttt{ORGANIZATION} $\leftrightarrow$ \texttt{LOCATION} (riêng \texttt{ORG}$\to$\texttt{LOC} trên PhoNER có 88 ca ở BiLSTM-CRF và 48 ca ở PhoBERT), chủ yếu do tên bệnh viện và cơ quan mang vai trò ngữ cảnh kép.
+
+Độ phủ oracle cao không có nghĩa là lỗi của các nhánh độc lập. Trên toàn tập PhoNER, số thực thể mà hai mô hình cùng sai gấp 9,4--13,9 lần kỳ vọng khi lỗi độc lập; phần lớn mức gấp này đến từ độ khó chung, vì khi so trong cùng nhóm loại, độ dài và đã gặp/chưa gặp, tỷ số còn 2,0--2,6 (Bảng~\ref{tab:error-overlap}). Cả ba cùng sai 358 thực thể, trong đó 236 ca cho cùng một đáp án. Thực thể chưa gặp khi huấn luyện chỉ chiếm 21,2\% tập test nhưng tới 66,2\% số ca cả ba cùng sai. Đây cũng là nơi PhoBERT vượt BiLSTM-CRF rõ nhất: $6{,}9$ điểm độ phủ, so với $1{,}0$ điểm ở thực thể đã gặp cùng loại (Bảng~\ref{tab:error-factors}). Bỏ phiếu đa số ba mô hình đạt 95,15\% Micro-F1 trên PhoNER, hơn mô hình đơn tốt nhất trong ba mô hình 1,29 điểm (CI $[+1{,}02; +1{,}56]$); trên VLSP, mức tăng $+0{,}60$ chưa có ý nghĩa thống kê (Phụ lục~\ref{app:llm}).
 
 \section{Kết luận}
 \label{sec:conclusion}
@@ -651,7 +653,7 @@ Công việc được phân bổ cân bằng giữa ba thành viên trên cả k
 \end{itemize}
 
 \paragraph{Khai báo sử dụng công cụ AI.}
-Trong quá trình làm đồ án, nhóm có dùng Gemini và GitHub Copilot để hỗ trợ kiểm tra định dạng bảng LaTeX, chuẩn hóa mục trích dẫn BibTeX, dựng khung kiểm thử đơn vị và rà lỗi khi chạy thử (chẳng hạn lỗi rò rỉ \texttt{bias} tại vị trí đệm trong Char-CNN hay lỗi lệch tọa độ ký tự khi chuẩn hóa dấu ngoặc kép). Phần cài đặt các thuật toán chính (tầng CRF, giải mã Viterbi, bộ mã hóa ký tự, căn chỉnh từ phụ và hậu xử lý BIO), toàn bộ lượt huấn luyện, nhật ký W\&B và phần phân tích kết quả đều do các thành viên trực tiếp thực hiện và kiểm tra lại.
+Trong quá trình làm đồ án, nhóm có dùng Gemini và GitHub Copilot để hỗ trợ kiểm tra định dạng bảng LaTeX, chuẩn hóa mục trích dẫn BibTeX, dựng khung kiểm thử đơn vị và rà lỗi khi chạy thử (chẳng hạn lỗi rò rỉ \texttt{bias} tại vị trí đệm trong Char-CNN hay lỗi lệch tọa độ ký tự khi chuẩn hóa dấu ngoặc kép). Nhóm cũng dùng Claude để đề xuất phân loại 236 ca trong Bảng~\ref{tab:label-review}; các đề xuất này chưa được thành viên duyệt. Phần cài đặt các thuật toán chính (tầng CRF, giải mã Viterbi, bộ mã hóa ký tự, căn chỉnh từ phụ và hậu xử lý BIO), toàn bộ lượt huấn luyện, nhật ký W\&B và phần phân tích kết quả (trừ các đề xuất vừa nêu) đều do các thành viên trực tiếp thực hiện và kiểm tra lại.
 
 \bibliography{full_report_refs}
 
@@ -954,6 +956,120 @@ BM25       & 10 & \textbf{92,73} {\scriptsize[89,5; 95,5]} & \textbf{90,45} & 0,
 \end{figure*}
 
 Bảng~\ref{tab:llm-fewshot-full}, Hình~\ref{fig:llm-sweep} và Hình~\ref{fig:cross-confusion} cung cấp đầy đủ đường cong hiệu năng và ma trận nhầm lẫn trên tập con 100 câu. Hai thực thể mà cả 5 mô hình đều sai trên tập con (câu kiểm thử \#1138: ``\textit{khoang tàu Livitras}'' gán vàng \texttt{LOCATION}; câu kiểm thử \#413: ``\textit{69}'' trong ``\textit{bệnh\_nhân 69 tuổi}'' gán vàng \texttt{PATIENT\_ID}) đều liên quan tới quy ước gán nhãn đặc thù hoặc nhiễu nhãn vàng của tập dữ liệu.
+
+\begin{table*}[tp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{A sai} & \textbf{B sai} & \textbf{Cùng sai} & \textbf{Kỳ vọng} & \textbf{Tỷ số} & \textbf{Phân tầng} & \textbf{Jaccard} & \textbf{Cùng đáp án} \\
+\midrule
+\multicolumn{10}{l}{\textit{PhoNER\_COVID19, 3.000 câu, 11.735 thực thể}} \\
+BiLSTM-CRF & PhoBERT & 869 & 599 & 418 & 44{,}4 & 9{,}4 & 2{,}0 & 0{,}398 & 285 \\
+BiLSTM-CRF & XLM-R & 869 & 623 & 454 & 46{,}1 & 9{,}8 & 2{,}2 & 0{,}437 & 324 \\
+PhoBERT & XLM-R & 599 & 623 & 442 & 31{,}8 & 13{,}9 & 2{,}6 & 0{,}567 & 330 \\
+\midrule
+\multicolumn{10}{l}{\textit{VLSP 2016, 1.872 câu, 1.804 thực thể}} \\
+BiLSTM-CRF & PhoBERT & 143 & 96 & 69 & 7{,}6 & 9{,}1 & 2{,}9 & 0{,}406 & 50 \\
+BiLSTM-CRF & XLM-R & 143 & 110 & 79 & 8{,}7 & 9{,}1 & 3{,}1 & 0{,}454 & 57 \\
+PhoBERT & XLM-R & 96 & 110 & 64 & 5{,}9 & 10{,}9 & 3{,}5 & 0{,}451 & 51 \\
+\midrule
+\multicolumn{10}{l}{\textit{VLSP 2016, đối chứng: bốn cấu hình của cùng PhoBERT (``đóng băng'': chỉ tầng nhúng)}} \\
+PhoBERT & PhoBERT đóng băng & 96 & 100 & 84 & 5{,}3 & 15{,}8 & 5{,}0 & 0{,}750 & 77 \\
+PhoBERT & PhoBERT cosine & 96 & 101 & 84 & 5{,}4 & 15{,}6 & 5{,}0 & 0{,}743 & 80 \\
+PhoBERT & PhoBERT \texttt{concat\_4} & 96 & 84 & 68 & 4{,}5 & 15{,}2 & 4{,}5 & 0{,}607 & 61 \\
+PhoBERT đóng băng & PhoBERT cosine & 100 & 101 & 89 & 5{,}6 & 15{,}9 & 5{,}1 & 0{,}795 & 80 \\
+PhoBERT đóng băng & PhoBERT \texttt{concat\_4} & 100 & 84 & 73 & 4{,}7 & 15{,}7 & 4{,}8 & 0{,}658 & 64 \\
+PhoBERT cosine & PhoBERT \texttt{concat\_4} & 101 & 84 & 72 & 4{,}7 & 15{,}3 & 4{,}7 & 0{,}637 & 60 \\
+\midrule
+\multicolumn{10}{l}{\textit{PhoNER\_COVID19, tập con 100 câu, 360 thực thể}} \\
+BiLSTM-CRF & PhoBERT & 22 & 10 & 6 & 0{,}6 & 9{,}8 & -- & 0{,}231 & 3 \\
+BiLSTM-CRF & XLM-R & 22 & 13 & 7 & 0{,}8 & 8{,}8 & -- & 0{,}250 & 4 \\
+BiLSTM-CRF & LLM 0 mẫu & 22 & 31 & 7 & 1{,}9 & 3{,}7 & -- & 0{,}152 & 3 \\
+BiLSTM-CRF & LLM 10 mẫu BM25 & 22 & 22 & 10 & 1{,}3 & 7{,}4 & -- & 0{,}294 & 5 \\
+PhoBERT & XLM-R & 10 & 13 & 9 & 0{,}4 & 24{,}9 & -- & 0{,}643 & 5 \\
+PhoBERT & LLM 0 mẫu & 10 & 31 & 4 & 0{,}9 & 4{,}6 & -- & 0{,}108 & 1 \\
+PhoBERT & LLM 10 mẫu BM25 & 10 & 22 & 6 & 0{,}6 & 9{,}8 & -- & 0{,}231 & 3 \\
+XLM-R & LLM 0 mẫu & 13 & 31 & 7 & 1{,}1 & 6{,}3 & -- & 0{,}189 & 1 \\
+XLM-R & LLM 10 mẫu BM25 & 13 & 22 & 9 & 0{,}8 & 11{,}3 & -- & 0{,}346 & 4 \\
+LLM 0 mẫu & LLM 10 mẫu BM25 & 31 & 22 & 15 & 1{,}9 & 7{,}9 & -- & 0{,}395 & 9 \\
+\bottomrule
+\end{tabular}
+\caption{Mức trùng lặp lỗi trên thực thể vàng (không tính dự đoán thừa). Kỳ vọng: số ca cùng sai nếu lỗi của A và B độc lập; Tỷ số: Cùng sai chia Kỳ vọng; Phân tầng: tỷ số tương tự nhưng kỳ vọng được tính riêng trong từng nhóm loại $\times$ độ dài $\times$ đã gặp/chưa gặp (không báo cáo trên 100 câu vì mỗi nhóm quá ít thực thể); Cùng đáp án: hai mô hình cùng bỏ sót hoặc cho cùng một dự đoán sai.}
+\label{tab:error-overlap}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr|rrrr}
+\toprule
+ & \multicolumn{4}{c|}{\textbf{PhoNER\_COVID19 (3.000 câu)}} & \multicolumn{4}{c}{\textbf{VLSP 2016 (1.872 câu)}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Nhóm} & $n$ & \textbf{BiLSTM-CRF} & \textbf{PhoBERT} & \textbf{XLM-R} & $n$ & \textbf{BiLSTM-CRF} & \textbf{PhoBERT} & \textbf{XLM-R} \\
+\midrule
+1 từ & 6.353 & 95{,}84 & 97{,}95 & 97{,}78 & 1.129 & 94{,}33 & 95{,}13 & 94{,}95 \\
+2 từ & 2.672 & 91{,}88 & 92{,}85 & 92{,}74 & 415 & 88{,}67 & 93{,}73 & 91{,}81 \\
+3--4 từ & 2.162 & 88{,}67 & 92{,}09 & 92{,}14 & 236 & 89{,}41 & 94{,}49 & 93{,}22 \\
+$\geq 5$ từ & 548 & 73{,}91 & 80{,}47 & 78{,}47 & 24 & 70{,}83 & 91{,}67 & 87{,}50 \\
+\midrule
+Đã gặp, cùng loại & 9.192 & 96{,}85 & 97{,}89 & 97{,}91 & 1.364 & 95{,}82 & 96{,}77 & 96{,}55 \\
+Đã gặp, chỉ khác loại & 54 & 48{,}15 & 51{,}85 & 51{,}85 & 3 & 33{,}33 & 33{,}33 & 33{,}33 \\
+Chưa gặp & 2.489 & 77{,}86 & 84{,}77 & 83{,}73 & 437 & 80{,}78 & 88{,}56 & 86{,}04 \\
+\midrule
+Sai biên: thiếu & -- & 168 & 258 & 240 & -- & 18 & 17 & 20 \\
+Sai biên: dư & -- & 110 & 74 & 64 & -- & 31 & 26 & 31 \\
+Sai biên: lệch & -- & 4 & 1 & 2 & -- & 3 & 0 & 0 \\
+Sai biên: mảnh tách & -- & 51 & 177 & 140 & -- & 3 & 4 & 11 \\
+\bottomrule
+\end{tabular}
+\caption{Độ phủ (\%) theo độ dài thực thể và theo việc chuỗi thực thể (không phân biệt hoa thường) có trong tập huấn luyện hay không, kèm số ca của từng kiểu sai biên. Thiếu/Dư: dự đoán ngắn hơn/dài hơn nhãn vàng; Mảnh tách: mảnh dự đoán còn lại khi một thực thể bị tách.}
+\label{tab:error-factors}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Kiểu lỗi} & \textbf{Nhãn vàng} & \textbf{Mô hình} & \textbf{Cả hai} & \textbf{Tổng} \\
+\midrule
+Sai biên & 39 (28) & 21 (16) & 47 & 107 \\
+Bỏ sót & 19 (16) & 39 (24) & 20 & 78 \\
+Nhầm loại & 21 (21) & 8 (2) & 16 & 45 \\
+Sai biên và loại & 2 (2) & 2 (2) & 2 & 6 \\
+\midrule
+\textbf{Tổng} & 81 (67) & 70 (44) & 85 & 236 \\
+\bottomrule
+\end{tabular}
+\caption{Đề xuất của AI (Claude), chưa được người duyệt, cho 236 ca PhoNER\_COVID19 mà ba mô hình có giám sát cho cùng một đáp án sai. Nhãn vàng: nhãn vàng sai hoặc lệch quy ước tập huấn luyện; Mô hình: mô hình sai; Cả hai: cả hai cách gán đều chấp nhận được. Trong ngoặc: số ca ở mức chắc cao (cột Cả hai không có ca nào).}
+\label{tab:label-review}
+\end{table}
+
+Bảng~\ref{tab:error-overlap} và Bảng~\ref{tab:error-factors} bổ sung số liệu về mức trùng lặp lỗi và nhóm thực thể khó.
+
+\paragraph{Độ khó chung và mốc cùng kiến trúc.}
+Tỷ số so với kỳ vọng độc lập bị đẩy lên vì thực thể khó thì mô hình nào cũng dễ sai. Khi tính kỳ vọng riêng trong từng nhóm loại, độ dài và đã gặp/chưa gặp, tỷ số giảm còn 2,0--2,6 trên PhoNER\_COVID19 và 2,9--3,5 trên VLSP 2016: lỗi vẫn trùng nhau nhiều hơn mức ba yếu tố này giải thích được. Để có mốc so sánh, bốn cấu hình của cùng PhoBERT trên VLSP 2016 trùng lỗi ở mức Jaccard $0{,}607$--$0{,}795$, còn các cặp khác nhánh hoặc khác PLM chỉ $0{,}406$--$0{,}454$. Bỏ phiếu bốn cấu hình PhoBERT này cũng không hơn cấu hình tốt nhất ($-0{,}05$ điểm, CI $[-0{,}68; +0{,}55]$). Kết quả này phù hợp với việc khác biệt về kiến trúc tạo ra lỗi đa dạng hơn so với đổi siêu tham số. Tuy nhiên, bốn cấu hình dùng chung hạt giống 42, nên mức trùng lỗi giữa các hạt giống khác nhau có thể thấp hơn.
+
+\paragraph{Ca mà cả ba mô hình cùng sai.}
+Trong 236 ca PhoNER\_COVID19 mà ba mô hình có giám sát cho cùng một đáp án sai, 107 ca sai biên, 78 ca bỏ sót, 45 ca nhầm loại và 6 ca sai cả hai. Xét theo loại, \texttt{JOB} có tỷ lệ cùng sai cao nhất: 35/173 thực thể (20,2\%).
+
+\paragraph{Rà nhãn sơ bộ 236 ca.}
+Để tách lỗi mô hình khỏi nhiễu nhãn, cả 236 ca được mô hình ngôn ngữ Claude đọc lại và đối chiếu với cách gán trong tập huấn luyện (Bảng~\ref{tab:label-review}). Theo đề xuất này, 81 ca (34,3\%) có nhãn vàng sai hoặc lệch quy ước của tập huấn luyện, 70 ca (29,7\%) do mô hình sai và 85 ca (36,0\%) chấp nhận được cả hai cách. Nhãn vàng có vấn đề chiếm tỷ lệ cao nhất ở nhầm loại (21/45 ca), còn ở nhóm bỏ sót thì mô hình sai là chính (39/78 ca). Một phần lệch là do quy ước khác nhau giữa hai tập: tiền tố ``\textit{BN}'' trước mã bệnh nhân nằm ngoài nhãn ở 17/20 lần trong tập huấn luyện nhưng nằm trong nhãn ở 20/27 lần trong tập test, và riêng khác biệt này chiếm 19 ca.
+
+Các con số trên chỉ là \textbf{đề xuất của AI, chưa được người gán nhãn duyệt}. Người rà biết trước đáp án của mô hình nên có thể thiên về phía mô hình; 125 ca chỉ ở mức chắc vừa; và 14 ca bỏ sót là hệ quả của một ca sai biên khác trong cùng bảng. Vì 236 ca được chọn theo điều kiện cả ba mô hình cùng sai giống nhau, tỷ lệ 34,3\% không phải tỷ lệ lỗi nhãn của tập test. Mọi điểm F1 trong báo cáo vẫn tính trên nhãn gốc.
+
+\paragraph{Độ dài và mảnh tách.}
+Trên PhoNER\_COVID19, độ phủ của cả ba mô hình giảm dần theo độ dài và thấp nhất ở thực thể từ 5 từ trở lên. PhoBERT và XLM-R sinh 177 và 140 mảnh tách so với 51 ở BiLSTM-CRF, phù hợp với việc hai PLM không có tầng CRF ràng buộc chuỗi nhãn, dù chưa có thí nghiệm PLM+CRF để xác nhận.
+
+\paragraph{Bỏ phiếu đa số.}
+Một thực thể được giữ khi quá nửa số mô hình dự đoán đúng y biên và loại đó. Trên PhoNER\_COVID19, cách này đạt độ chính xác 95,40\% và độ phủ 94,90\%, so với 93,05\% và 94,69\% của XLM-R, tức là lợi ích chủ yếu đến từ việc loại bớt dự đoán sai. Trên VLSP 2016, Micro-F1 đạt 94,80\% so với 94,21\% của PhoBERT (CI $[-0{,}09; +1{,}33]$).
+
+\paragraph{Nhánh LLM trên 100 câu.}
+Lỗi của LLM 10 mẫu BM25 trùng với các mô hình có giám sát ở mức Jaccard $0{,}231$--$0{,}346$, thấp hơn cặp PhoBERT--XLM-R ($0{,}643$). Dù vậy, mỗi mô hình chỉ sai 10--31 thực thể trên tập con nên các tỷ số này dao động mạnh; bỏ phiếu cả 5 mô hình tăng $+0{,}50$ điểm so với PhoBERT nhưng chưa có ý nghĩa thống kê (CI $[-0{,}46; +1{,}58]$). Ở chế độ không mẫu, 20/26 sự kiện sai biên của LLM là dự đoán thiếu; với 10 mẫu BM25 chỉ còn 6/12.
 
 \newpage
 \section{Phương pháp và số liệu bản đồ chú ý}
