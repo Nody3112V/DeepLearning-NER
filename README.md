@@ -25,7 +25,7 @@ DeepLearning-NER/
 ├── outputs/                # Thống kê, bảng biểu, hình vẽ, dự đoán (checkpoints được loại trừ bởi .gitignore)
 ├── demo/                   # Ứng dụng trình diễn 3 nhánh (demo/app.py)
 ├── report/acl_latex/       # Báo cáo LaTeX chuẩn ACL (full_report.tex tự chứa + acl.sty + acl_natbib.bst)
-├── report/slides/          # Slide thuyết trình nhóm (group_slides.tex, group_presentation.html, presentation_script.html)
+├── report/slides/          # Slide thuyết trình nhóm (slides.pdf)
 ├── scripts/                # Kịch bản tái tạo bảng kết quả chính
 ├── src/
 │   ├── common/             # Schema JSONL, Entity-level F1 (seqeval), bộ tách từ, logger
@@ -202,13 +202,14 @@ PYTHONUTF8=1 python -m src.models.llm_ner.sweep --config configs/llm_fewshot.yam
 - **Phân tích lỗi chéo giữa ba nhánh (Tuần 5):** so BiLSTM-CRF, PhoBERT, XLM-R và Gemini trên cùng tập câu (tập con 100 câu, toàn bộ 3.000 câu PhoNER_COVID19 và 1.872 câu VLSP 2016), xuất bảng vào `outputs/tables/cross_branch_*.{json,md,tex}` và hình vào `outputs/figures/cross_branch_*.png`.
 ```bash
 PYTHONUTF8=1 python -m src.analysis.cross_branch --config configs/cross_branch.yaml
+PYTHONUTF8=1 python -m src.analysis.error_overlap --config configs/cross_branch.yaml  # mức trùng lặp lỗi, bỏ phiếu đa số
 ```
 - **Ứng dụng trình diễn (Tuần 6):** nhập một câu tiếng Việt, xem thực thể do ba nhánh nhận dạng cạnh nhau. Nhánh nào thiếu checkpoint, thư viện hoặc khóa API sẽ được báo là chưa sẵn sàng, các nhánh còn lại vẫn chạy; thẻ "Câu kiểm thử" đọc các tệp dự đoán đã lưu nên chạy được ngoại tuyến.
 ```bash
 PYTHONUTF8=1 python demo/app.py            # http://127.0.0.1:7860  (hoặc: make demo)
 ```
 - **Báo cáo LaTeX (ACL):** `report/acl_latex/full_report.tex` là bản báo cáo cuối kỳ 1 tệp tự chứa (nhúng sẵn 21 khóa BibTeX qua `filecontents*`, dùng `acl.sty` và `acl_natbib.bst` đặt cạnh trong `report/acl_latex/`). Biên dịch bằng XeLaTeX + BibTeX ra tệp nộp `Nhom16_DeTai07.pdf` (PDF nộp riêng, không lưu trên Git vì `.gitignore` chặn `report/acl_latex/*.pdf`): `cd report/acl_latex && xelatex -jobname=Nhom16_DeTai07 full_report.tex && bibtex Nhom16_DeTai07 && xelatex -jobname=Nhom16_DeTai07 full_report.tex && xelatex -jobname=Nhom16_DeTai07 full_report.tex`.
-- **Slide thuyết trình:** `report/slides/group_slides.tex` là slide Beamer tự chứa hoàn chỉnh của cả 3 thành viên (biên dịch bằng `pdflatex group_slides.tex` trong `report/slides/`), kèm bản trình diễn HTML (`group_presentation.html`, `presentation_script.html`).
+- **Slide thuyết trình:** `report/slides/slides.pdf` là bản PDF slide thuyết trình của cả nhóm (chỉ lưu bản đã biên dịch; nguồn LaTeX không nằm trong kho).
 - **Tái tạo bảng kết quả chính bằng một lệnh** (không huấn luyện lại; cần dữ liệu đã xử lý ở Mục 5):
 ```bash
 bash scripts/reproduce_main_table.sh                 # suy luận lại từ checkpoint / bộ đệm LLM rồi chấm điểm (hoặc: make reproduce)

@@ -1,0 +1,1159 @@
+{
+  "subset100": {
+    "n_sentences": 100,
+    "n_gold": 360,
+    "models": [
+      "BiLSTM-CRF",
+      "PhoBERT",
+      "XLM-R",
+      "LLM-0shot",
+      "LLM-10shot-BM25"
+    ],
+    "overlap": [
+      {
+        "a": "BiLSTM-CRF",
+        "b": "PhoBERT",
+        "wrong_a": 22,
+        "wrong_b": 10,
+        "both": 6,
+        "expected": 0.6111111111111112,
+        "lift": 9.818181818181817,
+        "expected_stratified": 4.449392712550607,
+        "lift_stratified": 1.348498635122839,
+        "jaccard": 0.23076923076923078,
+        "fp_a": 15,
+        "fp_b": 15,
+        "fp_both": 2,
+        "fp_jaccard": 0.07142857142857142,
+        "same_answer": 3
+      },
+      {
+        "a": "BiLSTM-CRF",
+        "b": "XLM-R",
+        "wrong_a": 22,
+        "wrong_b": 13,
+        "both": 7,
+        "expected": 0.7944444444444444,
+        "lift": 8.811188811188812,
+        "expected_stratified": 4.732726045883941,
+        "lift_stratified": 1.4790630034645489,
+        "jaccard": 0.25,
+        "fp_a": 15,
+        "fp_b": 19,
+        "fp_both": 5,
+        "fp_jaccard": 0.1724137931034483,
+        "same_answer": 4
+      },
+      {
+        "a": "BiLSTM-CRF",
+        "b": "LLM-0shot",
+        "wrong_a": 22,
+        "wrong_b": 31,
+        "both": 7,
+        "expected": 1.8944444444444444,
+        "lift": 3.6950146627565985,
+        "expected_stratified": 4.018094262938204,
+        "lift_stratified": 1.7421194083389417,
+        "jaccard": 0.15217391304347827,
+        "fp_a": 15,
+        "fp_b": 63,
+        "fp_both": 5,
+        "fp_jaccard": 0.0684931506849315,
+        "same_answer": 3
+      },
+      {
+        "a": "BiLSTM-CRF",
+        "b": "LLM-10shot-BM25",
+        "wrong_a": 22,
+        "wrong_b": 22,
+        "both": 10,
+        "expected": 1.3444444444444446,
+        "lift": 7.438016528925619,
+        "expected_stratified": 5.285826821077739,
+        "lift_stratified": 1.8918516134739876,
+        "jaccard": 0.29411764705882354,
+        "fp_a": 15,
+        "fp_b": 31,
+        "fp_both": 3,
+        "fp_jaccard": 0.06976744186046512,
+        "same_answer": 5
+      },
+      {
+        "a": "PhoBERT",
+        "b": "XLM-R",
+        "wrong_a": 10,
+        "wrong_b": 13,
+        "both": 9,
+        "expected": 0.3611111111111111,
+        "lift": 24.923076923076923,
+        "expected_stratified": 3.6948139579718524,
+        "lift_stratified": 2.435846595356118,
+        "jaccard": 0.6428571428571429,
+        "fp_a": 15,
+        "fp_b": 19,
+        "fp_both": 5,
+        "fp_jaccard": 0.1724137931034483,
+        "same_answer": 5
+      },
+      {
+        "a": "PhoBERT",
+        "b": "LLM-0shot",
+        "wrong_a": 10,
+        "wrong_b": 31,
+        "both": 4,
+        "expected": 0.8611111111111112,
+        "lift": 4.64516129032258,
+        "expected_stratified": 1.385290148448043,
+        "lift_stratified": 2.8874817340477352,
+        "jaccard": 0.10810810810810811,
+        "fp_a": 15,
+        "fp_b": 63,
+        "fp_both": 3,
+        "fp_jaccard": 0.04,
+        "same_answer": 1
+      },
+      {
+        "a": "PhoBERT",
+        "b": "LLM-10shot-BM25",
+        "wrong_a": 10,
+        "wrong_b": 22,
+        "both": 6,
+        "expected": 0.6111111111111112,
+        "lift": 9.818181818181817,
+        "expected_stratified": 2.5519568151147096,
+        "lift_stratified": 2.3511369645690112,
+        "jaccard": 0.23076923076923078,
+        "fp_a": 15,
+        "fp_b": 31,
+        "fp_both": 3,
+        "fp_jaccard": 0.06976744186046512,
+        "same_answer": 3
+      },
+      {
+        "a": "XLM-R",
+        "b": "LLM-0shot",
+        "wrong_a": 13,
+        "wrong_b": 31,
+        "both": 7,
+        "expected": 1.1194444444444445,
+        "lift": 6.253101736972704,
+        "expected_stratified": 2.4460744621735335,
+        "lift_stratified": 2.8617280905585916,
+        "jaccard": 0.1891891891891892,
+        "fp_a": 19,
+        "fp_b": 63,
+        "fp_both": 4,
+        "fp_jaccard": 0.05128205128205128,
+        "same_answer": 1
+      },
+      {
+        "a": "XLM-R",
+        "b": "LLM-10shot-BM25",
+        "wrong_a": 13,
+        "wrong_b": 22,
+        "both": 9,
+        "expected": 0.7944444444444444,
+        "lift": 11.32867132867133,
+        "expected_stratified": 3.1950940700166703,
+        "lift_stratified": 2.8168184731891297,
+        "jaccard": 0.34615384615384615,
+        "fp_a": 19,
+        "fp_b": 31,
+        "fp_both": 5,
+        "fp_jaccard": 0.1111111111111111,
+        "same_answer": 4
+      },
+      {
+        "a": "LLM-0shot",
+        "b": "LLM-10shot-BM25",
+        "wrong_a": 31,
+        "wrong_b": 22,
+        "both": 15,
+        "expected": 1.8944444444444444,
+        "lift": 7.9178885630498534,
+        "expected_stratified": 5.694581074120638,
+        "lift_stratified": 2.63408314057875,
+        "jaccard": 0.39473684210526316,
+        "fp_a": 63,
+        "fp_b": 31,
+        "fp_both": 21,
+        "fp_jaccard": 0.2876712328767123,
+        "same_answer": 9
+      }
+    ],
+    "n_wrong_by": {
+      "0": 308,
+      "1": 29,
+      "2": 9,
+      "3": 7,
+      "4": 5,
+      "5": 2
+    },
+    "vote": {
+      "models": [
+        "BiLSTM-CRF",
+        "PhoBERT",
+        "XLM-R",
+        "LLM-0shot",
+        "LLM-10shot-BM25"
+      ],
+      "precision": 0.9801699716713881,
+      "recall": 0.9611111111111111,
+      "f1": 0.97054698457223,
+      "best_single": "PhoBERT",
+      "best_f1": 0.9655172413793104,
+      "delta_f1": 0.0050297431929196,
+      "ci95": [
+        -0.0045767479447370585,
+        0.015787837788422854
+      ],
+      "p_not_better": 0.176,
+      "n_sentences": 100
+    },
+    "boundary": {
+      "BiLSTM-CRF": {
+        "short": 5,
+        "long": 3,
+        "shifted": 0,
+        "fragment": 1
+      },
+      "PhoBERT": {
+        "short": 5,
+        "long": 0,
+        "shifted": 0,
+        "fragment": 3
+      },
+      "XLM-R": {
+        "short": 7,
+        "long": 0,
+        "shifted": 0,
+        "fragment": 5
+      },
+      "LLM-0shot": {
+        "short": 20,
+        "long": 2,
+        "shifted": 0,
+        "fragment": 4
+      },
+      "LLM-10shot-BM25": {
+        "short": 6,
+        "long": 2,
+        "shifted": 1,
+        "fragment": 3
+      }
+    },
+    "factors": {
+      "length": {
+        "1": {
+          "n": 177,
+          "recall": {
+            "BiLSTM-CRF": 0.9774011299435028,
+            "PhoBERT": 0.9887005649717514,
+            "XLM-R": 0.9887005649717514,
+            "LLM-0shot": 0.9830508474576272,
+            "LLM-10shot-BM25": 0.9943502824858758
+          }
+        },
+        "2": {
+          "n": 82,
+          "recall": {
+            "BiLSTM-CRF": 0.9390243902439024,
+            "PhoBERT": 0.9634146341463414,
+            "XLM-R": 0.9390243902439024,
+            "LLM-0shot": 0.8292682926829268,
+            "LLM-10shot-BM25": 0.9024390243902439
+          }
+        },
+        "3-4": {
+          "n": 74,
+          "recall": {
+            "BiLSTM-CRF": 0.9054054054054054,
+            "PhoBERT": 0.9324324324324325,
+            "XLM-R": 0.9324324324324325,
+            "LLM-0shot": 0.9054054054054054,
+            "LLM-10shot-BM25": 0.8783783783783784
+          }
+        },
+        "5+": {
+          "n": 27,
+          "recall": {
+            "BiLSTM-CRF": 0.7777777777777778,
+            "PhoBERT": 1.0,
+            "XLM-R": 0.962962962962963,
+            "LLM-0shot": 0.7407407407407407,
+            "LLM-10shot-BM25": 0.8518518518518519
+          }
+        }
+      },
+      "seen": {
+        "same_type": {
+          "n": 270,
+          "recall": {
+            "BiLSTM-CRF": 0.9740740740740741,
+            "PhoBERT": 0.9925925925925926,
+            "XLM-R": 0.9888888888888889,
+            "LLM-0shot": 0.9444444444444444,
+            "LLM-10shot-BM25": 0.9740740740740741
+          }
+        },
+        "unseen": {
+          "n": 90,
+          "recall": {
+            "BiLSTM-CRF": 0.8333333333333334,
+            "PhoBERT": 0.9111111111111111,
+            "XLM-R": 0.8888888888888888,
+            "LLM-0shot": 0.8222222222222222,
+            "LLM-10shot-BM25": 0.8333333333333334
+          }
+        }
+      }
+    },
+    "shared": {
+      "n": 2,
+      "of_any_wrong": 0.038461538461538464,
+      "same_answer": 0,
+      "same_answer_kinds": {},
+      "by_type": {
+        "PATIENT_ID": {
+          "n": 1,
+          "support": 49
+        },
+        "LOCATION": {
+          "n": 1,
+          "support": 151
+        }
+      },
+      "seen": {
+        "same_type": 1,
+        "unseen": 1
+      },
+      "same_answer_pairs": []
+    }
+  },
+  "full": {
+    "n_sentences": 3000,
+    "n_gold": 11735,
+    "models": [
+      "BiLSTM-CRF",
+      "PhoBERT",
+      "XLM-R"
+    ],
+    "overlap": [
+      {
+        "a": "BiLSTM-CRF",
+        "b": "PhoBERT",
+        "wrong_a": 869,
+        "wrong_b": 599,
+        "both": 418,
+        "expected": 44.35713677034512,
+        "lift": 9.423511760106507,
+        "expected_stratified": 204.2944525704367,
+        "lift_stratified": 2.046066326034388,
+        "jaccard": 0.3980952380952381,
+        "fp_a": 749,
+        "fp_b": 871,
+        "fp_both": 317,
+        "fp_jaccard": 0.24328472755180353,
+        "same_answer": 285
+      },
+      {
+        "a": "BiLSTM-CRF",
+        "b": "XLM-R",
+        "wrong_a": 869,
+        "wrong_b": 623,
+        "both": 454,
+        "expected": 46.13438432040903,
+        "lift": 9.840816273756111,
+        "expected_stratified": 204.9027346174784,
+        "lift_stratified": 2.215685412142242,
+        "jaccard": 0.4373795761078998,
+        "fp_a": 749,
+        "fp_b": 830,
+        "fp_both": 331,
+        "fp_jaccard": 0.265224358974359,
+        "same_answer": 324
+      },
+      {
+        "a": "PhoBERT",
+        "b": "XLM-R",
+        "wrong_a": 599,
+        "wrong_b": 623,
+        "both": 442,
+        "expected": 31.8003408606732,
+        "lift": 13.899222084962364,
+        "expected_stratified": 172.95644304333086,
+        "lift_stratified": 2.5555567183424643,
+        "jaccard": 0.5666666666666667,
+        "fp_a": 871,
+        "fp_b": 830,
+        "fp_both": 427,
+        "fp_jaccard": 0.33516483516483514,
+        "same_answer": 330
+      }
+    ],
+    "n_wrong_by": {
+      "0": 10600,
+      "1": 537,
+      "2": 240,
+      "3": 358
+    },
+    "vote": {
+      "models": [
+        "BiLSTM-CRF",
+        "PhoBERT",
+        "XLM-R"
+      ],
+      "precision": 0.954000342641768,
+      "recall": 0.9490413293566254,
+      "f1": 0.9515143748131061,
+      "best_single": "XLM-R",
+      "best_f1": 0.9386324280947755,
+      "delta_f1": 0.01288194671833054,
+      "ci95": [
+        0.010245982643044549,
+        0.015593605810828692
+      ],
+      "p_not_better": 0.0,
+      "n_sentences": 3000
+    },
+    "boundary": {
+      "BiLSTM-CRF": {
+        "short": 168,
+        "long": 110,
+        "shifted": 4,
+        "fragment": 51
+      },
+      "PhoBERT": {
+        "short": 258,
+        "long": 74,
+        "shifted": 1,
+        "fragment": 177
+      },
+      "XLM-R": {
+        "short": 240,
+        "long": 64,
+        "shifted": 2,
+        "fragment": 140
+      }
+    },
+    "factors": {
+      "length": {
+        "1": {
+          "n": 6353,
+          "recall": {
+            "BiLSTM-CRF": 0.9584448292145443,
+            "PhoBERT": 0.979537226507162,
+            "XLM-R": 0.977805761057768
+          }
+        },
+        "2": {
+          "n": 2672,
+          "recall": {
+            "BiLSTM-CRF": 0.9187874251497006,
+            "PhoBERT": 0.9285179640718563,
+            "XLM-R": 0.9273952095808383
+          }
+        },
+        "3-4": {
+          "n": 2162,
+          "recall": {
+            "BiLSTM-CRF": 0.8866790009250693,
+            "PhoBERT": 0.9209065679925994,
+            "XLM-R": 0.9213691026827012
+          }
+        },
+        "5+": {
+          "n": 548,
+          "recall": {
+            "BiLSTM-CRF": 0.7390510948905109,
+            "PhoBERT": 0.8047445255474452,
+            "XLM-R": 0.7846715328467153
+          }
+        }
+      },
+      "seen": {
+        "same_type": {
+          "n": 9192,
+          "recall": {
+            "BiLSTM-CRF": 0.9684508268059182,
+            "PhoBERT": 0.9788946910356832,
+            "XLM-R": 0.97911227154047
+          }
+        },
+        "other_type": {
+          "n": 54,
+          "recall": {
+            "BiLSTM-CRF": 0.4814814814814815,
+            "PhoBERT": 0.5185185185185186,
+            "XLM-R": 0.5185185185185186
+          }
+        },
+        "unseen": {
+          "n": 2489,
+          "recall": {
+            "BiLSTM-CRF": 0.7786259541984732,
+            "PhoBERT": 0.8477300120530333,
+            "XLM-R": 0.8372840498192045
+          }
+        }
+      }
+    },
+    "shared": {
+      "n": 358,
+      "of_any_wrong": 0.31541850220264317,
+      "same_answer": 236,
+      "same_answer_kinds": {
+        "missed": 78,
+        "type": 45,
+        "boundary": 107,
+        "boundary_type": 6
+      },
+      "by_type": {
+        "LOCATION": {
+          "n": 125,
+          "support": 4441
+        },
+        "SYMPTOM_AND_DISEASE": {
+          "n": 78,
+          "support": 1136
+        },
+        "ORGANIZATION": {
+          "n": 55,
+          "support": 771
+        },
+        "JOB": {
+          "n": 35,
+          "support": 173
+        },
+        "PATIENT_ID": {
+          "n": 27,
+          "support": 2005
+        },
+        "AGE": {
+          "n": 13,
+          "support": 582
+        },
+        "DATE": {
+          "n": 10,
+          "support": 1654
+        },
+        "NAME": {
+          "n": 10,
+          "support": 318
+        },
+        "TRANSPORTATION": {
+          "n": 3,
+          "support": 193
+        },
+        "GENDER": {
+          "n": 2,
+          "support": 462
+        }
+      },
+      "seen": {
+        "same_type": 97,
+        "unseen": 237,
+        "other_type": 24
+      },
+      "same_answer_pairs": [
+        {
+          "gold": "LOCATION",
+          "pred": "LOCATION",
+          "n": 54
+        },
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "SYMPTOM_AND_DISEASE",
+          "n": 27
+        },
+        {
+          "gold": "ORGANIZATION",
+          "pred": "LOCATION",
+          "n": 26
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "O",
+          "n": 21
+        },
+        {
+          "gold": "PATIENT_ID",
+          "pred": "PATIENT_ID",
+          "n": 20
+        },
+        {
+          "gold": "SYMPTOM_AND_DISEASE",
+          "pred": "O",
+          "n": 20
+        },
+        {
+          "gold": "JOB",
+          "pred": "O",
+          "n": 19
+        },
+        {
+          "gold": "LOCATION",
+          "pred": "ORGANIZATION",
+          "n": 7
+        }
+      ]
+    }
+  },
+  "vlsp_word": {
+    "n_sentences": 1872,
+    "n_gold": 1804,
+    "models": [
+      "BiLSTM-CRF",
+      "PhoBERT",
+      "XLM-R"
+    ],
+    "overlap": [
+      {
+        "a": "BiLSTM-CRF",
+        "b": "PhoBERT",
+        "wrong_a": 143,
+        "wrong_b": 96,
+        "both": 69,
+        "expected": 7.609756097560975,
+        "lift": 9.067307692307693,
+        "expected_stratified": 23.41041330915387,
+        "lift_stratified": 2.9474063139679734,
+        "jaccard": 0.40588235294117647,
+        "fp_a": 153,
+        "fp_b": 114,
+        "fp_both": 48,
+        "fp_jaccard": 0.2191780821917808,
+        "same_answer": 50
+      },
+      {
+        "a": "BiLSTM-CRF",
+        "b": "XLM-R",
+        "wrong_a": 143,
+        "wrong_b": 110,
+        "both": 79,
+        "expected": 8.71951219512195,
+        "lift": 9.060139860139861,
+        "expected_stratified": 25.890935968614862,
+        "lift_stratified": 3.0512608773882968,
+        "jaccard": 0.4540229885057471,
+        "fp_a": 153,
+        "fp_b": 147,
+        "fp_both": 61,
+        "fp_jaccard": 0.25523012552301255,
+        "same_answer": 57
+      },
+      {
+        "a": "PhoBERT",
+        "b": "XLM-R",
+        "wrong_a": 96,
+        "wrong_b": 110,
+        "both": 64,
+        "expected": 5.853658536585366,
+        "lift": 10.933333333333334,
+        "expected_stratified": 18.080815443066857,
+        "lift_stratified": 3.5396633631665653,
+        "jaccard": 0.4507042253521127,
+        "fp_a": 114,
+        "fp_b": 147,
+        "fp_both": 54,
+        "fp_jaccard": 0.2608695652173913,
+        "same_answer": 51
+      }
+    ],
+    "n_wrong_by": {
+      "0": 1610,
+      "1": 96,
+      "2": 41,
+      "3": 57
+    },
+    "vote": {
+      "models": [
+        "BiLSTM-CRF",
+        "PhoBERT",
+        "XLM-R"
+      ],
+      "precision": 0.9504178272980501,
+      "recall": 0.9456762749445676,
+      "f1": 0.9480411225340373,
+      "best_single": "PhoBERT",
+      "best_f1": 0.9420849420849421,
+      "delta_f1": 0.005956180449095183,
+      "ci95": [
+        -0.0008767058668016636,
+        0.013309373029028126
+      ],
+      "p_not_better": 0.046,
+      "n_sentences": 1872
+    },
+    "boundary": {
+      "BiLSTM-CRF": {
+        "short": 18,
+        "long": 31,
+        "shifted": 3,
+        "fragment": 3
+      },
+      "PhoBERT": {
+        "short": 17,
+        "long": 26,
+        "shifted": 0,
+        "fragment": 4
+      },
+      "XLM-R": {
+        "short": 20,
+        "long": 31,
+        "shifted": 0,
+        "fragment": 11
+      }
+    },
+    "factors": {
+      "length": {
+        "1": {
+          "n": 1129,
+          "recall": {
+            "BiLSTM-CRF": 0.9433126660761736,
+            "PhoBERT": 0.9512843224092117,
+            "XLM-R": 0.9495128432240921
+          }
+        },
+        "2": {
+          "n": 415,
+          "recall": {
+            "BiLSTM-CRF": 0.8867469879518073,
+            "PhoBERT": 0.9373493975903614,
+            "XLM-R": 0.9180722891566265
+          }
+        },
+        "3-4": {
+          "n": 236,
+          "recall": {
+            "BiLSTM-CRF": 0.8940677966101696,
+            "PhoBERT": 0.9449152542372882,
+            "XLM-R": 0.9322033898305084
+          }
+        },
+        "5+": {
+          "n": 24,
+          "recall": {
+            "BiLSTM-CRF": 0.7083333333333333,
+            "PhoBERT": 0.9166666666666666,
+            "XLM-R": 0.875
+          }
+        }
+      },
+      "seen": {
+        "same_type": {
+          "n": 1364,
+          "recall": {
+            "BiLSTM-CRF": 0.9582111436950147,
+            "PhoBERT": 0.967741935483871,
+            "XLM-R": 0.9655425219941349
+          }
+        },
+        "other_type": {
+          "n": 3,
+          "recall": {
+            "BiLSTM-CRF": 0.33333333333333337,
+            "PhoBERT": 0.33333333333333337,
+            "XLM-R": 0.33333333333333337
+          }
+        },
+        "unseen": {
+          "n": 437,
+          "recall": {
+            "BiLSTM-CRF": 0.8077803203661327,
+            "PhoBERT": 0.88558352402746,
+            "XLM-R": 0.8604118993135011
+          }
+        }
+      }
+    },
+    "shared": {
+      "n": 57,
+      "of_any_wrong": 0.29381443298969073,
+      "same_answer": 38,
+      "same_answer_kinds": {
+        "type": 7,
+        "boundary": 16,
+        "boundary_type": 4,
+        "missed": 11
+      },
+      "by_type": {
+        "LOC": {
+          "n": 33,
+          "support": 770
+        },
+        "ORG": {
+          "n": 16,
+          "support": 159
+        },
+        "PER": {
+          "n": 7,
+          "support": 845
+        },
+        "MISC": {
+          "n": 1,
+          "support": 30
+        }
+      },
+      "seen": {
+        "other_type": 2,
+        "same_type": 19,
+        "unseen": 36
+      },
+      "same_answer_pairs": [
+        {
+          "gold": "LOC",
+          "pred": "LOC",
+          "n": 10
+        },
+        {
+          "gold": "LOC",
+          "pred": "O",
+          "n": 6
+        },
+        {
+          "gold": "ORG",
+          "pred": "LOC",
+          "n": 4
+        },
+        {
+          "gold": "LOC",
+          "pred": "ORG",
+          "n": 4
+        },
+        {
+          "gold": "PER",
+          "pred": "PER",
+          "n": 3
+        },
+        {
+          "gold": "ORG",
+          "pred": "O",
+          "n": 3
+        },
+        {
+          "gold": "ORG",
+          "pred": "ORG",
+          "n": 2
+        },
+        {
+          "gold": "PER",
+          "pred": "O",
+          "n": 2
+        }
+      ]
+    }
+  },
+  "vlsp_phobert_runs": {
+    "n_sentences": 1872,
+    "n_gold": 1804,
+    "models": [
+      "PhoBERT",
+      "PhoBERT-freeze-emb",
+      "PhoBERT-cosine",
+      "PhoBERT-concat4"
+    ],
+    "overlap": [
+      {
+        "a": "PhoBERT",
+        "b": "PhoBERT-freeze-emb",
+        "wrong_a": 96,
+        "wrong_b": 100,
+        "both": 84,
+        "expected": 5.321507760532151,
+        "lift": 15.785,
+        "expected_stratified": 16.774454087783997,
+        "lift_stratified": 5.00761452864049,
+        "jaccard": 0.75,
+        "fp_a": 114,
+        "fp_b": 119,
+        "fp_both": 87,
+        "fp_jaccard": 0.5958904109589042,
+        "same_answer": 77
+      },
+      {
+        "a": "PhoBERT",
+        "b": "PhoBERT-cosine",
+        "wrong_a": 96,
+        "wrong_b": 101,
+        "both": 84,
+        "expected": 5.3747228381374725,
+        "lift": 15.628712871287128,
+        "expected_stratified": 16.76206286491341,
+        "lift_stratified": 5.011316368215633,
+        "jaccard": 0.7433628318584071,
+        "fp_a": 114,
+        "fp_b": 110,
+        "fp_both": 89,
+        "fp_jaccard": 0.6592592592592592,
+        "same_answer": 80
+      },
+      {
+        "a": "PhoBERT",
+        "b": "PhoBERT-concat4",
+        "wrong_a": 96,
+        "wrong_b": 84,
+        "both": 68,
+        "expected": 4.470066518847006,
+        "lift": 15.212301587301589,
+        "expected_stratified": 15.016449068305409,
+        "lift_stratified": 4.528367504906653,
+        "jaccard": 0.6071428571428571,
+        "fp_a": 114,
+        "fp_b": 107,
+        "fp_both": 71,
+        "fp_jaccard": 0.47333333333333333,
+        "same_answer": 61
+      },
+      {
+        "a": "PhoBERT-freeze-emb",
+        "b": "PhoBERT-cosine",
+        "wrong_a": 100,
+        "wrong_b": 101,
+        "both": 89,
+        "expected": 5.598669623059867,
+        "lift": 15.896633663366337,
+        "expected_stratified": 17.397630409182202,
+        "lift_stratified": 5.115639193773605,
+        "jaccard": 0.7946428571428571,
+        "fp_a": 119,
+        "fp_b": 110,
+        "fp_both": 85,
+        "fp_jaccard": 0.5902777777777778,
+        "same_answer": 80
+      },
+      {
+        "a": "PhoBERT-freeze-emb",
+        "b": "PhoBERT-concat4",
+        "wrong_a": 100,
+        "wrong_b": 84,
+        "both": 73,
+        "expected": 4.656319290465632,
+        "lift": 15.677619047619048,
+        "expected_stratified": 15.274110390991517,
+        "lift_stratified": 4.77932908243576,
+        "jaccard": 0.6576576576576577,
+        "fp_a": 119,
+        "fp_b": 107,
+        "fp_both": 74,
+        "fp_jaccard": 0.4868421052631579,
+        "same_answer": 64
+      },
+      {
+        "a": "PhoBERT-cosine",
+        "b": "PhoBERT-concat4",
+        "wrong_a": 101,
+        "wrong_b": 84,
+        "both": 72,
+        "expected": 4.7028824833702885,
+        "lift": 15.30975954738331,
+        "expected_stratified": 15.34827694605886,
+        "lift_stratified": 4.69108032471933,
+        "jaccard": 0.6371681415929203,
+        "fp_a": 110,
+        "fp_b": 107,
+        "fp_both": 66,
+        "fp_jaccard": 0.4370860927152318,
+        "same_answer": 60
+      }
+    ],
+    "n_wrong_by": {
+      "0": 1676,
+      "1": 27,
+      "2": 14,
+      "3": 22,
+      "4": 65
+    },
+    "vote": {
+      "models": [
+        "PhoBERT",
+        "PhoBERT-freeze-emb",
+        "PhoBERT-cosine",
+        "PhoBERT-concat4"
+      ],
+      "precision": 0.9498047964305633,
+      "recall": 0.9440133037694013,
+      "f1": 0.9469001946066167,
+      "best_single": "PhoBERT-concat4",
+      "best_f1": 0.9473974111814927,
+      "delta_f1": -0.0004972165748760027,
+      "ci95": [
+        -0.006849255576251823,
+        0.005484597989702467
+      ],
+      "p_not_better": 0.552,
+      "n_sentences": 1872
+    },
+    "boundary": {
+      "PhoBERT": {
+        "short": 17,
+        "long": 26,
+        "shifted": 0,
+        "fragment": 4
+      },
+      "PhoBERT-freeze-emb": {
+        "short": 14,
+        "long": 28,
+        "shifted": 0,
+        "fragment": 8
+      },
+      "PhoBERT-cosine": {
+        "short": 19,
+        "long": 27,
+        "shifted": 0,
+        "fragment": 6
+      },
+      "PhoBERT-concat4": {
+        "short": 12,
+        "long": 23,
+        "shifted": 0,
+        "fragment": 10
+      }
+    },
+    "factors": {
+      "length": {
+        "1": {
+          "n": 1129,
+          "recall": {
+            "PhoBERT": 0.9512843224092117,
+            "PhoBERT-freeze-emb": 0.9486271036315324,
+            "PhoBERT-cosine": 0.9495128432240921,
+            "PhoBERT-concat4": 0.95837023914969
+          }
+        },
+        "2": {
+          "n": 415,
+          "recall": {
+            "PhoBERT": 0.9373493975903614,
+            "PhoBERT-freeze-emb": 0.9349397590361446,
+            "PhoBERT-cosine": 0.9349397590361446,
+            "PhoBERT-concat4": 0.9493975903614458
+          }
+        },
+        "3-4": {
+          "n": 236,
+          "recall": {
+            "PhoBERT": 0.9449152542372882,
+            "PhoBERT-freeze-emb": 0.9449152542372882,
+            "PhoBERT-cosine": 0.940677966101695,
+            "PhoBERT-concat4": 0.940677966101695
+          }
+        },
+        "5+": {
+          "n": 24,
+          "recall": {
+            "PhoBERT": 0.9166666666666666,
+            "PhoBERT-freeze-emb": 0.9166666666666666,
+            "PhoBERT-cosine": 0.875,
+            "PhoBERT-concat4": 0.9166666666666666
+          }
+        }
+      },
+      "seen": {
+        "same_type": {
+          "n": 1364,
+          "recall": {
+            "PhoBERT": 0.967741935483871,
+            "PhoBERT-freeze-emb": 0.9648093841642229,
+            "PhoBERT-cosine": 0.9655425219941349,
+            "PhoBERT-concat4": 0.9721407624633431
+          }
+        },
+        "other_type": {
+          "n": 3,
+          "recall": {
+            "PhoBERT": 0.33333333333333337,
+            "PhoBERT-freeze-emb": 0.33333333333333337,
+            "PhoBERT-cosine": 0.33333333333333337,
+            "PhoBERT-concat4": 0.33333333333333337
+          }
+        },
+        "unseen": {
+          "n": 437,
+          "recall": {
+            "PhoBERT": 0.88558352402746,
+            "PhoBERT-freeze-emb": 0.88558352402746,
+            "PhoBERT-cosine": 0.8810068649885583,
+            "PhoBERT-concat4": 0.8993135011441648
+          }
+        }
+      }
+    },
+    "shared": {
+      "n": 65,
+      "of_any_wrong": 0.5078125,
+      "same_answer": 53,
+      "same_answer_kinds": {
+        "type": 11,
+        "boundary": 23,
+        "boundary_type": 8,
+        "missed": 11
+      },
+      "by_type": {
+        "LOC": {
+          "n": 36,
+          "support": 770
+        },
+        "ORG": {
+          "n": 20,
+          "support": 159
+        },
+        "PER": {
+          "n": 8,
+          "support": 845
+        },
+        "MISC": {
+          "n": 1,
+          "support": 30
+        }
+      },
+      "seen": {
+        "other_type": 2,
+        "same_type": 28,
+        "unseen": 35
+      },
+      "same_answer_pairs": [
+        {
+          "gold": "LOC",
+          "pred": "LOC",
+          "n": 13
+        },
+        {
+          "gold": "ORG",
+          "pred": "LOC",
+          "n": 7
+        },
+        {
+          "gold": "LOC",
+          "pred": "ORG",
+          "n": 6
+        },
+        {
+          "gold": "LOC",
+          "pred": "O",
+          "n": 6
+        },
+        {
+          "gold": "PER",
+          "pred": "PER",
+          "n": 5
+        },
+        {
+          "gold": "ORG",
+          "pred": "O",
+          "n": 4
+        },
+        {
+          "gold": "ORG",
+          "pred": "ORG",
+          "n": 4
+        },
+        {
+          "gold": "LOC",
+          "pred": "MISC",
+          "n": 3
+        }
+      ]
+    }
+  }
+}

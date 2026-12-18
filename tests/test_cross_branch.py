@@ -2,10 +2,13 @@
     python -m pytest tests/test_cross_branch.py
 """
 import json
+from collections import Counter
 
 import pytest
 
+from src.analysis import error_overlap
 from src.analysis.cross_branch import align, analyze, classify_sentence, run_scope
+from src.analysis.error_overlap import boundary_direction, majority, seen_bin, train_lexicon
 
 
 def kinds(res):
@@ -123,3 +126,48 @@ def test_scope_with_its_own_gold_file_and_dataset_name(tmp_path):
     assert "VLSP 2016" in (tmp_path / "tab_v.md").read_text(encoding="utf-8")
     tex = (tmp_path / "tab_v.tex").read_text(encoding="utf-8")
     assert "VLSP 2016" in tex and "PhoNER" not in tex
+
+
+# ---------------------------------------------------------------- error_overlap
+def abcd(tags):
+    return {"tokens": ["a", "b", "c", "d"], "tags": tags}
+
+
+def test_boundary_direction():
+    g = (2, 5, "LOC")
+    assert boundary_direction(g, (3, 5, "LOC")) == "short"
+    assert boundary_direction(g, (1, 5, "LOC")) == "long"
+    assert boundary_direction(g, (1, 4, "LOC")) == "shifted"
+
+
+def test_majority_needs_more_than_half():
+    a, b = (0, 1, "LOC"), (2, 3, "ORG")
+    assert majority([{a, b}, {a}, set()]) == {a}
+    assert majority([{a}, set()]) == set()
+
+
+def test_seen_bin():
+    lex = train_lexicon({"t": abcd(["B-LOC", "O", "O", "O"])})
+    assert lex["a"] == Counter(LOC=1)
+    assert [seen_bin(lex, "a", "LOC"), seen_bin(lex, "a", "ORG"), seen_bin(lex, "z", "LOC")] == \
+        ["same_type", "other_type", "unseen"]
+
+
+def test_overlap_vote_and_shared():
+    gold = {"1": abcd(["B-LOC", "O", "B-ORG", "O"]), "2": abcd(["B-LOC", "I-LOC", "O", "O"])}
+    ok1, ok2 = gold["1"], gold["2"]
+    bad1 = abcd(["B-LOC", "O", "B-LOC", "O"])                  # ORG -> LOC
+    bad2 = abcd(["B-LOC", "O", "O", "O"])                      # boundary, short
+    preds = {"A": {"1": bad1, "2": ok2}, "B": {"1": bad1, "2": bad2}, "C": {"1": bad1, "2": ok2}}
+    r = error_overlap.analyze(gold, preds, ["1", "2"], {}, n_boot=20)
+    ab = r["overlap"][0]
+    assert (ab["wrong_a"], ab["wrong_b"], ab["both"], ab["same_answer"]) == (1, 2, 1, 1)
+    assert ab["expected"] == pytest.approx(2 / 3) and ab["jaccard"] == pytest.approx(0.5)
+    # strata: ORG/1 word (1 entity, both wrong) and LOC/2 words (only B wrong) -> expected 1*1/1
+    assert ab["expected_stratified"] == pytest.approx(1) and ab["lift_stratified"] == pytest.approx(1)
+    assert (ab["fp_a"], ab["fp_b"], ab["fp_both"]) == (1, 2, 1)
+    assert r["shared"]["n"] == r["shared"]["same_answer"] == 1
+    assert r["shared"]["same_answer_kinds"] == {"type": 1}
+    assert r["boundary"]["B"] == {"short": 1, "long": 0, "shifted": 0, "fragment": 0}
+    assert r["n_wrong_by"] == {"0": 1, "1": 1, "3": 1}
+    assert r["vote"]["f1"] == pytest.approx(2 / 3)

@@ -40,6 +40,18 @@ scopes:
       PhoBERT: outputs/predictions/exp01_phobert_baseline_test.jsonl
       XLM-R: outputs/predictions/exp14_xlmr_vlsp_word_test.jsonl
 
+# Read only by src.analysis.error_overlap: four PhoBERT runs (same data and seed, different
+# hyper-parameters) give the overlap level inside one architecture, to compare with the branches.
+overlap_scopes:
+  vlsp_phobert_runs:
+    gold_path: data/processed/vlsp/word/test.jsonl
+    dataset: VLSP 2016
+    models:
+      PhoBERT: outputs/predictions/exp01_phobert_baseline_test.jsonl
+      PhoBERT-freeze-emb: outputs/predictions/exp05_phobert_freeze_embeddings_test.jsonl
+      PhoBERT-cosine: outputs/predictions/exp08_phobert_sched_cosine_test.jsonl
+      PhoBERT-concat4: outputs/predictions/exp10_phobert_pooling_concat4_test.jsonl
+
 output:
   table_path: outputs/tables/cross_branch_{scope}             # -> .json / .md / .tex
   confusion_figure: outputs/figures/cross_branch_confusion_{scope}.png
