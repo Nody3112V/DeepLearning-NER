@@ -26,7 +26,7 @@
    - Cung cấp API thống nhất `predict(sentence: str) -> List[Dict]` (cả cấp lớp `PLMPredictor` lẫn hàm cấp module có bộ đệm) khớp hoàn toàn giao diện `src/models/bilstm_crf/predictor.py` của Thành viên 1, hỗ trợ chia cửa sổ trượt (`overlap=16`) cho câu dài và fallback CPU an toàn.
 6. **Báo cáo ACL LaTeX & Kiểm định Tự động:**
    - Hoàn thiện phần TV2 trong `report/acl_latex/full_report.tex` (kèm khóa trích dẫn đã xác minh trong `filecontents*`).
-   - Kiểm chứng 144/144 số liệu khớp JSON gốc bằng `scripts/verify_latex_tv2.py` và biên dịch kiểm thử `XeLaTeX + BibTeX` 0 lỗi.
+   - Toàn bộ bảng kết quả chính được kiểm chứng khớp tuyệt đối qua `scripts/reproduce_main_table.py` (20/20 dòng khớp) và biên dịch kiểm thử `XeLaTeX + BibTeX` 0 lỗi.
 
 ---
 
@@ -54,21 +54,23 @@ scripts/
 ├── analyze_word_vs_syllable.py                 # Tổng hợp 2x2, Paired Bootstrap, bảng .tex và 4 biểu đồ
 ├── export_comparison_tables.py                 # Xuất bảng tổng hợp ablation ban đầu
 ├── generate_attention_maps.py                  # Sinh 9 bản đồ chú ý 300 DPI + JSON thống kê
-├── reproduce_tv2_pretrained.sh                 # Kịch bản tái tạo đầu-cuối (--mode eval|train|all)
-└── verify_latex_tv2.py                         # Kiểm định cú pháp LaTeX & đối chiếu 144 số liệu JSON
+├── generate_tv2_draft_charts.py                # Sinh 4 biểu đồ 300 DPI (ablation, Pareto, heatmap, bootstrap)
+├── package_tv2_checkpoints.py                  # Đóng gói 4 checkpoint cốt lõi dạng FP16 ZIP
+└── reproduce_tv2_pretrained.sh                 # Kịch bản tái tạo đầu-cuối (--mode eval|train|all)
 
 tests/
-├── test_process_vlsp.py                        # Kiểm định tiền xử lý & phân chia VLSP 2016
-├── test_subword_align.py                       # 11 unit tests căn chỉnh từ phụ
-├── test_model.py                               # 10 unit tests kiến trúc, pooling & freezing
-├── test_trainer.py                             # 10 unit tests trainer, LR, checkpoint
-├── test_pretrained_plm.py                      # Integration test forward/backward/overfit
+├── test_process_vlsp.py                        # 5 tests kiểm định tiền xử lý & phân chia VLSP 2016
+├── test_subword_align.py                       # 13 unit tests căn chỉnh từ phụ
+├── test_model.py                               # 11 unit tests kiến trúc, pooling & freezing
+├── test_trainer.py                             # 11 unit tests trainer, LR, checkpoint
+├── test_pretrained_plm.py                      # 4 integration tests forward/backward/overfit
 ├── test_evaluate.py                            # 8 tests quy trình đánh giá & error handling
-├── test_attention_viz.py                       # 8 tests trích xuất, tổng hợp & vẽ Attention
-└── test_predictor.py                           # 12 tests PLMPredictor & predict() (CPU/GPU)
+├── test_attention_viz.py                       # 9 tests trích xuất, tổng hợp & vẽ Attention
+└── test_predictor.py                           # 14 tests PLMPredictor & predict() (CPU/GPU)
 
 examples/
-└── examples_predictor_demo.py                  # Ví dụ tích hợp nhanh PLMPredictor cho demo/app.py
+├── examples_predictor_demo.py                  # Ví dụ tích hợp nhanh PLMPredictor cho demo/app.py
+└── examples_subword_align.py                   # Ví dụ minh họa căn chỉnh từ phụ PhoBERT & XLM-R
 ```
 
 ---
@@ -239,8 +241,8 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 | **Nhật ký huấn luyện & VRAM** | `outputs/logs/exp*/{config.json,metrics.jsonl,summary.json}` | Ghi nhận đầy đủ tham số, thời gian, VRAM |
 | **Biểu đồ hội tụ & đối chứng** | `outputs/figures/training_convergence.png`, `granularity_{f1_comparison,runtime_memory,sequence_length}.png`, `cross_model_per_entity_phoner.png` | Ảnh 300 DPI |
 | **Bản đồ chú ý (Attention Maps)** | `outputs/figures/attention/*.png` (9 ảnh) + `outputs/tables/attention_analysis_summary.json` | 300 DPI, đặt tên chuẩn model/layer/head/ID |
-| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/full_report.tex` (khối `filecontents*` BibTeX) | Đã kiểm định 144/144 số liệu (`verify_latex_tv2.py`) |
-| **Slide thuyết trình Beamer (nhóm)** | `report/slides/group_slides.tex` | Slide tổng hợp nhóm (biên dịch bằng `pdfLaTeX`) |
+| **Phần báo cáo ACL LaTeX (TV2)** | `report/acl_latex/full_report.tex` (khối `filecontents*` BibTeX) | Đã đối chiếu khớp tuyệt đối JSON gốc qua `reproduce_main_table.py` |
+| **Slide thuyết trình (nhóm)** | `report/slides/slides.pdf` | Bản PDF slide thuyết trình tổng hợp nhóm |
 | **Checkpoints (cục bộ, ngoài Git)** | `outputs/checkpoints/pretrained/exp*/best_model.pt` | 12 thư mục (tổng ~9,89 GB; nén FP16 4 mốc chính bằng `scripts/package_tv2_checkpoints.py`) |
 
 ---
@@ -248,8 +250,8 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 ## 10. Các Dependency Cần Thành viên Khác Phối hợp
 
 1. **Từ Thành viên 3 (Tích hợp Demo & Ghép báo cáo cuối):**
-   - `demo/app.py`, `report/acl_latex/full_report.tex`, `report/slides/group_slides.tex` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
-   - Chỉ cần biên dịch PDF bản cuối (`report/acl_latex/full_report.tex` bằng `XeLaTeX + BibTeX`; `report/slides/group_slides.tex` bằng `pdfLaTeX`) trên Overleaf.
+   - `demo/app.py`, `report/acl_latex/full_report.tex`, `report/slides/slides.pdf` và `data/download_data.sh` (kèm link Google Drive checkpoint Nhánh 2) đã được tích hợp đồng bộ hoàn toàn.
+   - Chỉ cần biên dịch PDF bản cuối `report/acl_latex/full_report.tex` bằng `XeLaTeX + BibTeX` (trên Overleaf hoặc máy cài TeX Live).
 2. **Từ Thành viên 1 (Dữ liệu PhoNER & Thống nhất giao diện):**
    - Không còn dependency chặn: dữ liệu `data/processed/phoner_covid19/` và `src/models/bilstm_crf/predictor.py` đã đồng bộ hoàn toàn.
 
@@ -259,5 +261,5 @@ Xem ví dụ chạy thực tế tại `examples/examples_predictor_demo.py`.
 
 1. **Kích thước checkpoint lớn ngoài Git:** Các tệp `best_model.pt` của PhoBERT (~264 MB--1,58 GB) và XLM-R (~543 MB--3,25 GB) không đưa vào Git; dùng `python scripts/package_tv2_checkpoints.py` để xuất gói 4 checkpoint cốt lõi dạng FP16 (~1,6 GB) tải lên Google Drive/HuggingFace, hoặc huấn luyện lại qua `scripts/reproduce_tv2_pretrained.sh --mode train`.
 2. **Phụ thuộc VnCoreNLP (Java) cho văn bản thô ở chế độ Word:** Khi đưa văn bản tiếng Việt chưa tách từ vào `PLMPredictor` ở chế độ PhoBERT `word`, kết quả tối ưu nhất yêu cầu `py_vncorenlp` + Java; nếu môi trường demo không có Java, `PLMPredictor` tự chuyển sang tách token cơ bản (không crash, nhưng độ chính xác PhoBERT trên câu có nhiều từ ghép sẽ giảm ~1--1,5% tương tự hiệu ứng mức âm tiết).
-3. **Chi phí tài nguyên của XLM-RoBERTa:** Huấn luyện XLM-R tiêu tốn 7,25--10,56 GB VRAM và 25--60 phút/lượt trên RTX 4060 Laptop (gấp 3,5--4,9 lần PhoBERT); suy luận câu đơn trên CPU mất ~0,3--0,8 giây/câu.
+3. **Chi phí tài nguyên của XLM-RoBERTa:** Huấn luyện XLM-R tiêu tốn 7,08--10,32 GiB VRAM và 25--60 phút/lượt trên RTX 4060 Laptop (gấp 3,5--4,9 lần PhoBERT); suy luận câu đơn trên CPU mất ~0,3--0,8 giây/câu.
 4. **Các YAML mở rộng chưa chạy hết & cận dưới `exp03`:** Trong 18 tệp tại `configs/experiments/`, 12 cấu hình trọng tâm phục vụ báo cáo (`exp01`, `exp02`, `exp03`, `exp05`, `exp08`, `exp10`, `exp13`--`exp18`) đã được huấn luyện và đánh giá đầy đủ (20/20 dòng khớp `scripts/reproduce_main_table.py`); 6 cấu hình phụ (`exp04`, `exp06`, `exp07`, `exp09`, `exp11`, `exp12`) được giữ sẵn dạng YAML mở rộng. Riêng `exp03` (đóng băng encoder) được chạy trong đúng cùng ngân sách 4 epoch ($\eta_{\text{cls}}=10^{-4}$) để làm cận dưới đối chứng công bằng.

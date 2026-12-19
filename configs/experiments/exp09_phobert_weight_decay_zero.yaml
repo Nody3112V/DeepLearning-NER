@@ -32,5 +32,5 @@ logging:
   project_name: vietnamese-ner-acl
   checkpoint_dir: outputs/checkpoints/pretrained
   prediction_out: outputs/predictions/exp09_phobert_weight_decay_zero_test.jsonl
-  table_out: outputs/tables/exp09_phobert_weight_decay_zero_metrics.json
+  table_out: outputs/tables/exp09_phobert_weight_decay_zero_test_metrics.json
 experiment_name: exp09_phobert_weight_decay_zero

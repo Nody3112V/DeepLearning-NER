@@ -466,12 +466,18 @@ class PLMTrainer:
                 if tmp_path.exists():
                     tmp_path.unlink()
 
-        # Nếu có tokenizer, lưu kèm vào thư mục checkpoint
-        if self.tokenizer is not None and is_best:
-            try:
-                self.tokenizer.save_pretrained(ckpt_path.parent)
-            except Exception as e:
-                print(f"Cảnh báo: Không lưu được tokenizer: {e}")
+        # Lưu kèm config.json và tokenizer vào thư mục checkpoint tốt nhất để nạp 100% ngoại tuyến
+        if is_best:
+            if getattr(self.model, "config", None) is not None:
+                try:
+                    self.model.config.save_pretrained(ckpt_path.parent)
+                except Exception as e:
+                    print(f"Cảnh báo: Không lưu được config.json: {e}")
+            if self.tokenizer is not None:
+                try:
+                    self.tokenizer.save_pretrained(ckpt_path.parent)
+                except Exception as e:
+                    print(f"Cảnh báo: Không lưu được tokenizer: {e}")
 
     @classmethod
     def load_checkpoint(

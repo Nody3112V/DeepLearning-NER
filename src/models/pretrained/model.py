@@ -18,6 +18,7 @@ Hỗ trợ đầy đủ:
   * Khởi tạo linh hoạt từ YAML config qua `PretrainedNERModel.from_config(cfg)`.
   * Chú thích tensor shape chi tiết tại mọi biến đổi.
 """
+from pathlib import Path
 from typing import Dict, Optional, Any, Union
 import os
 import yaml
@@ -429,6 +430,47 @@ class PretrainedNERModel(nn.Module):
         init_args.update(kwargs)
 
         return cls(**init_args)
+
+    @classmethod
+    def from_checkpoint_dir(
+        cls,
+        ckpt_dir: Union[str, Path],
+        model_name_or_path: str,
+        num_labels: int,
+        pooling_strategy: str = "last",
+        classifier_dropout: float = 0.0,
+    ) -> "PretrainedNERModel":
+        """Khởi tạo kiến trúc từ config.json cạnh checkpoint (không gọi mạng / không nạp lại trọng số gốc)."""
+        ckpt_path = Path(ckpt_dir)
+        cfg = None
+        if (ckpt_path / "config.json").exists():
+            cfg = AutoConfig.from_pretrained(str(ckpt_path), local_files_only=True)
+        else:
+            try:
+                cfg = AutoConfig.from_pretrained(model_name_or_path, local_files_only=True)
+            except Exception:
+                cfg = None
+
+        if cfg is not None:
+            cfg.output_hidden_states = True
+            cfg.output_attentions = True
+            backbone = AutoModel.from_config(cfg)
+            return cls(
+                model_name_or_path=model_name_or_path,
+                num_labels=num_labels,
+                pooling_strategy=pooling_strategy,
+                classifier_dropout=classifier_dropout,
+                config=cfg,
+                pretrained_backbone=backbone,
+            )
+
+        # Fallback cho checkpoint cũ chưa lưu config.json và không có cache local
+        return cls(
+            model_name_or_path=model_name_or_path,
+            num_labels=num_labels,
+            pooling_strategy=pooling_strategy,
+            classifier_dropout=classifier_dropout,
+        )
 
     def get_architecture_diagram(self) -> str:
         """Trả về sơ đồ khối kiến trúc dạng văn bản trực quan."""

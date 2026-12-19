@@ -28,7 +28,7 @@ DeepLearning-NER/
 ├── report/slides/          # Slide thuyết trình nhóm (slides.pdf)
 ├── scripts/                # Kịch bản tái tạo bảng kết quả chính
 ├── src/
-│   ├── common/             # Schema JSONL, Entity-level F1 (seqeval), bộ tách từ, logger
+│   ├── common/             # Schema JSONL, Entity-level F1 (tự cài chuẩn conlleval/seqeval), bộ tách từ, logger
 │   ├── data_prep/          # Tiền xử lý PhoNER_COVID19 và VLSP về chuẩn JSONL chung
 │   ├── models/             # 3 nhánh mô hình độc lập: bilstm_crf/, pretrained/, llm_ner/
 │   └── analysis/           # Phân tích lỗi chéo và trực quan hóa
