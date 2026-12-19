@@ -1,7 +1,7 @@
 """
 generate_tv2_draft_charts.py - Sinh 4 biểu đồ khoa học chất lượng cao (300 DPI, nền trắng sắc nét)
 trực tiếp từ tệp JSON thực nghiệm gốc của Nhánh 2 (Pretrained PLM) để dùng cho
-Báo cáo ACL cuối kỳ (report/acl_latex/full_report.tex) và Slide nhóm (report/slides/group_slides.tex).
+Báo cáo ACL cuối kỳ (report/acl_latex/full_report.tex) và Slide thuyết trình nhóm (report/slides/slides.pdf).
 
 Các biểu đồ xuất ra tại outputs/figures/tv2_draft/:
   1. tv2_ablation_overview.png   : Tổng hợp 6 cấu hình cắt bỏ trên VLSP 2016 (Micro/Macro-F1 & Per-type)

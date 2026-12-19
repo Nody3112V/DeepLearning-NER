@@ -215,9 +215,10 @@ def predict_and_recover_tokens(
             )
 
             # Bất biến: số nhãn phục hồi phải bằng đúng số token gốc
-            assert len(recovered_tags) == len(tokens), (
-                f"Lỗi phục hồi tại id={s_id}: len(tags)={len(recovered_tags)} != len(tokens)={len(tokens)}"
-            )
+            if len(recovered_tags) != len(tokens):
+                raise RuntimeError(
+                    f"Lỗi phục hồi tại id={s_id}: len(tags)={len(recovered_tags)} != len(tokens)={len(tokens)}"
+                )
 
             pred_sample = NERSample(
                 id=s_id,
@@ -321,7 +322,7 @@ def run_official_evaluation(
     id2tag = {int(k): v for k, v in ckpt["id2tag"].items()}
     model_cfg = cfg.get("model", {})
     model_name = model_cfg.get("model_name_or_path", "vinai/phobert-base-v2")
-    pooling_strategy = model_cfg.get("pooling_strategy", "last")
+    pooling_strategy = ckpt.get("pooling_strategy") or model_cfg.get("pooling_strategy", "last")
     use_fast = False if "phobert" in model_name.lower() else True
 
     ckpt_dir = ckpt_path.parent
@@ -333,7 +334,8 @@ def run_official_evaluation(
         tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=use_fast)
 
     print(f"[*] Khởi tạo mô hình PretrainedNERModel (pooling={pooling_strategy}, labels={len(id2tag)})...")
-    model = PretrainedNERModel(
+    model = PretrainedNERModel.from_checkpoint_dir(
+        ckpt_dir=ckpt_dir,
         model_name_or_path=model_name,
         num_labels=len(id2tag),
         pooling_strategy=pooling_strategy,
@@ -363,10 +365,15 @@ def run_official_evaluation(
 
     # BƯỚC 5: Kiểm định tính toàn vẹn của tệp xuất
     reloaded_preds = list(load_jsonl(str(out_pred), validate=True))
-    assert len(reloaded_preds) == len(gold_samples), "Lệch số lượng mẫu khi nạp lại!"
+    if len(reloaded_preds) != len(gold_samples):
+        raise RuntimeError(
+            f"Lệch số lượng mẫu khi nạp lại: {len(reloaded_preds)} != {len(gold_samples)}"
+        )
     for g, p in zip(gold_samples, reloaded_preds):
-        assert g.id == p.id, f"Lệch ID: gold={g.id} != pred={p.id}"
-        assert len(g.tokens) == len(p.tokens) == len(p.tags), f"Lệch tokens/tags tại id={g.id}"
+        if g.id != p.id:
+            raise RuntimeError(f"Lệch ID: gold={g.id} != pred={p.id}")
+        if not (len(g.tokens) == len(p.tokens) == len(p.tags)):
+            raise RuntimeError(f"Lệch tokens/tags tại id={g.id}")
     print(f"[*] Kiểm định Round-trip: 100% mẫu nạp lại hợp lệ và khớp ID.")
 
     # BƯỚC 6: Đánh giá bằng src.common.metrics (evaluate_files)

@@ -1,5 +1,5 @@
 {
-  "experiment_name": "bilstm_cnn_crf_phoner_word",
+  "experiment_name": "baseline_bilstm_word",
   "seed": 42,
   "data": {
     "dataset": "phoner_covid19",
@@ -7,16 +7,14 @@
     "train_path": "data/processed/phoner_covid19/word/train.jsonl",
     "dev_path": "data/processed/phoner_covid19/word/dev.jsonl",
     "test_path": "data/processed/phoner_covid19/word/test.jsonl",
-    "test_indices_path": "data/splits/test_indices.json",
     "min_word_freq": 1,
     "max_seq_len": 256,
     "max_word_len": 25
   },
   "model": {
     "word_emb_dim": 100,
-    "pretrained_word_emb": null,
     "freeze_word_emb": false,
-    "use_char_encoder": true,
+    "use_char_encoder": false,
     "char_encoder_type": "cnn",
     "char_emb_dim": 30,
     "char_hidden_dim": 50,
@@ -24,7 +22,7 @@
     "bilstm_hidden_dim": 256,
     "bilstm_num_layers": 1,
     "dropout": 0.5,
-    "use_crf": true
+    "use_crf": false
   },
   "train": {
     "batch_size": 32,
@@ -42,7 +40,7 @@
     "use_wandb": true,
     "project_name": "vietnamese-ner-acl",
     "checkpoint_dir": "outputs/checkpoints/bilstm_crf",
-    "prediction_out": "outputs/predictions/bilstm_crf_test.jsonl"
+    "prediction_out": "outputs/predictions/baseline_bilstm_word_test.jsonl"
   },
   "member": "tv1"
 }

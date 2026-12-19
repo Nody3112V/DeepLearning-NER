@@ -162,7 +162,8 @@ def run_pipeline(cfg: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any
     # 4. Huấn luyện hoặc chỉ đánh giá Checkpoint
     pooling_strategy = args.pooling or ckpt_pooling or ckpt_model_cfg.get("pooling_strategy") or model_cfg.get("pooling_strategy", "last")
     if args.eval_only:
-        assert ckpt_to_load is not None
+        if ckpt_to_load is None:
+            raise RuntimeError("Thiếu đường dẫn checkpoint khi chạy ở chế độ --eval_only.")
         print(f"Số lượng mẫu: Test={len(test_samples)}")
         print(f"Nạp checkpoint từ: {ckpt_to_load}")
         model, _ = PLMTrainer.load_checkpoint(ckpt_to_load, model=None, device=device)

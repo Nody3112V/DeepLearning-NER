@@ -341,7 +341,8 @@ def read_training_resources(log_dir: Path) -> Dict[str, Any]:
     best_dev_f1 = summary.get("best_dev_f1_micro", summary.get("best_dev_f1", None))
     best_epoch = summary.get("best_epoch", None)
 
-    epoch_times = []
+    epoch_times_by_step: Dict[int, float] = {}
+    epoch_times: List[float] = []
     if metrics_path.exists():
         for line in metrics_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
@@ -351,10 +352,16 @@ def read_training_resources(log_dir: Path) -> Dict[str, Any]:
             if "gpu/max_memory_mb" in m:
                 val = float(m["gpu/max_memory_mb"])
                 max_mem_mb = val if max_mem_mb is None else max(max_mem_mb, val)
-            if "train/epoch_duration_s" in m:
-                epoch_times.append(float(m["train/epoch_duration_s"]))
-            elif "time_sec" in m:
-                epoch_times.append(float(m["time_sec"]))
+            dur = m.get("train/epoch_duration_s", m.get("time_sec"))
+            if dur is not None:
+                step = rec.get("step")
+                if step is not None:
+                    epoch_times_by_step[int(step)] = float(dur)
+                else:
+                    epoch_times.append(float(dur))
+
+    if epoch_times_by_step:
+        epoch_times = [epoch_times_by_step[k] for k in sorted(epoch_times_by_step)]
 
     if runtime_s is None and epoch_times:
         runtime_s = sum(epoch_times)
@@ -430,7 +437,7 @@ def compute_sequence_stats(
         "avg_subwords": round(sum(sw_lens) / n, 2),
         "p95_subwords": round(float(np.percentile(sw_lens, 95)), 1),
         "max_subwords": int(max(sw_lens)),
-        "subword_fertility": round(sw_no_spec / sum(raw_lens), 3),
+        "subword_fertility": round(sw_no_spec / sum(raw_lens), 4),
         "truncated_sentences": int(trunc_sents),
         "truncated_tokens": int(trunc_toks),
     }

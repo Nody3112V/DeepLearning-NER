@@ -142,7 +142,7 @@ def main() -> None:
         elif log_cfg.exists():
             cfg = json.loads(log_cfg.read_text(encoding="utf-8"))
 
-    # Ghi đè cấu hình từ CLI để hỗ trợ hỗ trợ ablation & đa tập dữ liệu mà không sửa YAML
+    # Ghi đè cấu hình từ CLI để hỗ trợ ablation & đa tập dữ liệu mà không sửa YAML
     orig_ds = cfg["data"]["dataset"]
     orig_gran = cfg["data"]["granularity"]
     if args.dataset is not None or args.granularity is not None:

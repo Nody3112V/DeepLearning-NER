@@ -432,8 +432,9 @@ class PLMPredictor:
         use_fast = False if "phobert" in model_name.lower() else True
         tokenizer = self._load_tokenizer(model_name, ckpt_file.parent, use_fast=use_fast)
 
-        # Khởi tạo kiến trúc tương thích và nạp trọng số (hỗ trợ cả fp32 lẫn fp16 state_dict)
-        model = PretrainedNERModel(
+        # Khởi tạo kiến trúc tương thích (ưu tiên config.json cạnh checkpoint để nạp 100% ngoại tuyến)
+        model = PretrainedNERModel.from_checkpoint_dir(
+            ckpt_dir=ckpt_file.parent,
             model_name_or_path=model_name,
             num_labels=len(id2tag),
             pooling_strategy=pooling,

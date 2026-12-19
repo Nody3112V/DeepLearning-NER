@@ -89,7 +89,7 @@
         "avg_subwords": 25.59,
         "p95_subwords": 53.0,
         "max_subwords": 108,
-        "subword_fertility": 1.035,
+        "subword_fertility": 1.0351,
         "truncated_sentences": 0,
         "truncated_tokens": 0
       },
@@ -1304,11 +1304,11 @@
         "macro_f1": 0.8970357909278318
       },
       "resources": {
-        "runtime_s": 1495.1447796821594,
+        "runtime_s": 1434.3609607219696,
         "max_gpu_memory_mb": null,
         "best_dev_f1": 0.9367037682714228,
         "best_epoch": null,
-        "num_logged_epochs": 31
+        "num_logged_epochs": 30
       },
       "test_indices_verified": true,
       "char_unified_metrics": {
