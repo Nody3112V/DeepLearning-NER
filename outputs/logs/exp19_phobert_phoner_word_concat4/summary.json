@@ -1,0 +1,6 @@
+{
+  "best_dev_f1_micro": 0.9562499999999999,
+  "best_epoch": 6,
+  "total_training_time_s": 249.52973222732544,
+  "max_gpu_memory_mb": 5376.810546875
+}
