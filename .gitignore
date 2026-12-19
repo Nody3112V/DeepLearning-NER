@@ -49,8 +49,9 @@ runs/
 *.snm
 *.vrb
 report/acl_latex/*.pdf
+!report/acl_latex/Nhom16_DeTai07.pdf
 report/slides/*.pdf
-!report/slides/group_slides.pdf
+!report/slides/slides.pdf
 
 # Tài nguyên mô hình tách từ (VnCoreNLP jar + models)
 resources/
